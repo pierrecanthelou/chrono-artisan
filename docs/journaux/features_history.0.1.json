@@ -1,0 +1,418 @@
+{
+	"_comment": "Archive par temps de features_history.json -- scindee le 2026-08-12 (chronometre, completee 2026-08-08), etendue le 2026-08-14 (cloture, completee 2026-08-10), etendue le 2026-08-17 (production, completee 2026-08-14, retiree du fichier courant au meme franchissement de plafond que l'ajout de catalogue/it6). Lecture non obligatoire a chaque session -- features_history.json reste la seule lecture mandatee, celle-ci est une reference historique. Etendue le 2026-08-20 (chronometre 11/11 et catalogue 8/8, tous deux completes le 2026-08-19, retires du fichier courant au franchissement de plafond provoque par l'ajout de reglages). Etendue le 2026-08-21 (reglages, completee 2026-08-20, retiree du fichier courant au franchissement de plafond provoque par l'ajout de creneaux 3/3). NOTE 2026-08-21 : catalogue y figure comme close le 2026-08-19 (8/8) ; elle a ete ROUVERTE le meme jour en 8/9 — la moitie « saisie assistee » de CA-CAT-4 n avait jamais ete livree. Son entree sera reecrite a sa nouvelle cloture. La source du statut est src/features/catalogue/specification.json, jamais ce fichier.",
+	"features": [
+		{
+			"feature": "chronometre",
+			"completed_at": "2026-08-08",
+			"goal": "Permettre a l’artisane de chronometrer une seance de fabrication etalee sur plusieurs jours, depuis l'Accueil.",
+			"key_architecture_choices": [
+				"Horloge injectee sans valeur par defaut dans SeanceService (aucune valeur par defaut, cablee en regle ESLint) : rend chaque duree testable et l'invariant \"un seul chronometre a la fois\" verifiable par assertion, jamais par attente reelle.",
+				"Exclusivite CA-CHR-6 posee comme propriete du schema de persistance (cle unique chrono/intervalle-actif), jamais une regle applicative verifiee apres coup -- deux chronometres actifs ne sont pas un etat representable.",
+				"Ecriture transactionnelle multi-cles (PersistenceService.ecrireAtomiquement) : tout ou rien, ordre du tableau -- une pause ratee ne perd jamais de temps, elle n'a simplement pas lieu (KR-003).",
+				"Axe de cle jour-premier (journee/<jour>/<idSeance>, autre/<jour>/<id>) : sert le chemin chaud de l'Accueil (cumul du jour, it6) et les rapports periodiques a venir sans balayage complet.",
+				"Table doree (regles.ts + regles.golden.test.ts) pour les registres de donnees (STATUTS, TRANSITIONS, LIBELLES_ETAT) : neutralise du score de mutation par mutateur, jamais par fichier entier, avec sa contrepartie de verification obligatoire.",
+				"File serialisante interne a SeanceService (pas un verrou cote composant) pour proteger pauser/reprendre/demarrerAutre/arreterAutre contre le double-declenchement (KR-009 etendu) -- necessaire des que plusieurs points d'entree UI existent (carte + bouton Autre, it5).",
+				"CoquilleEcran, seule primitive brain/components/ de la feature : chrome de navigation partage, gagne un slot d'en-tete generique (debutEnTete) a l'it6 plutot qu'un contenu specifique a chronometre.",
+				"Primitives visuelles feature-locales par defaut ; promotion vers brain/components/ seulement au premier consommateur reel d'une AUTRE feature -- jamais par anticipation."
+			],
+			"brain_contracts_added": [
+				{
+					"type": "service",
+					"name": "Router"
+				},
+				{
+					"type": "service",
+					"name": "EventBus"
+				},
+				{
+					"type": "service",
+					"name": "PersistenceService"
+				},
+				{
+					"type": "service",
+					"name": "persistenceKeys.ts"
+				},
+				{
+					"type": "service",
+					"name": "SeanceService"
+				},
+				{
+					"type": "event",
+					"name": "seance:creee"
+				},
+				{
+					"type": "event",
+					"name": "chrono:demarre"
+				},
+				{
+					"type": "event",
+					"name": "journee:maj"
+				},
+				{
+					"type": "event",
+					"name": "seance:statut-change"
+				},
+				{
+					"type": "event",
+					"name": "chrono:arrete"
+				},
+				{
+					"type": "service",
+					"name": "brain/components/CoquilleEcran"
+				}
+			],
+			"lessons_learned": [
+				"Un prototype (.dc.html) fait foi sur le rendu, jamais sur un nombre ou un texte -- toute valeur metier se relit dans la spec produit ou le doc de criteres, jamais dans le code ni dans un mock.",
+				"Grepper les bouchons de test qui declarent un type de service en litteral AVANT de decouper une iteration en lots : un ajout de methode a un service largement consomme casse tsc dans tous les bouchons a la fois, ce qui rend un decoupage en lots paralleles invalide s'il n'a pas ete anticipe (it6).",
+				"Mesurer un seuil de taille de fichier (400/800 lignes) avant de commencer un lot qui y touche, pas seulement en fin de porte qualite -- une estimation faite au raffinage peut sous-estimer le cout reel de plusieurs dizaines de lignes (it6, SeanceService.ts).",
+				"Un test vert peut l'etre pour une raison differente de celle que son commentaire affirme (BUG-009) -- sonder un test suppose discriminant en retirant reellement le mecanisme qu'il pretend proteger, pas seulement le lire.",
+				"Le score de mutation est le seul instrument qui voit un test vert sur une arithmetique fausse ; les registres de donnees (etats, libelles) s'en neutralisent par mutateur avec une table doree en contrepartie obligatoire, jamais en excluant le fichier entier.",
+				"Un veto hors du domaine de son emetteur doit etre requalifie en objection par l'orchestrateur -- le raffinage a tenu cette regle sur toute la feature sans qu'aucun veto illegitime ne survive a l'arbitrage."
+			],
+			"bugs_encountered": [
+				"BUG-001",
+				"BUG-002",
+				"BUG-003",
+				"BUG-004",
+				"BUG-005",
+				"BUG-006",
+				"BUG-007",
+				"BUG-008",
+				"BUG-009",
+				"BUG-010",
+				"BUG-011",
+				"BUG-012",
+				"BUG-013",
+				"BUG-014",
+				"BUG-015"
+			]
+		},
+		{
+			"feature": "cloture",
+			"completed_at": "2026-08-10",
+			"goal": "Permettre a l’artisane de cloturer une seance de fabrication et de savoir immediatement si la creation la paie au-dessus du SMIC de reference, puis d'archiver ou de supprimer une seance terminee.",
+			"key_architecture_choices": [
+				"Mode d'ecran (cloture/edition) toujours derive de detail.seance.statut, jamais d'un flag origine explicite transmis par l'appelant -- source de verite unique tenue sur les 5 iterations, y compris quand it5 a introduit un 3e statut atteignable (archive) sans ajouter de 3e branche.",
+				"brain/components/DialogueConfirmation (Radix) reste l'unique point d'import Radix de tout le produit (KR-016) -- 4 consommateurs (terminer/modifier/archiver/supprimer) sur la meme primitive, jamais reimportee.",
+				"Ecritures de SeanceService toutes serialisees par une file interne (enSerie), jamais un verrou cote composant -- terminer/modifier/archiver/supprimer partagent le meme mecanisme anti-course que pauser/reprendre (chronometre).",
+				"Suppression en cascade (CA-FIN-9) delie les entrees Autre liees (idSeanceLiee -> null) au lieu de les effacer -- la regle produit \"comptent dans les statistiques dans tous les cas\" (spec §1.4) est tenue par construction, pas par un filtre a ne pas oublier (KR-014).",
+				"Filtrage par DERNIER SEGMENT de cle (jamais includes()) applique deux fois independamment sur le meme risque (KR-012) : somme du temps de fabrication (it1, detailSeance) et cascade de suppression (it5, supprimer) -- remontee dans persistenceKeys.ts a it5 pour n'avoir plus qu'une seule implementation.",
+				"Dette de decoupe (signal 400 lignes) geree par un principe constant sur toute la feature : extraction differee a la PROCHAINE iteration qui touche le fichier, jamais ignoree indefiniment -- SeanceService.ts (it1), EcranAccueil.tsx (it1, chronometre), FormulaireSeance.tsx (extrait it4, re-extrait en hook it5).",
+				"Bloqueur de fusion 800 lignes (SeanceService.ts) evite par un nouveau fichier a chaque contrat majeur (bascules.ts it1, retrait.ts it5) plutot qu'un agrandissement continu du meme fichier.",
+				"Contraste d'un token derive (--color-alert-strong) verifie par calcul dans tokens.garde.test.ts a CHAQUE nouvelle surface qui le consomme, jamais suppose identique par familiarite -- CTA de dialogue (it2/it5) et bouton de ligne (it5) epingles separement apres qu'un des deux ait failli rester non teste (BUG-023)."
+			],
+			"brain_contracts_added": [
+				{
+					"type": "service",
+					"name": "brain/seance/bascules.ts"
+				},
+				{
+					"type": "service",
+					"name": "brain/seance/retrait.ts"
+				},
+				{
+					"type": "service",
+					"name": "brain/utils/rentabilite.ts"
+				},
+				{
+					"type": "service",
+					"name": "brain/components/DialogueConfirmation"
+				},
+				{
+					"type": "service",
+					"name": "src/App.tsx"
+				}
+			],
+			"lessons_learned": [
+				"Un plan de raffinage peut se contredire lui-meme (un texte classe \"deja fige\" au §3 contredit par un critere d'acceptation ou un test nomme au §6/§7 du meme document) -- l'ecart le plus sur est de suivre le critere testable, pas la case \"figee\", et de le signaler explicitement plutot que de trancher en silence (it5, dialogue_archiver_corps).",
+				"Un nouveau fichier livre par un ouvrier de l'essaim peut heriter d'un encodage de fin de ligne different du reste du depot (CRLF vs LF) sans qu'aucune porte tsc/eslint/jest ne le voie -- seul npm run format:check le detecte, et il faut le lancer explicitement sur l'arbre integre, pas seulement par fichier (it5, retrait.ts).",
+				"Quand deux surfaces reutilisent le meme couple de tokens pour la meme raison (CA-A11Y-1), un plan qui promet un test pour chacune doit etre verifie composant par composant a la livraison -- un ratio qui \"marche\" par coincidence entre deux tokens independants (meme valeur hexadecimale, raison differente) est indistinguable d'un ratio verifie tant qu'aucun test ne les separe (it5, BUG-023).",
+				"code-knowledge.json et bug_history.json se scindent par temps des que le plafond de budget de contexte est franchi, jamais en supprimant une entree -- la table de decision (quel fichier archiver, jusqu'ou) se relit a chaque fois sur la taille mesuree, pas sur une regle a priori."
+			],
+			"bugs_encountered": [
+				"BUG-017",
+				"BUG-018",
+				"BUG-019",
+				"BUG-020",
+				"BUG-021",
+				"BUG-022",
+				"BUG-023",
+				"BUG-024"
+			]
+		},
+		{
+			"feature": "production",
+			"completed_at": "2026-08-14",
+			"goal": "Permettre a l’artisane de retrouver n'importe quelle seance deja saisie, quel que soit son statut, depuis une liste Production, de la rouvrir pour la corriger ou la cloturer, d'en creer une nouvelle sans forcement la demarrer, d'en supprimer une par balayage, et de reprendre depuis la liste une seance en pause ou deja terminee (retour utilisateur ADD-01, 2026-08-13, it5).",
+			"key_architecture_choices": [
+				"Lectures pures separees des ecritures dans SeanceService (brain/seance/lectures.ts, listerSeances) -- meme famille que detailSeance/cumulDuJour, aucun appelant existant touche.",
+				"brain/components/MenuPrincipal et brain/components/LigneBalayable : chrome/geste seuls, jamais le contenu produit (liste de destinations, contenu de ligne) -- doctrine tenue sur les deux primitives promues de la feature.",
+				"Router.pile() + brain/hooks/useRafraichirAuRetour (it2) : App.tsx rend une couche par entree de pile, jamais un if/else a un seul ecran -- resout structurellement CA-NAV-6, plus aucun ecran ne se demonte tant qu'il reste dans la pile.",
+				"Absorption automatique d'un intervalle actif etranger (creerEtDemarrer/demarrer/reprendre, it3) plutot qu'un refus -- meme mecanisme partage par les trois methodes via brain/seance/demarrage.ts.",
+				"supprimer() elargi a tous les statuts (it4) : purge conditionnelle de chrono/seance-courante et chrono/intervalle-actif, UNIQUEMENT si elles visent la seance retiree, meme transaction, ancre en dernier -- inverse exact de KR-011/KR-023 (ne jamais toucher ces cles) applique a une nouvelle famille de cas.",
+				"LigneBalayable (it4) est un composant CONTROLE (revele/onRevelerChange en props) plutot qu un etat interne -- seul moyen de tenir CA-LST-4 (le geste retour referme une ligne revelee) depuis EcranProduction.",
+				"Dette de decoupe (signal 400 lignes) traitee au moment ou une iteration touche reellement le fichier concerne, jamais avant : EcranProduction/LigneSeance factorises en sous-composants (BoutonCreerSeance, EtatVideProduction) au moment ou le budget l'exigeait, brain/seance/demarrage.ts scinde de bascules.ts au meme titre.",
+				"reprendre() (it5) elargi plutot que duplique en une methode dediee : le contrat 'reecrit chrono/seance-courante' n'etait vrai que tant que reprendre() n'etait appelee que sur la seule seance deja pointee par l'Accueil -- des qu'un appelant peut viser une AUTRE seance (une ligne de liste), la precondition change et la methode existante s'aligne sur demarrerImpl plutot que d'ouvrir un second chemin d'absorption divergent.",
+				"Une nouvelle transition de machine a etats (terminé->démarré, it5) s'ecrit d'abord dans la spec produit consolidee (§1.3), jamais seulement dans CLAUDE.md qui n'en est que la propagation -- sens d'ecriture spec->table doree->code applique a un REGISTRE, pas seulement a une valeur chiffree comme le SMIC (KR-013)."
+			],
+			"brain_contracts_added": [
+				{
+					"type": "service",
+					"name": "brain/seance/lectures.ts (listerSeances)"
+				},
+				{
+					"type": "service",
+					"name": "brain/utils/ordreSeances.ts"
+				},
+				{
+					"type": "service",
+					"name": "brain/components/MenuPrincipal"
+				},
+				{
+					"type": "service",
+					"name": "Router.pile()"
+				},
+				{
+					"type": "service",
+					"name": "brain/hooks/useRafraichirAuRetour"
+				},
+				{
+					"type": "service",
+					"name": "brain/seance/demarrage.ts (creerSansDemarrer, demarrer)"
+				},
+				{
+					"type": "service",
+					"name": "brain/components/CoquilleEcran.finEnTete"
+				},
+				{
+					"type": "service",
+					"name": "brain/components/ReferenceField (promu de chronometre)"
+				},
+				{
+					"type": "service",
+					"name": "brain/components/ShortcutPill (promu de chronometre)"
+				},
+				{
+					"type": "service",
+					"name": "brain/components/LigneBalayable"
+				},
+				{
+					"type": "service",
+					"name": "SeanceService.supprimer (elargi a tous les statuts)"
+				},
+				{
+					"type": "service",
+					"name": "SeanceService.reprendre (elargi a pause+termine, it5)"
+				},
+				{
+					"type": "registry",
+					"name": "TRANSITIONS -- 7e entree termine+reprendre->demarre (it5)"
+				}
+			],
+			"lessons_learned": [
+				"Une regle de test qui passe peut le faire pour une mauvaise raison quand l environnement de test est incomplet (jsdom sans PointerEvent) -- ajouter un shim d environnement peut faire echouer silencieusement des tests EXISTANTS pour la bonne raison cette fois (KR-029) ; verifier le diff des fichiers hors du lot qui a pose le shim, pas seulement ses propres fichiers.",
+				"Une capacite structurellement indivisible entre deux features (CA-LST-2 route deja toute ligne vers l ecran de cloture) se code dans le lot CONTRAT de la feature qui l initie, jamais scindee en deux itérations par feature -- precedent invoque 3 fois sur la feature (it2, it3, confirme sans reouvrir le debat).",
+				"Un contrat de composant partage entre deux roles de raffinage (UX, Tech Lead) peut se resoudre par tour 2 sans escalade si chacun retire la partie de sa proposition qui echoue reellement a un critere cite (CA-LST-4) -- la porte 2 humaine n a eu aucun veto a trancher sur les 4 iterations de la feature.",
+				"npm run format (prettier --write .) tourne sur tout le depot a chaque gate : un lot peut reformater sans le declarer des fichiers d une autre feature deja fusionnee, sans risque de contenu mais avec un vrai trou d attribution dans le rapport d integration (BUG-045) -- a nommer explicitement dans le controle de propriete des fichiers, pas seulement dans le diff du lot.",
+				"Un test de regression sur une course entre deux resolutions asynchrones (BUG-046 : restitution de focus Radix vs rafraichissement de liste) donne un faux vert si le mock resout immediatement -- la course n avait alors qu un seul concurrent. Retenir manuellement la promesse la plus lente pour forcer l ordre reel est ce qui a distingue le vrai correctif du theorique.",
+				"Une feature peut recevoir un retour utilisateur (ADD-01) et une iteration supplementaire APRES avoir deja sa propre entree features_history.json -- l'entree existante se met a jour (completed_at, choix/lecons/bugs ajoutes), elle ne se duplique jamais : une feature n'a qu'une seule entree, quel que soit le nombre de fois ou elle est rouverte (it5, 2026-08-14).",
+				"Sur une ligne a deux affordances (ouvrir au tap, agir via un second bouton), l'ordre DOM du bouton PRIMAIRE doit rester le premier focalisable si un mecanisme existant (restitution de focus, geste de balayage) prend deja 'le premier bouton trouve' comme convention (lecon posee it5 sur une structure depuis retiree -- voir la lecon suivante).",
+				"Un plan raffine, execute, teste ET approuve par le tech-lead (2 passages) peut encore etre corrige a la porte utilisateur (revue du diff avant commit) : le jugement sur le RENDU REEL d'une affordance n'appartient a aucun role du comite de raffinage, seulement a l'utilisatrice -- production it5 a deplace 'Reprendre' de la ligne de liste vers l'ecran de detail apres cette porte, sans toucher au contrat de service (lot 1) qui ne dependait pas du placement. Restaurer un fichier a l'identique via 'git show HEAD' (rien n'etait encore commite) plutot que de reconstruire a la main est plus sur et plus rapide qu'une revue manuelle diff par diff.",
+				"KR-039 (LigneBalayable revele une ligne sur tout focus() externe non restitue par elle-meme) n'est pas un risque ponctuel d'un site de code -- il s'applique a TOUT site qui pose focus() sur un element interne a LigneBalayable, y compris un site PRE-EXISTANT (le mecanisme de restitution 'au retour' d'it2, jamais exerce jusqu'ici par un test qui rouvre la meme ligne juste apres un retour). Corriger un site neuf ne suffit pas a fermer un risque nomme par un KR generique -- grepper tous les appels focus() du fichier avant de considerer le risque clos (BUG-057)."
+			],
+			"bugs_encountered": [
+				"BUG-025",
+				"BUG-026",
+				"BUG-027",
+				"BUG-028",
+				"BUG-029",
+				"BUG-030",
+				"BUG-031",
+				"BUG-032",
+				"BUG-033",
+				"BUG-034",
+				"BUG-035",
+				"BUG-036",
+				"BUG-037",
+				"BUG-038",
+				"BUG-039",
+				"BUG-040",
+				"BUG-041",
+				"BUG-042",
+				"BUG-043",
+				"BUG-045",
+				"BUG-046",
+				"BUG-055",
+				"BUG-056",
+				"BUG-057"
+			]
+		},
+		{
+			"feature": "chronometre",
+			"completed_at": "2026-08-19",
+			"goal": "Permettre a l’artisane de chronometrer une seance de fabrication etalee sur plusieurs jours depuis l'Accueil -- un seul chronometre actif a la fois (seance ou Autre), le cumul du jour toujours a jour, une pause qui ne perd jamais de temps. Cloture definitive 11/11 : complete l entree du 2026-08-08 (premiere cloture a 6/6, avant reouverture) plus haut dans ce meme fichier.",
+			"key_architecture_choices": [
+				"Squelette (it1) pose toute la coque avant tout critere produit : horloge injectee sans defaut (KR-002), cle unique chrono/intervalle-actif portant l'exclusivite de CA-CHR-6 comme propriete du schema, PersistenceService.ecrireAtomiquement(operations) pour toute ecriture multi-cles.",
+				"SeanceService concentre statuts, transitions, pause/reprise, bascule Autre et cumul du jour -- un seul service brain/, jamais eclate par ecran ; franchit son bloqueur de 800 lignes des it6 (821l), split jamais fait, reporte a chaque iteration suivante.",
+				"Exclusivite chronometre entierement structurelle : chrono/intervalle-actif (unique) + chrono/seance-courante (distinct, absent en pause) -- demarrerAutre()/reprendre()/creerEtDemarrer() absorbent reciproquement l'intervalle actif, jamais une garde applicative apres coup.",
+				"Rafraichissement en trois couches composees, jamais fusionnees : auSommet (pile de navigation) x pageVisible (useVisibilitePage, it9) x periodique (5 min, it7) -- garde de generation (KR-038) contre la resolution hors ordre.",
+				"Primitives visuelles feature-locales par defaut ; promotion vers brain/components/ seulement au premier vrai second consommateur -- une seule promue en 11 iterations (CoquilleEcran, it1).",
+				"Gabarits jumeaux HeroEmptyAction/ActiveSessionCard : copies a l'identique entre les deux .module.css des qu'une decision produit les rend visuellement equivalents (it10 autreActif, it11 .ligneHaut) -- jamais partages, doctrine posee puis reconduite."
+			],
+			"brain_contracts_added": [
+				{
+					"type": "service",
+					"name": "SeanceService (creerEtDemarrer/pauser/reprendre/demarrerAutre/arreterAutre/cumulDuJour/referencesFrequentes)"
+				},
+				{
+					"type": "service",
+					"name": "Router (creerRouter, table de routes injectee)"
+				},
+				{
+					"type": "service",
+					"name": "PersistenceService.ecrireAtomiquement(operations)"
+				},
+				{
+					"type": "event",
+					"name": "seance:creee / chrono:demarre / chrono:arrete / seance:statut-change / journee:maj"
+				},
+				{
+					"type": "component",
+					"name": "brain/components/CoquilleEcran"
+				},
+				{
+					"type": "registre",
+					"name": "brain/regles.ts (StatutSeance, TRANSITIONS, LIBELLES_ETAT, EtatCarteSeance)"
+				},
+				{
+					"type": "service",
+					"name": "persistenceKeys.ts (cleSeance, cleJournee, cleAutre, chrono/intervalle-actif, chrono/seance-courante)"
+				}
+			],
+			"lessons_learned": [
+				"Un open_question qui dit 'reouverture : prochain raffinage qui touche X' se verifie au code, pas a l'intuition -- a it11 la premisse ('ce lot rouvre le gabarit de la carte donc proprietaire naturel de KR-019') s'est revelee fausse a la lecture du fichier reellement touche.",
+				"Un fichier plafonne 'ne remonte jamais' (code-knowledge.json) doit etre remesure au moment meme de l'ecrit qui l'a fait grossir, pas a la revue de PR suivante qui le decouvre par hasard -- BUG-059 puis BUG-064, meme cause racine, deux fois.",
+				"Une decision produit qui impose une ressemblance entre deux composants distincts (it10 : Autre/Creation doivent se ressembler) engage silencieusement toute iteration future qui retouche l'un des deux -- verifier explicitement a chaque raffinage suivant si l'autre gabarit doit suivre.",
+				"Le contrat de design (§3) et la liste de tests (§7) d'un plan peuvent se contredire s'ils sont rediges a des moments differents du raffinage (selecteur DOM perime a it11, corrige a l'execution) -- un dev-lot qui detecte l'ecart doit suivre la structure la plus recente (§3), pas recopier le §7 a la lettre.",
+				"SeanceService.ts a depasse son bloqueur de lignes (800) des it6 sans jamais etre scinde -- un split annonce 'a faire un jour' sans proprietaire nomme ne se fait jamais (meme schema que KR-019 sur EcranAccueil.tsx, 414l depuis it9)."
+			],
+			"bugs_encountered": [
+				"BUG-010",
+				"BUG-016",
+				"BUG-052",
+				"BUG-059",
+				"BUG-061",
+				"BUG-063",
+				"BUG-064"
+			]
+		},
+		{
+			"feature": "catalogue",
+			"completed_at": "2026-08-19",
+			"goal": "Permettre a l’artisane de tenir un registre de ses creations (nom + prix), alimente a la main ou tout seul a la cloture d'une seance, pour retrouver et demarrer en un geste une creation deja fabriquee plutot que de retaper son nom et son prix a chaque fois.",
+			"key_architecture_choices": [
+				"ModeleService fichier brain/ neuf des it1 (KR-015) -- SeanceService.ts n'est jamais reouvert pour le catalogue, seulement etendu d'une lecture pure (referencesClassees, it3).",
+				"Jointure Seance<->Modele par cleReference (nom normalise), jamais par id -- le nom d'un modele deja fabrique devient readOnly des qu'une seance existe a ce nom (KR-030), aucun renommer() au contrat.",
+				"Modele.prixMajLe reecrit EN PLACE a chaque cloture confirmee -- le dernier prix est celui de l'ecriture, jamais un tri, aucun comparateur a muter (KR-031).",
+				"SeanceService.referencesClassees (it3) : lecture pure augmentee du fait de fabrication (aEteFabriquee), pattern reutilise par l'amorcage (it4, prixDerniereClose) et les raccourcis catalogue (it5/it6).",
+				"Amorcage unique (it4) : marqueur catalogue/amorcage lu AVANT tout balayage, jamais efface -- protege aussi contre la resurrection d'un modele supprime (KR-040), pas seulement contre le doublon.",
+				"Contrat generique ModeleService.raccourcisCatalogue (it5), plafond en parametre -- consomme tel quel par un second ecran (it6, Nouvelle seance) sans jamais rouvrir brain/, aucun cout de recoordination entre les deux iterations.",
+				"Quatre primitives promues en brain/components/ au premier vrai second consommateur, jamais anticipees : ChampMontant, ReferenceField (ariaLabel), BoutonValidationGuarde, BoutonActionDangereuse."
+			],
+			"brain_contracts_added": [
+				{
+					"type": "service",
+					"name": "ModeleService (creer/modele/lister/actionDisponible/archiver/supprimer/raccourcisCatalogue)"
+				},
+				{
+					"type": "service",
+					"name": "SeanceService.referencesClassees (+ prixDerniereClose)"
+				},
+				{
+					"type": "service",
+					"name": "brain/modele/amorcage.ts (amorcerDepuisHistorique)"
+				},
+				{
+					"type": "service",
+					"name": "brain/modele/raccourcis.ts (composerRaccourcis)"
+				},
+				{
+					"type": "component",
+					"name": "brain/components/ChampMontant"
+				},
+				{
+					"type": "component",
+					"name": "brain/components/BoutonActionDangereuse"
+				},
+				{
+					"type": "service",
+					"name": "persistenceKeys -- PREFIXE_MODELE / cleAmorcageCatalogue"
+				}
+			],
+			"lessons_learned": [
+				"Un texte interpole d'un .dc.html ({{ var }}) vit dans renderVals(), pas le markup -- grep la cle exacte avant de citer un texte de garde-fou/CTA calcule dans un design_contract (KR-035).",
+				"Un test cree par une AUTRE feature peut monter un composant partage sans une prop qu'on vient de rendre requise -- grep exhaustif de TOUS les montages avant de durcir une signature (blocage it5 ; le plan d'it8 a refait la meme omission sur App.tsx).",
+				"Un plan qui bundle deux features hors du lot contrat viole 'une feature par iteration' meme si le decoupage technique est coherent -- ce conflit entre regle de processus et architecture se regle par une question directe a l'humain, pas par le comite (scission it5/it6).",
+				"Une decision rejouee differemment a deux raffinages consecutifs (inversion croisee PM/Tech Lead, chacun lisant le tour 1 de l'autre plutot que sa position finale) reste rattrapable au tour suivant.",
+				"Sauter l'etape Docs (CHANGELOG/README/version) ne se voit qu'au raffinage suivant, en creusant pourquoi la doc dit encore l'ancien compte -- a rattraper explicitement, jamais en silence.",
+				"ROUVERTE puis RECLOSE le 2026-08-19 : CA-CAT-8 a rouvert la feature apres sa livraison a 6/6 -- n passe a 8, it7 (fiche) et it8 (ligne) livrees le meme jour. Un CA neuf sur une feature livree devient une iteration, jamais une feature tierce : le code vit dans les ecrans deja possedes, qu'une tierce devrait importer (refuse par isolation-modules.js). Precedent ADD-01.",
+				"Un point de rendez-vous entre deux iterations sequentielles se paie a la CONCEPTION : useDemarrageModele a ete concu en it7 avec le libelle en parametre de la FONCTION RENDUE (jamais du hook) uniquement pour qu'it8 monte une seule instance au-dessus de sa liste. Resultat : it8 n'a pas rouvert le fichier, diff vide, verrou unique. Une signature decidee pour le consommateur suivant coute une phrase et economise une reecriture.",
+				"Un rouge de COMPILATION n'est pas un rouge d'INSTRUMENT (BUG-067) : quand une iteration retourne une sentinelle ET ajoute une prop requise au meme composant, le type-check fait echouer la suite avant tout rendu, l'assertion visee n'est jamais evaluee, et ce rouge-la se declencherait pour n'importe quel changement de signature. Parade : stubber la prop minimalement dans l'ancien test avant de lancer le rouge.",
+				"Cocher un cas limite depuis une liste generique est le mode de panne du §7 d'un plan (BUG-066). La question utile n'est pas « saisit-elle du texte ? » mais « interpole-t-elle une donnee de longueur libre dans un element de largeur contrainte ? ». it7 a coche « tres long : sans objet » et livre un debordement ; it8, a qui la question reformulee etait leguee par ecrit, l'a traitee par constat."
+			],
+			"bugs_encountered": [
+				"BUG-047",
+				"BUG-053",
+				"BUG-059",
+				"BUG-065",
+				"BUG-066",
+				"BUG-067",
+				"BUG-068"
+			]
+		},
+		{
+			"feature": "reglages",
+			"completed_at": "2026-08-20",
+			"goal": "Permettre a l’artisane de regler le SMIC horaire auquel elle se compare, et que l'indicateur de rentabilite de la cloture s'y compare vraiment. Palier 0.2.0 : la boucle metier est fermee.",
+			"key_architecture_choices": [
+				"ReglagesService : fichier brain/ neuf (KR-015), SANS memo. Un cache non invalide par l'ecriture ferait relire 9,4 pour toujours et AUCUN test ne le verrait (chacun fabrique un service neuf) ; et aucun cache n'existe dans brain/, le premier aurait cree une seconde doctrine de fraicheur de lecture.",
+				"Garde de validite en DEUX endroits, motif d'extraction = l'INSTRUMENTATION et non la reutilisation : estMontantExploitable a l'ecriture, smicUtilisable (pur, ajoute a mutate) a la lecture. Une garde logee dans un hook ou un composant echapperait A LA FOIS au score de mutation et a la table doree (KR-043).",
+				"ChampMontant ETENDU (3 props optionnelles) plutot que duplique : dupliquer aurait duplique le triplet aria-invalid + aria-describedby + message que son contrat impose de poser ensemble. L'extension vit au lot CONTRAT, jamais au lot feature.",
+				"Commit au blur par une prop de la primitive, jamais par un <div onBlur> cote feature : ce dernier suppose que ChampMontant ne rend qu'un seul noeud focalisable — topologie interne qu'aucun de ses tests ne garde (Encapsulation).",
+				"Extension CSS additive en selecteurs DOUBLES (0-2-0) : a specificite egale l'ordre source d'un module CSS trancherait, et il n'est pas un contrat.",
+				"Lecture au montage sans souscription (KR-046), valide tant que Reglages n'est atteignable que depuis l'Accueil ; condition de reouverture nommee (un 2e ecran recevant onOuvrirMenu) plutot que « un jour ».",
+				"Service descendu en props depuis main.tsx, comme les deux autres — aucun createContext dans src/, un premier aurait cree une seconde doctrine d'acces aux services."
+			],
+			"brain_contracts_added": [
+				{
+					"type": "service",
+					"name": "ReglagesService"
+				},
+				{
+					"type": "service",
+					"name": "brain/utils/smic — smicUtilisable"
+				},
+				{
+					"type": "service",
+					"name": "brain/hooks/useSmicReference"
+				},
+				{
+					"type": "registre",
+					"name": "persistenceKeys — cleSmicReference"
+				},
+				{
+					"type": "component",
+					"name": "ChampMontant (etendu : variant, suffixe, onValiderSortieChamp)"
+				}
+			],
+			"lessons_learned": [
+				"Un lot peut se declarer complet en s'appuyant sur un test qu'il n'a pas ecrit : le lot 2 a retire un test e2e « redondant avec celui de EcranCloture.test.tsx », lequel n'existait pas. Portes vertes, mutation 100 %, controle de propriete conforme — AUCUN instrument ne pouvait le voir, seul le chemin par defaut etait exerce. Trouve par la QA en lisant les assertions, pas les noms de tests. Un lot qui retire un test doit nommer celui qui le remplace, par son label.",
+				"Un test de bascule doit etre prouve DISCRIMINANT : le sabordage (ramener la surcharge au defaut, constater le rouge, restaurer et verifier par sha256) est l'etape qui distingue un test qui mesure d'un test qui passe.",
+				"Un fichier neuf dans mutate peut mesurer ZERO sans que rien ne rougisse : un score n/a par CompileError generalise n'est pas un recul, donc le garde-fou « aucun fichier ne recule » l'ignore. Un fichier qui entre dans le perimetre declare son nombre de mutants generes ; un nombre nul est un defaut d'ECRITURE du code (ici : ternaire sur un retrecissement unknown->number, reecrit en deux `if` francs).",
+				"Un design_contract ecrit au cadrage se relit au raffinage comme un texte faillible : trois erreurs y ont ete corrigees (exemple de reformatage faux qui aurait fait ajouter un padding decimal dans un fichier partage, --size-touch-min qui aurait REDUIT la cible tactile sous --size-input, « deux props » qui rendait le declencheur blur incablable).",
+				"Deux lots sequentiels (contrat fige, puis feature) n'ont produit aucune collision ni aucun BLOCAGE — le seul defaut est venu de l'interieur d'un lot, pas de la frontiere entre les deux."
+			],
+			"bugs_encountered": []
+		}
+	]
+}

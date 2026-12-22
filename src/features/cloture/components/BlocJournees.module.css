@@ -1,0 +1,75 @@
+/*
+ * BlocJournees — valeurs relevées sur project/Atelier Artisan.dc.html, section
+ * « Journées de travail » de l'écran « Terminer la séance » (l.272-282),
+ * tokens uniquement — src/styles/tokens/tokens.garde.test.ts balaie ce
+ * fichier. `--gap-8`/`--gap-14` couvrent exactement les valeurs du padding
+ * asymétrique canonique (0 8px 0 14px, l.275) : réutilisés en tokens plutôt
+ * que recopiés en littéral, même précédent que `.saisiePrix` dans
+ * EcranCloture.module.css (`padding: 0 0 0 var(--gap-14)`).
+ *
+ * Écart assumé, retour utilisateur 2026-08-16 : le canonique posait un
+ * padding vertical NUL — la ligne n'avait donc que la hauteur de son contrôle
+ * (44px, `--size-touch-min`), qui touchait de ce fait le filet de bord de la
+ * ligne en haut comme en bas, sans le moindre « blanc tournant ». `--gap-6` de
+ * padding vertical porte la boîte de contenu à 56px — pas une valeur inventée,
+ * elle vise `--size-row-min` (dimensions.css : « un élément qui porte plusieurs
+ * informations sort du barème des cibles de contrôle »), exactement le cas
+ * d'une ligne libellé + durée éditable. Le filet (`border: 1px`, en haut ET en
+ * bas) s'ajoute par-dessus, hors de ce calcul — 58px hors tout.
+ *
+ * Demande utilisatrice du 2026-08-28 : `.duree` (lecture seule) et les deux
+ * boutons `−`/`+` fusionnent en un seul `.champDuree`, un `<input type="time">`
+ * qui ouvre la roulette heure:minute native. La hauteur de la ligne ne bouge
+ * pas — le champ garde les 44px de `--size-touch-min` qu'occupaient les
+ * boutons, donc le calcul de tenue d'écran de l'écran de clôture est inchangé.
+ * Typographie reprise TELLE QUELLE de l'ancien `.duree` : c'est la même donnée
+ * au même endroit, elle est seulement devenue éditable.
+ *
+ * Itération 1 de `autre` (plan §5 lot 2) : `.champDuree`, `.dureeHorsBareme` et
+ * `.mentionHorsBareme` ONT MIGRÉ à l'identique dans
+ * `brain/components/ChampDureeHHMM.module.css` — le champ lui-même est devenu
+ * la primitive `ChampDureeHHMM`. Ce fichier ne garde que l'habillage de
+ * section et de ligne, propre à `cloture`.
+ */
+
+.section {
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap-6);
+}
+
+.libelleSection {
+	display: block;
+	margin: 0;
+	font-family: var(--font-body);
+	font-weight: var(--weight-medium);
+	font-size: var(--text-10);
+	letter-spacing: var(--letter-spacing-micro);
+	text-transform: uppercase;
+	color: var(--color-ink-muted);
+}
+
+.liste {
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap-6);
+}
+
+.ligne {
+	display: flex;
+	align-items: center;
+	gap: var(--gap-8);
+	background: var(--color-surface);
+	border: 1px solid var(--color-divider);
+	border-radius: var(--radius-inner);
+	padding: var(--gap-6) var(--gap-8) var(--gap-6) var(--gap-14);
+}
+
+.labelJour {
+	flex: 1;
+	min-width: 0;
+	font-family: var(--font-body);
+	font-weight: var(--weight-regular);
+	font-size: var(--text-13);
+	color: var(--color-ink);
+}

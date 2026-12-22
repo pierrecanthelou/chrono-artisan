@@ -1,0 +1,37 @@
+/*
+ * Bouton « + » d'en-tête du Catalogue — tracé pixel exact du canonique
+ * (project/Atelier Artisan.dc.html l.413, en-tête Marché / Boutique) : 44x44
+ * (--size-touch-min), fond --color-surface, bordure --color-border, rayon
+ * --radius-field, icône --color-primary-strong. Même gabarit que
+ * `production/EcranProduction.module.css` `.boutonCreer`, recopié plutôt
+ * qu'importé (voir la doc de BoutonAjouterModele.tsx).
+ *
+ * Posé dans `finEnTete` de `CoquilleEcran` — le logement lui-même (position,
+ * non-rétrécissement) vit dans CoquilleEcran.module.css, ce fichier ne porte
+ * que le contenu du bouton.
+ */
+.bouton {
+	flex: none;
+	display: grid;
+	place-items: center;
+	box-sizing: border-box;
+	width: var(--size-touch-min);
+	height: var(--size-touch-min);
+	padding: 0;
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-field);
+	color: var(--color-primary-strong);
+	cursor: pointer;
+}
+
+.bouton svg {
+	width: var(--text-20);
+	height: var(--text-20);
+	stroke-width: var(--stroke-icon);
+}
+
+.bouton:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}

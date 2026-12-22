@@ -1,0 +1,28 @@
+/*
+ * Mouvement — durées d'animation et de transition.
+ *
+ * Ce fichier était **promis** par `dimensions.css` : « un fichier de tokens pour
+ * une seule valeur serait un rangement, pas une échelle ; il se posera le jour
+ * où une deuxième durée existe ». `--duration-fondu` (chronometre it14) est
+ * cette deuxième durée — le fichier est donc posé ici, et `--duration-swipe`
+ * déménage avec elle, sans changer de valeur. Une promesse qui n'a pas lieu est
+ * une dette qu'aucune porte automatique ne voit (doctrine it13).
+ *
+ * L'échelle est fermée, comme les autres : une durée écrite en dur dans une
+ * feuille du produit est un défaut. La seule qui reste hors barème est la
+ * pulsation de la pastille de statut (`ActiveSessionCard.module.css`), antérieure
+ * à ce fichier — elle y entrera au prochain contact avec cette règle-là.
+ */
+
+:root {
+	/* Révélation du balayage d'une ligne (LigneBalayable) — source :
+	   project/Atelier Artisan.dc.html l.419, `transition:transform .18s`,
+	   reprise par .claude/raffinage/production-it4.plan.md §3. */
+	--duration-swipe: 180ms;
+	/* Fondu enchaîné de la zone d'action quand la séance qui tourne change de
+	   place (chronometre it14, demande utilisatrice 2026-08-24). Plus lent que
+	   le balayage : celui-ci accompagne un doigt qui bouge déjà, celui-là doit
+	   se remarquer tout seul, sur un écran où rien d'autre n'a bougé. Sous les
+	   300 ms au-delà desquels une transition d'interface se met à peser. */
+	--duration-fondu: 260ms;
+}

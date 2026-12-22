@@ -1,0 +1,153 @@
+/*
+ * Dialogue de confirmation. Valeurs relevées sur project/Atelier Artisan.dc.html,
+ * bloc `<sc-if value="{{ dialog }}">` (l.594-601) — le seul dialogue réellement
+ * câblé du canonique, celui d'Archiver / Supprimer.
+ *
+ * Aucune valeur littérale de couleur : tout vient de src/styles/tokens/*.css, et
+ * src/styles/tokens/tokens.garde.test.ts balaie ce fichier. Radix n'apporte
+ * aucune feuille de style (CA-TEC-2) : tout le rendu est ici.
+ *
+ * Les littéraux non couverts par les échelles fermées de la § 9 (padding 22px du
+ * panneau, écart 18px sous le corps, retrait 18px des boutons) sont annotés — même précédent que
+ * `.bandeau` de EcranCloture.module.css et `ActiveSessionCard.module.css` : une
+ * contrainte de mise en page relevée telle quelle, pas une valeur d'échelle à
+ * réutiliser ailleurs.
+ */
+
+/*
+ * Le voile couvre la fenêtre entière : Radix rend le dialogue dans un portail
+ * enraciné sur `document.body`, hors du flux de l'écran — d'où `fixed` et non
+ * l'`absolute` du canonique, qui se posait dans le cadre du prototype.
+ *
+ * `--z-dialogue` sur le voile ET sur le panneau, jamais sur l'un seul
+ * (autocompletion-reference it1). Les deux étaient jusqu'ici en `position: fixed`
+ * SANS `z-index` : ils ne devaient leur premier plan qu'à leur ordre d'insertion
+ * dans `document.body`. Un panneau ancré posé à `--z-popover` (50) leur passerait
+ * donc devant — c'est-à-dire devant la question « veux-tu vraiment supprimer »,
+ * exactement BUG-048 rejoué. L'ordre `--z-dialogue` > `--z-popover` est l'invariant
+ * épinglé par `src/styles/tokens/tokens.garde.test.ts` ; les deux valeurs, elles,
+ * vivent dans `src/styles/tokens/dimensions.css`.
+ */
+.voile {
+	position: fixed;
+	inset: 0;
+	background: var(--color-scrim);
+	z-index: var(--z-dialogue);
+}
+
+.panneau {
+	position: fixed;
+	z-index: var(--z-dialogue);
+	top: 50%;
+	left: 50%;
+	transform: translate(-50%, -50%);
+	/* Le canonique centre le panneau dans un `padding:20px` (l.594) : la marge
+	   d'écran du produit, donc le même token que la coquille. */
+	width: calc(100% - 2 * var(--inset-screen-side));
+	max-width: calc(var(--size-frame-width) - 2 * var(--inset-screen-side));
+	box-sizing: border-box;
+	/* 22px : aucun token de l'échelle ne couvre ce padding (canonique l.596). */
+	padding: 22px;
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-field);
+}
+
+.titre {
+	margin: 0 0 var(--gap-6);
+	font-family: var(--font-heading);
+	font-weight: var(--weight-semibold);
+	font-size: var(--text-26);
+	line-height: var(--line-height-title);
+}
+
+/* Réversible : le titre reste du texte courant. */
+.titrePrimaire {
+	color: var(--color-ink);
+}
+
+/* Irréversible : « titre et bordure des dialogues destructifs » (§ 9, ligne
+   « Alerte »). Une teinte ne porte pas deux sens — la flamme dit ici la même
+   chose que partout ailleurs dans le produit. */
+.titreDestructif {
+	color: var(--color-alert);
+}
+
+.corps {
+	/* 18px : aucun token de l'échelle « Écarts » ne couvre cette valeur
+	   (canonique l.598). */
+	margin: 0 0 18px;
+	font-family: var(--font-body);
+	font-weight: var(--weight-regular);
+	font-size: var(--text-13);
+	/* Le canonique pose 1,55 ; la § 9 exige « 1,6 minimum sur tout paragraphe »,
+	   et le document de critères prime sur le prototype. Premier paragraphe du
+	   produit, donc premier consommateur de ce token. */
+	line-height: var(--line-height-paragraph);
+	color: var(--color-ink-muted);
+}
+
+.actions {
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap-6);
+}
+
+/*
+ * Les deux boutons ont exactement la même hauteur : aucun des deux n'est
+ * visuellement « plus petit ». Une confirmation dont le chemin d'annulation
+ * paraît secondaire pousse au clic rapide, ce qui est précisément ce qu'elle
+ * doit empêcher. 56 px, au-dessus du plancher tactile de 44 px (CA-A11Y-2).
+ */
+.action {
+	min-height: var(--size-action);
+	border-radius: var(--radius-button);
+	font-family: var(--font-body);
+	font-size: var(--text-15);
+	text-align: left;
+	/* 18px : idem, aucun token de l'échelle ne couvre ce retrait (canonique
+	   l.599-600). */
+	padding: 0 18px;
+	cursor: pointer;
+}
+
+.confirmerPrimaire,
+.confirmerDestructif {
+	border: 0;
+	font-weight: var(--weight-medium);
+}
+
+.confirmerPrimaire {
+	background: var(--color-primary);
+	color: var(--color-text-on-primary);
+}
+
+/*
+ * Alerte FORTE sous le CTA, pas l'alerte brute : le libellé est du texte courant
+ * (15px) posé sur un aplat plein, donc soumis au plancher 4,5:1 de CA-A11Y-1.
+ * --color-alert brut n'y tient que 3,31:1 (doc de critères § 14, point ouvert
+ * nº 8 — KR-020) ; --color-alert-strong le porte à 4,93:1. Le texte, lui, ne
+ * bouge pas. Ratio calculé par src/styles/tokens/tokens.garde.test.ts, jamais
+ * recopié à la main.
+ *
+ * `.titreDestructif` reste sur --color-alert : 26px semibold est du grand texte,
+ * dont le plancher est 3:1 — et une teinte de titre plus sombre romprait la
+ * parenté visuelle avec le reste des surfaces d'alerte du produit.
+ */
+.confirmerDestructif {
+	background: var(--color-alert-strong);
+	color: var(--color-text-on-alert);
+}
+
+.annuler {
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
+	color: var(--color-ink);
+	font-weight: var(--weight-regular);
+}
+
+/* Le focus clavier est visible et contrasté — jamais supprimé (CA-A11Y-4). */
+.action:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}

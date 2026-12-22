@@ -1,0 +1,101 @@
+{
+	"_comment": "Archive de bug_history.json, scindee le 2026-08-12 (plafond de budget de contexte franchi apres BUG-047). Contient BUG-038 a BUG-045. Aucune lecture requise en session courante.",
+	"bugs": [
+		{
+			"id": "BUG-038",
+			"date": "2026-08-11",
+			"feature": "production",
+			"discovered_at": "iteration-2",
+			"symptom": "MenuPrincipal restaurait le focus sur le declencheur des lors qu'il etait isConnected, sans verifier qu'il n'etait pas masque (visibility:hidden+aria-hidden) sous une couche superieure -- possible depuis production-it2 (ecrans gardes montes, KR-026). En navigateur reel .focus() sur un noeud visibility:hidden est un no-op, le focus retombe au <body> ; jsdom ne simule pas cette regle, donc un test existant declarerait la restauration reussie a tort (divergence test/production).",
+			"root_cause": "La garde isConnected ecrite a it1 supposait qu'un declencheur non demonte est forcement visible/focusable -- vrai avant it2, plus depuis que des ecrans restent montes masques. Trouve par le tech-lead en revue de PR.",
+			"fix": "src/brain/components/MenuPrincipal.tsx : garde etendue a declencheur.closest('[aria-hidden=\"true\"]') === null.",
+			"mitigation": "Le focus ne cible plus jamais un declencheur masque, connecte ou non.",
+			"regression_test": "Aucun test dedie -- divergence test/production non observable en jsdom par construction ; correctif preventif motive par la lecture du code seule.",
+			"severity": "minor"
+		},
+		{
+			"id": "BUG-039",
+			"date": "2026-08-11",
+			"feature": "production",
+			"discovered_at": "iteration-2",
+			"symptom": "Router.pile() promet une reference neuve SEULEMENT apres un pousser/retour/presenter qui a REELLEMENT change la pile, mais presenter() reassignait et notifiait meme quand la pile valait deja exactement [id] -- doc et comportement en desaccord dans le meme fichier de contrat.",
+			"root_cause": "presenter() n'a jamais eu la garde de no-op que pousser() a recue a l'iteration 1 (KR-009) -- aucun appelant du produit n'exerce encore presenter(), donc l'ecart n'avait produit aucun symptome visible. Trouve par le tech-lead en revue de PR.",
+			"fix": "src/brain/Router.ts : presenter() sort sans reassigner ni notifier si pile.length===1 && pile[0]===id, meme garde de principe que pousser().",
+			"mitigation": "pile() tient desormais sa promesse de reference stable pour les trois methodes qu'elle documente, pas deux sur trois.",
+			"regression_test": "src/brain/tests/Router.test.ts - \"rend la meme reference entre deux appels tant que rien ne change\" (etendu au cas presenter no-op)",
+			"severity": "minor"
+		},
+		{
+			"id": "BUG-040",
+			"date": "2026-08-11",
+			"feature": "production",
+			"discovered_at": "iteration-2",
+			"symptom": "L'en-tete de bug_history.0.2.json, re-ecrit lors du 3e re-decoupage de bug_history.json, affirmait contenir des bugs de production 'iterations 1 et 2' -- releve champ par champ des 15 entrees : les 7 entrees production sont TOUTES de l'iteration 1, aucune de l'iteration 2 (BUG-035 a BUG-039 restent dans le fichier courant). Deuxieme occurrence exacte de la meme classe que BUG-034 (en-tete d'archive ecrit par extrapolation plutot que par releve).",
+			"root_cause": "Le script de re-decoupage copie le texte d'en-tete precedent et l'amende par supposition ('la derniere iteration touchee doit y etre') plutot que de relire discovered_at sur chaque entree deplacee -- exactement la meme cause que BUG-034, non corrigee structurellement malgre le precedent. Trouve par le tech-lead en revue de PR (2e passage).",
+			"fix": "bug_history.0.2.json : en-tete corrige en 'production iteration 1' (sans '2'). bug_history.json : liste des dates de scission completee (2026-08-11 ajoute).",
+			"mitigation": "Aucune -- une recidive de BUG-034 montre que releve manuel reste faillible ; a surveiller au prochain re-decoupage plutot qu'a outiller (un script a un seul appelant serait une dette, docs/WORKFLOW.md).",
+			"regression_test": "Aucun (defaut de documentation).",
+			"severity": "minor"
+		},
+		{
+			"id": "BUG-041",
+			"date": "2026-08-11",
+			"feature": "production",
+			"discovered_at": "iteration-3",
+			"symptom": "Le test CA-NAV-7 de EcranNouvelleSeance.test.tsx affirmait scrollHeight - clientHeight === 0 a 0 et 4 suggestions -- vert dans les deux cas, mais jsdom n'implemente aucun moteur de layout : les deux valeurs restent a 0 quel que soit le contenu reel, l'assertion est une tautologie qui ne rougirait jamais meme si l'ecran debordait vraiment.",
+			"root_cause": "La methode de test proposee au raffinage (2 tours, 4 roles) n'a pas recoupe les resolved_decisions de la feature soeur cloture, qui avait deja tranche exactement ce point pour CA-NAV-7/CA-NAV-8 sur EcranCloture (cloture-it3) : « non verifiable par jest/jsdom, note comme tel plutot que compte comme couvert ». Trouve par la QA en verification mode B (contexte neuf, instrument rejoue lui-meme).",
+			"fix": "Test reecrit pour verifier la structure (rangee de suggestions absente a 0, bornee a 4 sans doublon) ; l'assertion scrollHeight/clientHeight retiree. Critere #2 et §7 du plan production-it3 requalifies « non verifiable en l'etat ».",
+			"mitigation": "Meme doctrine que cloture-it3, desormais appliquee deux fois -- la prochaine iteration qui cite un critere de tenue en hauteur devrait grep les resolved_decisions des specs soeurs pour 'jsdom'/'non verifiable' avant d'accepter la methode de test proposee (RETOUR-COMITE, production-it3.revue.md).",
+			"regression_test": "src/features/production/tests/EcranNouvelleSeance.test.tsx - \"0 et 4 suggestions rendent la structure attendue, sans rangee vide (CA-NAV-7)\"",
+			"severity": "minor"
+		},
+		{
+			"id": "BUG-042",
+			"date": "2026-08-11",
+			"feature": "production",
+			"discovered_at": "iteration-3",
+			"symptom": "demarrerImpl (src/brain/seance/demarrage.ts) rendait la seance telle quelle des qu'un intervalle actif visait deja idSeance, SANS verifier que son statut avait bien franchi nouveau->demarre. Sur un stockage incoherent (intervalle deja ouvert mais statut reste nouveau), l'appel resolvait « avec succes » sans rien ecrire : l'ecran de demarrage naviguait comme si la seance etait lancee, mais la rouvrir la montrait encore nouveau -- le cul-de-sac silencieux de la famille KR-027, reintroduit sur la branche anomalie que la garde d'idempotence etait censee couvrir.",
+			"root_cause": "La garde d'idempotence copiait le motif de reprendreImpl (qui asserte deja statut==='demarre') mais l'a ecrite en ne testant que la cible de l'intervalle, jamais le statut de la seance lue -- meme famille que BUG-024/BUG-032 : un succes retourne pour une raison differente de celle qu'il affirme. Trouve par le tech-lead en revue de PR (1er passage), avant presentation utilisateur.",
+			"fix": "src/brain/seance/demarrage.ts : la condition d'idempotence exige desormais seanceLue.statut === 'demarre' ; un intervalle visant idSeance dont le statut est reste nouveau leve une erreur nommee (stockage incoherent) au lieu de tomber dans le chemin nominal ou de rendre un faux succes.",
+			"mitigation": "Toute garde d'idempotence future sur une paire (intervalle, seance) doit asserter les DEUX cotes de la coherence, jamais la seule cible de l'intervalle.",
+			"regression_test": "src/brain/tests/demarrageSeance.test.ts - \"demarrer leve si l intervalle vise idSeance mais que le statut est reste nouveau\"",
+			"severity": "major"
+		},
+		{
+			"id": "BUG-043",
+			"date": "2026-08-11",
+			"feature": "production",
+			"discovered_at": "iteration-3",
+			"symptom": "Six constats documentaires de la revue tech-lead (PR, 1er passage) sur la tranche non commitee : code-knowledge.json KR-010/KR-027 rediges au futur ou a l'envers du comportement livre (« leve » au lieu de « retire » pour un throw supprime) ; KR-019 non amende malgre la touche d'EcranAccueil.tsx (imports seuls) ; etiquette de test perimee dans SeanceService.test.ts (describe/it affirmant l'inverse du comportement absorbe) ; README.md et CHANGELOG.md en retard (cloture encore annonce 4/5, production absent, versions 0.1.11/0.1.12 sans entree) ; relevé du budget de contexte absent de la revue d'iteration.",
+			"root_cause": "Chaque fichier de documentation de fin d'iteration a ete ecrit au moment ou son propre changement a ete fait, sans relecture croisee finale contre l'ensemble du diff -- aucun defaut individuel n'etait gros, mais additionnes ils auraient laisse la doc de fin d'iteration incoherente avec le code livre. Trouve par le tech-lead en revue de PR (1er passage).",
+			"fix": "Les six points corriges avant presentation utilisateur : code-knowledge.json (KR-010/KR-019/KR-027 mis a jour et compactes sous plafond), SeanceService.test.ts (etiquette renommee), README.md/CHANGELOG.md (cloture 5/5, production 3/4, entrees 0.1.11/0.1.12 retroactives), production-it3.revue.md (relevé de budget ajoute).",
+			"mitigation": "Aucune -- classe de defaut deja connue (documentation ecrite au fil de l'eau plutot que relue en bloc), pas assez recurrente pour justifier un outillage (docs/WORKFLOW.md : une abstraction a un seul appelant est une dette).",
+			"regression_test": "Aucun (defauts de documentation, pas de comportement).",
+			"severity": "minor"
+		},
+		{
+			"id": "BUG-044",
+			"date": "2026-08-11",
+			"feature": "chronometre",
+			"discovered_at": "iteration-6",
+			"symptom": "Cinq constats de la revue tech-lead (PR) sur une tranche hors iteration numerotee (self-review appliquant le nouveau patron docs/WORKFLOW.md \"sous-composant colocalise\" a CoquilleEcran.tsx/EcranAccueil.tsx/EcranCloture.tsx/EcranProduction.tsx) : (1) EcranAccueil.tsx colocalisait CarteSeanceActive/FormulaireCreation au lieu de les sortir en fichiers, le fichier passant de 462 a 575 lignes -- creusait le signal de decoupe 400 lignes que KR-019 avait deja signale, mitigation KR-019 rendue fausse par ce meme changement ; (2) le nouveau patron docs/WORKFLOW.md n'avait aucune clause de seuil de taille, se lisant comme un permis d'agrandir un ecran ; (3) le couple CLAUDE.md+docs/WORKFLOW.md (deja a 320 o de son plafond) a grossi de +9 lignes sans releve ni compaction ; (4) EcranProduction.tsx gardait deux JSX commentes (boutonCreerSeance, cta de l'etat vide) alors que ses ecrans freres avaient deja ete traites ; (5) CarteSeanceActive gardait un bloc de commentaire JSX de 11 lignes que le patron vise a deplacer en doc.",
+			"root_cause": "La colocalisation a ete appliquee mecaniquement sans re-verifier le signal de taille qu'elle etait censee respecter, et le patron pose dans la meme tranche n'avait pas encore sa clause de bord. Trouve par le tech-lead en revue de PR, avant presentation utilisateur.",
+			"fix": "CarteSeanceActive.tsx/FormulaireCreation.tsx crees (patron ActiveSessionCard.tsx), EcranAccueil.tsx redescend sous 400 lignes ; docs/WORKFLOW.md paragraphe du patron amende (seuil 400 lignes) et section Budget de contexte compactee + relevee (couple a 51 162 o, marge ~38 o ; code-knowledge.json 10 235 o, marge ~5 o) ; code-knowledge.json KR-019 clos ; EcranProduction.tsx : BoutonCreerSeance/EtatVideProduction extraits ; commentaire deplace dans la doc de CarteSeanceActive.",
+			"mitigation": "docs/WORKFLOW.md porte desormais la clause de seuil pour tout patron de colocalisation futur ; KR-019 documente le patron d'extraction de reference.",
+			"regression_test": "Aucun -- refactors sans changement de comportement, couverts par les tests existants (CoquilleEcran.test.tsx, EcranAccueil.test.tsx, EcranProduction.test.tsx, App.test.tsx), tous verts avant et apres.",
+			"severity": "major"
+		},
+		{
+			"id": "BUG-045",
+			"date": "2026-08-12",
+			"feature": "production",
+			"discovered_at": "iteration-4",
+			"symptom": "npm run format (prettier --write .) tourne sur tout le depot a chaque gate, pas seulement sur les fichiers du lot en cours -- deux fichiers sans rapport avec production-it4 (src/brain/tests/MenuPrincipal.test.tsx, src/features/chronometre/components/FormulaireCreation.tsx) portaient une derive de formatage preexistante, reformates en passant par le gate de l un des deux lots de cette iteration sans qu aucun lot ni le rapport d integration ne le declare. Trouve par la QA mode B -- l integrateur avait deja signale 3 fichiers hors liste mais avait manque ces deux-la.",
+			"root_cause": "format:check global est un bien commun du gate, jamais attribuable a un lot -- aucun controle ne compare le diff reel au perimetre exact des lots apres coup, seule une lecture manuelle du diff complet le voit.",
+			"fix": "Aucun changement de code -- diff confirme zero changement semantique (relancer prettier --write . ne produit plus aucune modification sur les deux fichiers).",
+			"mitigation": "Consigne dans le dossier de revue (production-it4.revue.md) plutot qu un outillage nouveau -- un format global qui deborde du perimetre d un lot reste un risque connu, pas encore couvert explicitement par docs/WORKFLOW.md.",
+			"regression_test": "Aucun -- reformatage pur, aucun comportement a tester.",
+			"severity": "minor"
+		}
+	]
+}

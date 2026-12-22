@@ -1,0 +1,100 @@
+{
+	"bugs": [
+		{
+			"id": "BUG-071",
+			"date": "2026-08-20",
+			"feature": "creneaux",
+			"discovered_at": "iteration-1",
+			"symptom": "Le tableau `acceptance_criteria` de la spec nommait encore, apres livraison, un couple de teintes que le produit n emploie pas : « --color-text-on-secondary sur --color-secondary » pour le segment selectionne, alors que le livre peint --color-text-on-ink sur --color-segment-selected-surface. Six autres enonces du bloc `plan` etaient dans le meme cas, dont un token INEXISTANT (--color-muted-surface) et une fonction explicitement refusee (dureeCreneauMinutes).",
+			"root_cause": "Le report d un arbitrage dans implementation.resolved_decisions est un AJOUT, jamais une reecriture — et personne ne relit le bloc `plan` apres coup. Les roles du comite lisent le plan d iteration, pas la spec ; l integrateur audite la propriete des fichiers ; la QA rejoue les criteres. Aucun des trois ne lit l enonce perime. A l iteration suivante, le critere aurait ete re-implemente ou re-asserte, et aurait rendu tokens.garde.test.ts rouge en le faisant.",
+			"fix": "Les sept enonces marques EN PLACE par « CORRIGE AU RAFFINAGE it1 : ... », une seule convention dans le fichier, chacun renvoyant a son resolved_decision.",
+			"mitigation": "Etape 7 de /raffiner : tout arbitrage qui contredit un enonce du bloc `plan` le marque EN PLACE dans le meme geste que son report. Le report seul laisse la spec mentir sur elle-meme des sa livraison.",
+			"regression_test": "Aucun (defaut documentaire, aucun instrument ne lit la spec) — releve en revue de PR tech-lead, constat majeur ; la garde effective reste tokens.garde.test.ts, qui asserte la paire REELLEMENT livree.",
+			"severity": "major"
+		},
+		{
+			"id": "BUG-072",
+			"date": "2026-08-20",
+			"feature": "creneaux",
+			"discovered_at": "iteration-1",
+			"symptom": "EcranNouveauCreneau lisait UN des deux booleens d heure de champsFautifs (`enErreur={champsFautifs.heureDebut}`) et supposait l autre toujours egal. champsFautifs.heureFin n avait aucun lecteur de production.",
+			"root_cause": "Le hook exposait quatre booleens pour quatre champs alors que trois zones seulement sont signalees — ChampsHoraires ne prend qu un seul `enErreur` pour ses deux entrees. Le jour ou useSaisieCreneau distinguerait les deux (it2 pourrait vouloir ne signaler que la fin), ses propres tests seraient mis a jour et resteraient VERTS pendant que l ecran cesserait silencieusement de signaler un champ. Violation de la loi de Demeter : l ecran supposait un invariant interne du hook.",
+			"fix": "ChampsFautifsCreneau reduit a { lieu, jour, heures } — trois booleens pour les trois zones signalees. L ecran lit champsFautifs.heures, plus aucune supposition d egalite.",
+			"mitigation": "Un type de sortie epouse les ZONES observables, jamais les champs internes de celui qui le produit. Les deux `toEqual` de forme du hook epinglent les trois cles : un quatrieme champ reintroduit les fait rougir. Et l invariant CA-FRM-3 est desormais porte au niveau du DOM (aria-invalid asserte sur les DEUX inputs), pas par un accord tacite entre le hook et l ecran.",
+			"regression_test": "src/features/creneaux/tests/useSaisieCreneau.test.tsx — it 'signale les DEUX champs d heure sur fin anterieure puis sur fin egale' ; src/features/creneaux/tests/EcranFormulaireCreneau.test.tsx (renomme a it3) — assertion aria-invalid sur les deux inputs d heure",
+			"severity": "minor"
+		},
+		{
+			"id": "BUG-073",
+			"date": "2026-08-20",
+			"feature": "creneaux",
+			"discovered_at": "iteration-1",
+			"symptom": "Le texte de la pastille de type « Marche » composait --color-primary-strong (#5F6E03) sur l aplat --color-tag-surface (#E2E0D3), soit 4,26:1 — sous le plancher 4,5:1 de CA-A11Y-1, pour un texte de 10 px en capitales, donc du texte courant au sens du critere.",
+			"root_cause": "Teinte recopiee du canonique (l.914) et lue comme une couleur de CATEGORIE. Elle y encode en realite un ETAT : le canonique emploie la MEME paire #5F6E03/#494632, dans la MEME forme de ternaire, pour le jour courant du calendrier (l.1083, `d.today ? ... : ...`). Le token --color-primary-strong est de surcroit documente « pose sur le fond », pas sur un aplat plus sombre — d ou la chute du rapport. Manque par le cadrage, par les quatre roles du comite ET par le lot contrat ; c est l utilisatrice qui a pose la lecture juste.",
+			"fix": "Texte UNIQUE --color-ink pour les deux types (7,18:1). La distinction Marche/Boutique est portee par le MOT, depuis LIBELLES_TYPE_CRENEAU.",
+			"mitigation": "KR-054 : avant de porter un hex du canonique en token, grep sa valeur dans TOUT le .dc.html et lire les AUTRES ternaires qui l emploient. Un test epingle en outre la teinte ECARTEE a 4,26:1 et asserte qu elle reste sous le plancher — c est un test du MOTIF, qui rougira si quelqu un la remet sur la pastille.",
+			"regression_test": "src/styles/tokens/tokens.garde.test.ts — describe 'tokens — aplat de la pastille de type (canonique l.913, CA-LST-1)', les trois it",
+			"severity": "major"
+		},
+		{
+			"id": "BUG-074",
+			"date": "2026-08-20",
+			"feature": "creneaux",
+			"discovered_at": "iteration-2",
+			"symptom": "Le diff non commite du lot contrat (CreneauService.ts, 219 lignes) a ete integralement efface pendant la boucle qualite. L agent qa, apres avoir sabote le fichier pour eprouver la discrimination d un test, a lance `git checkout -- src/brain/CreneauService.ts` pour annuler sa sonde.",
+			"root_cause": "Le fichier n avait jamais ete indexe. Sur un fichier non indexe, `git checkout --` ne restaure pas l etat d avant la sonde : il restaure HEAD, donc annule le LOT entier. Ni stash ni reflog ne portaient de copie. La commande a l air d une annulation locale ; c est une annulation totale.",
+			"fix": "Fichier reconstruit par l agent depuis sa propre lecture anterieure, puis VERIFIE par l orchestrateur sans se fier au compte rendu : sauvegarde de l arbre hors de git, lecture integrale du fichier confrontee au plan clause par clause, REJEU des trois sabordages (jour inchange, file enSerie, creeLe ecrase) — trois rouges avec le mode de panne exact —, restauration verifiee octet pour octet, diff avant/apres sondes identique, porte complete rejouee (84 suites / 1201 tests).",
+			"mitigation": "Regle portee a la revue d iteration et au RETOUR-COMITE : une sonde de discrimination se restaure depuis une copie HORS de git (repertoire de travail temporaire), jamais par `git checkout --` sur un fichier non indexe. Corollaire pour l orchestrateur : un fichier reecrit de memoire n est pas le fichier livre, et une porte verte ne le prouve pas — la relecture integrale et le rejeu des sondes sont dus.",
+			"regression_test": "Aucun (incident de process, aucun defaut de code — le fichier verifie est conforme au plan). Les trois sondes rejouees en tiennent lieu de preuve ponctuelle : .claude/raffinage/creneaux-it2.revue.md, section Incident de process.",
+			"severity": "major"
+		},
+		{
+			"id": "BUG-075",
+			"date": "2026-08-21",
+			"feature": "creneaux",
+			"discovered_at": "iteration-3",
+			"symptom": "L en-tete de LigneCreneau.tsx affirmait apres livraison que « `LigneBalayable` reste ABSENTE (CA-LST-3/4 -> it3, hors perimetre) », alors que la meme tranche fait envelopper cette ligne par LigneBalayable dans EcranCreneaux.tsx et livre CA-LST-3 et CA-LST-4. Le module CSS jumeau disait l inverse au meme instant (LigneCreneau.module.css : « Depuis l iteration 3 ... rendue a l interieur de brain/components/LigneBalayable »).",
+			"root_cause": "Le fichier appartenait au lot 1 (contrat) et le balayage a ete pose par le lot 2 : l enonce a survecu a la tranche qui le falsifie parce qu aucun lot ne possedait a la fois la phrase et le geste. Aucun instrument ne le voit — tsc, ESLint et jest ne lisent pas les commentaires.",
+			"fix": "En-tete reecrit sur l etat reel : EcranCreneaux rend la ligne a l interieur de LigneBalayable depuis it3, CA-LST-3/4 livres, le geste appartient a la primitive et ce fichier n en porte rien.",
+			"mitigation": "Regle de decoupage portee a la revue : quand un lot pose un geste sur un composant possede par un AUTRE lot, l enonce du composant est a relire dans le meme lot que le geste. La revue de PR sur le diff indexe est le seul filet — c est elle qui l a attrape.",
+			"regression_test": "Aucun (enonce de reference, aucun comportement en cause). Constat 1 de la revue de PR tech-lead du 2026-08-21.",
+			"severity": "major"
+		},
+		{
+			"id": "BUG-076",
+			"date": "2026-08-21",
+			"feature": "creneaux",
+			"discovered_at": "iteration-3",
+			"symptom": "RECIDIVE DE BUG-071. Trois enonces du bloc `plan` de creneaux/specification.json etaient contredits par les arbitrages d it3, reportes dans resolved_decisions mais jamais marques EN PLACE : le corps du dialogue y restait fige sans la plage horaire que le desaccord no 2 y a fait entrer, « UN seul dialogue pour DEUX declencheurs » subsistait la ou l it3 a tranche « deux composants, un texte unique », et la hauteur d edition (~644 px) precedait le bouton de pied de fiche.",
+			"root_cause": "Meme mode de panne que BUG-071 : le report d un arbitrage dans resolved_decisions ne corrige pas l enonce qu il contredit, et la spec ment donc sur elle-meme des sa livraison. La mitigation de BUG-071 existait, la convention de reparation aussi (« CORRIGE AU RAFFINAGE itN : ... », deja employee quatre fois dans ce meme fichier) — elle n a pas ete appliquee a it3.",
+			"fix": "Les trois enonces marques EN PLACE avec la convention existante, aucun texte supprime, chacun renvoyant a son resolved_decision. Hauteur d edition remesuree sur les tokens reels : +52 px (--size-input) +14 px (--gap-14 sur .corps) -> ~710 px sur 874.",
+			"mitigation": "La revue de PR tech-lead recoit desormais explicitement le bloc `plan` de la spec dans son perimetre, au meme titre que le code — c est ce qui a fait remonter la recidive. Une mitigation ecrite qui ne change pas le geste d une etape ne protege de rien : celle de BUG-071 n avait pas de porteur.",
+			"regression_test": "Aucun (enonce de reference). Constat 2 de la revue de PR tech-lead du 2026-08-21 ; precedent BUG-071.",
+			"severity": "major"
+		},
+		{
+			"id": "BUG-077",
+			"date": "2026-08-21",
+			"feature": "creneaux",
+			"discovered_at": "iteration-3",
+			"symptom": "DIX renvois pointaient encore EcranNouveauCreneau apres le renommage en EcranFormulaireCreneau. Cinq nommaient le FICHIER (routes.ts x2, dont une clause « qui porte la dette de nom assumee jusqu a it3 » devenue fausse ; App.test.tsx x2 ; useSaisieCreneau.test.tsx x1) et cinq nommaient le COMPOSANT COMME S IL EXISTAIT ENCORE (App.tsx:98, ChampsHoraires.tsx:9, useCreneauExistant.ts:16 et :27, useSaisieCreneau.ts:160). Un onzieme, bug_history.json BUG-072, pointait un fichier de test renomme par cette meme tranche.",
+			"root_cause": "Le lot 3 s est appuye sur « tsc --noEmit prouve l exhaustivite du renommage » — vrai pour les imports, faux pour les commentaires, que tsc ne lit pas. La 1re passe de revue de PR a elle-meme ENUMERE cinq renvois au lieu de faire le releve textuel : c est en appliquant la mitigation ci-dessous, a la passe 2, que les cinq autres sont sortis. Une enumeration a l oeil n est pas un releve, meme faite par un relecteur exigeant.",
+			"fix": "Les dix renvois renommes, la clause de dette retiree de routes.ts, le pointeur de test de BUG-072 remis a jour. CONSERVES a dessein, parce qu ils sont HISTORIQUES et non vivants : CompositionEcrans.tsx:42 et EcranFormulaireCreneau.tsx:30 (qui datent le renommage), la resolved_decision qui l enregistre, et les journaux. App.test.tsx:1672 conserve aussi : « onEnregistre -> onSortir » nomme le PARAMETRE du hook (useSaisieCreneau.ts:169), qui porte toujours ce nom — la phrase est vraie.",
+			"mitigation": "Apres tout renommage de fichier ou de composant, le lot qui renomme fait un RELEVE TEXTUEL du nom disparu sur tout src/ ET sur les journaux — `grep -rn <AncienNom>` —, puis trie ce qu il remonte en VIVANT (a renommer) et HISTORIQUE (a garder, il date le changement). Le compilateur ne couvre que les imports ; l oeil ne couvre pas non plus, la preuve est dans root_cause.",
+			"regression_test": "Aucun (references documentaires). Constats 3 et 4 de la revue de PR tech-lead du 2026-08-21, passe 1, plus le constat B de sa passe 2 — releve `grep -rn EcranNouveauCreneau src/` rejoue apres correctifs.",
+			"severity": "minor"
+		},
+		{
+			"id": "BUG-078",
+			"date": "2026-08-21",
+			"feature": "creneaux",
+			"discovered_at": "iteration-3",
+			"symptom": "L entree de cloture de feature ecrite dans features_history.json classait la table de routes (src/routes.ts) parmi les brain_contracts_added, ce que la spec de la feature nie explicitement (« Ce n est PAS un contrat brain/ : c est de la composition, meme statut qu App.tsx et routes.ts »).",
+			"root_cause": "Le lot documentaire a ete ecrit apres l essaim, en recopiant la liste des plan.brain_contracts de la spec sans reappliquer sa propre exclusion — une liste de contrats et une liste de choses touchees ne sont pas la meme liste.",
+			"fix": "Entree retiree des brain_contracts_added. Les huit contrats restants sont tous des modules brain/.",
+			"mitigation": "Le lot documentaire entre dans le perimetre de la revue de PR tech-lead au meme titre que le code — il n a, sinon, aucun relecteur avant l utilisatrice.",
+			"regression_test": "Aucun (document de reference). Constat 5 de la revue de PR tech-lead du 2026-08-21.",
+			"severity": "minor"
+		}
+	]
+}

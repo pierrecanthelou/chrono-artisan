@@ -1,0 +1,125 @@
+{
+	"_comment": "Archive par temps de bug_history.json — scindée le 2026-08-28 au franchissement du plafond (15 kio) provoqué par les constats de la revue tech-lead du lot de retours utilisatrice (0.3.14). Contient BUG-090 -> BUG-099 (chronometre it14/it15/it16 et vacances it2/it3), tranche close : les deux features sont livrées et leurs revues (.claude/raffinage/chronometre-it14 à -it16.revue.md, vacances-it2/-it3.revue.md) portent le détail. Lecture NON obligatoire : bug_history.json reste la seule lecture mandatée, celle-ci est une référence historique.",
+	"bugs": [
+		{
+			"id": "BUG-090",
+			"date": "2026-08-24",
+			"feature": "chronometre",
+			"discovered_at": "iteration-14",
+			"symptom": "L anneau de focus clavier de la croix de fermeture est invisible sur une carte de seance active : rien ne signale ou est le focus quand on traverse la zone au clavier.",
+			"root_cause": "`.croixFermeture:focus-visible` posait `outline: 2px solid var(--color-primary)` avec `outline-offset: -2px` — l anneau tombe A L INTERIEUR de la boite 44x44, donc SUR la carte, qui porte `--color-primary` aux etats enCours et enPause pleins. Lime sur lime : 1:1. Le commentaire invoquait `MenuPrincipal.module.css` (`.fermer`) comme precedent, mais son tiroir a un fond `--color-surface` clair ; et `.carte`/`.aplat` du meme fichier posent le lime avec un offset POSITIF, pour que l anneau tombe sur le fond d ecran. Aucune des deux parades n etait en place. Forme litterale de KR-054 : une teinte relevee sur une surface, portee sur une autre.",
+			"fix": "`outline: 2px solid currentColor` (src/features/chronometre/components/ActiveSessionCard.module.css). La croix est en `color: inherit` et `.enveloppe`/`.enveloppeSurAttenue` portent deja la verite unique de teinte (--color-text-on-primary ou --color-ink).",
+			"mitigation": "Garde CSS statique dediee : le bloc `:focus-visible` de la croix doit porter `currentColor` et ne doit PAS mentionner `--color-primary`. jsdom ne peint pas — aucun test de rendu ne peut voir ce defaut, la garde est donc textuelle, avec sa sonde de detecteur. Les DEUX contrastes sur lesquels `currentColor` retombe sont epingles dans tokens.garde.test.ts : --color-text-on-primary/--color-primary l etait deja, --color-ink/--color-attenuated-surface (6,77:1) a ete POSE au 2e tour de la revue de PR — cette mitigation citait au depart une garde qui n existait pas.",
+			"regression_test": "src/features/chronometre/tests/ActiveSessionCard.test.tsx — « l anneau de focus de la croix suit la teinte de son fond, jamais le lime » ; src/styles/tokens/tokens.garde.test.ts — « l encre sur la surface attenuee tient le plancher »",
+			"severity": "major"
+		},
+		{
+			"id": "BUG-091",
+			"date": "2026-08-24",
+			"feature": "chronometre",
+			"discovered_at": "iteration-14",
+			"symptom": "Sur une rangee compacte, un pouce qui vise la droite de la pilule d action tape la croix de fermeture : l ecran de cloture s ouvre au lieu de mettre la seance en pause.",
+			"root_cause": "La reserve posee a droite du contenu valait exactement la largeur de la croix (`--size-touch-min`, 44) : le contenu se terminait au bord gauche EXACT de la croix, sans aucun ecart — la pilule sur les gabarits qui en ont une, la reference sur `.carteAttenteAutre` qui n en a pas. C est le defaut meme qu it13 etait venue reparer : « le geste part de la ou il est annonce ».",
+			"fix": "Reserve portee a `calc(var(--size-touch-min) + var(--gap-8))` sur `.carteCompacte` et `.carteAttenteAutre`, et a `calc(var(--padding-hero-block) + var(--gap-8))` sur `.ligneHaut` (gabarit plein, ou la reserve s ajoute aux 22px de padding de `.carte`).",
+			"mitigation": "Garde CSS : les trois blocs de reserve doivent porter le terme `+ var(--gap-8))`. Non destructif par nature (la cloture porte sa confirmation) — c est precisement pour cela qu aucun test de comportement n aurait rougi.",
+			"regression_test": "src/features/chronometre/tests/ActiveSessionCard.test.tsx — « un ecart separe le contenu de la croix sur les trois gabarits »",
+			"severity": "minor"
+		},
+		{
+			"id": "BUG-092",
+			"date": "2026-08-24",
+			"feature": "chronometre",
+			"discovered_at": "iteration-15",
+			"symptom": "Sur la carte compacte a deux lignes, le chip d action s arrete 38 px avant la croix de fermeture au lieu de 8 — l alignement a droite demande le 2026-08-24 n est pas celui qui est rendu, et le nom de la ligne 2 perd 32 px de largeur par ligne.",
+			"root_cause": "DEUX porteurs de la meme reserve sur le meme gabarit, qui s ADDITIONNENT. `.carteCompacte` gardait le `padding-right: calc(--size-touch-min + --gap-8)` (52) pose a it14, et la fusion des gabarits lui a fait rendre `.ligneHaut`, qui porte le sien (calc(--padding-hero-block + --gap-8), 30) : 82 px au total. Avant it15 le gabarit compact ne rendait pas `.ligneHaut` et la regle ne mordait pas — regression du lot.",
+			"fix": "La reserve vit sur `.ligneHaut` SEULE. `.carteCompacte` reprend un padding SYMETRIQUE (`var(--gap-12) var(--inset-screen-side)`), et `.carteCompacte > .ligneHaut` complete jusqu aux 52 attendus (`calc(--size-touch-min + --gap-8 - --inset-screen-side)`). La ligne 2 n a rien a reserver : elle commence sous les 44 px de la croix.",
+			"mitigation": "La garde CSS epingle desormais les DEUX jambes ENSEMBLE sur `.carteCompacte` — le shorthand exact du padding symetrique de la carte ET l expression exacte du complement de `.ligneHaut`, tous deux nommant `--inset-screen-side` : changer l un sans l autre fait rougir. Plus une assertion negative `not.toMatch(/padding-right/)` sur la carte — le token `--size-touch-min` y reste par ailleurs comme PLANCHER TACTILE (`min-height`), ce n est pas une reserve. Epingler une seule jambe est exactement ce qui a laisse passer 82 px au vert : chacune etait juste, leur somme ne l etait pas.",
+			"regression_test": "src/features/chronometre/tests/ActiveSessionCard.test.tsx — « chaque gabarit reserve a droite la largeur de la croix »",
+			"severity": "major"
+		},
+		{
+			"id": "BUG-093",
+			"date": "2026-08-24",
+			"feature": "chronometre",
+			"discovered_at": "iteration-15",
+			"symptom": "Regle CSS morte : `.carteCompacte > .pilule { flex: none }` ne matche plus rien depuis la fusion des gabarits — `.pilule` est devenue petite-fille via `.ligneHaut`.",
+			"root_cause": "it13 avait pose cette regle pour que la pilule ne cede pas la place devant le NOM, qui partageait alors sa rangee. it15 fait descendre le nom d une ligne et interpose `.ligneHaut` : le selecteur direct ne mord plus.",
+			"fix": "Regle RETIREE plutot que reciblee un cran plus bas : sa raison d etre a disparu avec elle. `.ligneHaut` ne porte plus que la ligne d etat (flex:none) et la pilule, dans 290 px pour ~264 de contenu au pire — la pression n est pas atteinte, et sous une pression eventuelle c est `.libellePilule` qui s ellipse, exactement comme au palier plein depuis it11.",
+			"mitigation": "Les deux commentaires qui decrivaient l ancien DOM sont partis avec la regle. Une regle morte laissee en place decrit un arbre qui n existe plus et fait croire a une garantie qui n est plus tenue.",
+			"regression_test": "Aucun (regle morte, zero changement de rendu) — couvert par la garde de structure « la carte compacte porte DEUX enfants : la ligne haute puis le nom », qui epingle la parente reelle.",
+			"severity": "minor"
+		},
+		{
+			"id": "BUG-094",
+			"date": "2026-08-24",
+			"feature": "chronometre",
+			"discovered_at": "iteration-15",
+			"symptom": "Le chrono affiche sur une carte peut RECULER d une minute d un rafraichissement a l autre, et sous-compte systematiquement la latence de lecture.",
+			"root_cause": "`instantLecture` etait preleve APRES la resolution du `Promise.all`, alors que `listerSeancesImpl` preleve le sien AVANT ses quatre lectures. Les deux moities de la paire (totalFabricationMs et l instant auquel il vaut) n etaient donc pas prises au meme instant : l ecart valait toute la latence de lecture (2 balayages de prefixe + N get Dexie). Affiche = verses + (t - debut) - (instantLecture - instantService). L ecart etant RE-TIRE a chaque charger(), un rafraichissement plus lent que le precedent fait reculer la duree.",
+			"fix": "Prelevement remonte AU-DESSUS du `Promise.all` (src/features/chronometre/hooks/useSeanceCourante.ts). `listerSeances()` s execute jusqu a son premier `await` pendant l evaluation des arguments, et sa lecture d horloge est la premiere chose qu elle fait : les deux horloges sont desormais lues dans la meme portion synchrone.",
+			"mitigation": "Le docblock d `OccupantZone.totalFabricationMs` dit desormais que les deux valeurs sont prises dans la MEME portion synchrone — c est cette affirmation qui autorise `dureeFabricationVueMs`, et elle etait fausse telle qu ecrite. Aucun test ne peut voir ce defaut : l horloge pilotee des tests n avance pas d elle-meme pendant les `await`.",
+			"regression_test": "Aucun (non observable en jsdom : l horloge pilotee n avance pas pendant les await, la latence y est nulle par construction) — la parade est l invariant ecrit et le prelevement remonte.",
+			"severity": "major"
+		},
+		{
+			"id": "BUG-095",
+			"date": "2026-08-26",
+			"feature": "vacances",
+			"discovered_at": "iteration-2",
+			"symptom": "Le bout-en-bout de creation d une periode citait le texte de plage LITTERALEMENT (`10 -> 24 aout 2026`) pour prouver que la periode est visible dans la liste.",
+			"root_cause": "`formaterPlage` est locale non exportee de `LignePeriode.tsx`, seul fichier qui decide ce format (clause de ciblage, vacances-it2.plan.md §3). Un test de `src/tests/` qui recopie ce texte lit a distance un detail d implementation d un composant qu il ne possede pas : le format peut evoluer dans `LignePeriode.tsx` sans qu aucun test de ce composant ne rougisse, et c est `App.test.tsx` qui casse. Le plan nommait `App.test.tsx` parmi les fichiers a reecrire « la ou la fuite se produit » ; la fuite a survecu au lot.",
+			"fix": "`src/tests/App.test.tsx` -- ciblage PAR RANG (`getAllByRole('listitem')).toHaveLength(1)`) au lieu du texte de plage. Les assertions de VALEUR restent au service (`lister()`, dateDebut/dateFin), la presence reste a l ecran : aucune des deux moities ne connait `formaterPlage`.",
+			"mitigation": "Commentaire au site nommant la clause et son motif. `formaterPlage` reste NON exportee -- l exporter pour desamorcer le couplage aurait cree l abstraction a un seul appelant que le comite avait deja rejetee (desaccord §8-4).",
+			"regression_test": "src/tests/App.test.tsx -- « ouvre une periode depuis la liste, la corrige, revient a la liste » et le bloc de creation d it1 (meme fichier)",
+			"severity": "major"
+		},
+		{
+			"id": "BUG-096",
+			"date": "2026-08-26",
+			"feature": "vacances",
+			"discovered_at": "iteration-2",
+			"symptom": "Le test « identifiant introuvable : sortie une seule fois » etait VERT PAR CONSTRUCTION : supprimer le garde `sortieDeclencheeRef` ne le faisait pas rougir.",
+			"root_cause": "Le `rerender` repassait la MEME reference `onSortir` (un `jest.fn()` stable). Les deps de l effet `[etat.statut, onSortir]` restaient inchangees, donc l effet ne rejouait pas et le garde n etait jamais sollicite. Or le risque nomme au plan §5 est precisement la reference NEUVE : `App.tsx` reconstruit `handleRetour` a chaque rendu. Le test observait un scenario qui ne peut pas se produire en production.",
+			"fix": "`EcranPeriodeVacances.test.tsx` -- `onSortir={() => onSortir()}` dans le `render` ET le `rerender`, donnant une identite neuve a chaque rendu comme le fait `App.tsx`.",
+			"mitigation": "Sonde de mutation manuelle posee et retiree apres correction : garde + declaration retires, le test passe a « Expected 1, Received 2 ». Le sabotage est desormais tue, ce qu il n etait pas avant. Le precedent `EcranFormulaireCreneau.test.tsx:381-393` porte la MEME faiblesse -- a corriger quand un lot touchera ce fichier, il n a pas ete elargi ici.",
+			"regression_test": "src/features/vacances/tests/EcranPeriodeVacances.test.tsx -- « identifiant introuvable : aucun champ vide, sortie une seule fois »",
+			"severity": "major"
+		},
+		{
+			"id": "BUG-097",
+			"date": "2026-08-26",
+			"feature": "vacances",
+			"discovered_at": "iteration-2",
+			"symptom": "L en-tete d `EcranVacances.tsx` affirmait « `features/vacances/` n a pas de dossier `hooks/` a ce lot » alors que le meme lot venait de creer `hooks/usePeriodeExistante.ts`.",
+			"root_cause": "Commentaire ecrit en decrivant l etat d it1, non relu contre le contenu reel du lot. Meme classe de defaut que l en-tete de `VacancesService.ts` corrige par ce lot (desaccord §8-2) : un commentaire qui contredit une decision actee est un faux repere pour le prochain lecteur, et rien ne le fait rougir.",
+			"fix": "`EcranVacances.tsx` -- reformule : cet ecran-ci n extrait rien en hook, le dossier `hooks/` de la feature ne porte que la lecture d edition.",
+			"mitigation": "Aucune automatisable -- un commentaire faux n est visible qu en revue. C est la deuxieme occurrence sur la meme feature en deux iterations : a verifier systematiquement quand un lot cree un dossier ou un fichier qu un en-tete voisin declare absent.",
+			"regression_test": "Aucun (un commentaire n est pas executable) -- constat de revue tech-lead, verifiable au `git diff`.",
+			"severity": "minor"
+		},
+		{
+			"id": "BUG-098",
+			"date": "2026-08-26",
+			"feature": "vacances",
+			"discovered_at": "iteration-2",
+			"symptom": "La branche `.catch()` d `usePeriodeExistante` (rejet de `lire`) n etait couverte par aucun test.",
+			"root_cause": "Le plan la nommait explicitement au §5 lot 2 (« `monteRef`, `.catch()` -> `'introuvable'` ») mais aucun test nomme au §7 ne la visait : les tests d identifiant perime passent tous par `lire` rendant `null`, jamais par un rejet. Le precedent calque (`useCreneauExistant.test.tsx:51`) l a, lui.",
+			"fix": "`EcranPeriodeVacances.test.tsx` -- test neuf « lecture en echec : rendu vide et sortie une seule fois », `lire` levant, verifiant le rendu vide et la sortie unique.",
+			"mitigation": "Un identifiant vide leve depuis `cleVacances` (garde d it1) : cette branche est le SEUL filet cote ecran pour ce cas-la, en plus d une persistance indisponible. Sans elle l etat resterait bloque a `'chargement'` pour de bon.",
+			"regression_test": "src/features/vacances/tests/EcranPeriodeVacances.test.tsx -- « lecture en echec : rendu vide et sortie une seule fois »",
+			"severity": "minor"
+		},
+		{
+			"id": "BUG-099",
+			"date": "2026-08-26",
+			"feature": "vacances",
+			"discovered_at": "iteration-2",
+			"symptom": "`idPeriodeOuverte` etait declaree hors du groupe des autres `idXxx` dans le type de `CompositionEcrans`, alors que la destructuration la remettait a sa place.",
+			"root_cause": "Ajout en fin de bloc plutot qu au groupe existant (`idSeanceCloture`, `idModeleOuvert`, `idCreneauOuvert`). Lisibilite seule -- aucun effet a l execution.",
+			"fix": "`src/CompositionEcrans.tsx` -- ligne remontee apres `idCreneauOuvert`, le commentaire de `onCreerPeriode` qui la suivait retrouve son antecedent.",
+			"mitigation": "Aucune -- l ordre des membres d un type n est pas outillable ici sans regle de tri qui reordonnerait tout le depot.",
+			"regression_test": "Aucun (reordonnancement d un type, aucun changement de comportement) -- couvert par `tsc` et la suite existante.",
+			"severity": "minor"
+		}
+	]
+}

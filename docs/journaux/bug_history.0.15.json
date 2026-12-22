@@ -1,0 +1,77 @@
+{
+ "_comment": "Archive par temps de bug_history.json — scindee le 2026-08-29 au franchissement du plafond (15 kio) provoque par les huit constats de la revue tech-lead de statistiques it2. Contient BUG-100 -> BUG-105 (retours utilisatrice du 2026-08-28 et statistiques it1), tranche close : l iteration 1 est livree et sa revue (.claude/raffinage/statistiques-it1.revue.md) porte le detail. Lecture NON obligatoire : bug_history.json reste la seule lecture mandatee, celle-ci est une reference historique.",
+ "bugs": [
+  {
+   "id": "BUG-100",
+   "date": "2026-08-28",
+   "feature": "cloture",
+   "discovered_at": "regression",
+   "symptom": "Une journée de travail de plus de 24 h — ou de durée négative — faisait tomber l'APPLICATION ENTIÈRE à l'ouverture de l'écran « Terminer la séance », écran blanc, aucun message. Introduit le jour même par le passage des boutons -/+ à la roulette h:mm ; relevé par la revue tech-lead AVANT commit, jamais parvenu à l'utilisatrice.",
+   "root_cause": "`dureeMsVersHHMM` (brain/utils/heures.ts) LÈVE au-delà de 23:59 et en négatif — bon régime pour une ÉCRITURE, où une saisie illisible doit crier. Elle était appelée en plein RENDU, sur une valeur venue de la persistance, et le dépôt n'a AUCUN ErrorBoundary : la levée démontait tout l'arbre. La donnée est atteignable et le produit la revendique : `fusionnerEcouleEnCours` (brain/seance/lectures.ts) verse tout l'écoulé d'un intervalle en vol dans son JOUR DE DÉBUT, sans plafond — une séance laissée tourner du vendredi soir au lundi donne ~66 h sur le vendredi (CA-TEC-3). Le négatif l'est aussi : `dureeEcoulee` en rend sur horloge régressive, et `formaterDureeHeuresMinutes` documente qu'elle l'affiche plutôt que de le clipper. Le même écran rendait donc le TOTAL de façon tolérante et le DÉTAIL de façon fatale, sur un seul jeu de données.",
+   "fix": "`estDureeRepresentableEnHHMM` ajoutée à brain/utils/heures.ts (pur, déjà au périmètre muté). BlocJournees.tsx interroge le prédicat AVANT de choisir son contrôle : dans les bornes -> l'<input type=\"time\"> ; hors bornes -> la durée en TEXTE via `formaterDureeHeuresMinutes` + la mention « non ajustable ». La conversion garde sa levée côté écriture, inchangée.",
+   "mitigation": "AUCUN Math.min ni Math.max nulle part : borner aurait réparé EN SILENCE la seule chose qui rende le défaut visible — c'est ce que `temps.ts` et `heures.ts` refusent chacun de leur côté. Règle générale portée en KR-069 : un convertisseur qui lève ne s'appelle pas en rendu sur de la donnée persistée sans prédicat devant, tant qu'aucun ErrorBoundary n'existe. Une sonde anti-dérive épingle que le prédicat est vrai EXACTEMENT là où la conversion n'échoue pas — les deux portent la même frontière en double.",
+   "regression_test": "src/features/cloture/tests/BlocJournees.test.tsx — « une journee de plus de 24 h se rend en TEXTE, sans champ, et ne fait jamais tomber l ecran », « une duree NEGATIVE se rend en texte elle aussi, sans clamper a zero », « la borne exacte 23:59 reste AJUSTABLE » ; src/features/cloture/tests/EcranCloture.test.tsx — « une journee hors barreme ne fait pas tomber l ecran, le reste reste ajustable » ; src/brain/tests/heures.test.ts — « est vrai EXACTEMENT la ou dureeMsVersHHMM n echoue pas ».",
+   "severity": "critical"
+  },
+  {
+   "id": "BUG-101",
+   "date": "2026-08-28",
+   "feature": "outillage",
+   "discovered_at": "regression",
+   "symptom": "`RESSOURCES_PRECACHE` (public/sw.js) perd la police serif et gagne jost-600, mais `VERSION_CACHE` reste à 'chrono-artisan-v1'. Sur tout appareil déjà installé, `activate` ne purge rien (même nom de cache) et l'entrée de police retirée y reste indéfiniment.",
+   "root_cause": "L'en-tête de sw.js pose pourtant la règle : « VERSION_CACHE change à chaque livraison qui touche ce fichier OU LES RESSOURCES PRÉCACHÉES ». Elle n'était tenue par rien : sw.garde.test.ts ne vérifiait que l'EXISTENCE de la constante, jamais sa valeur ni sa cohérence avec la liste. La porte ne pouvait pas voir l'oubli.",
+   "fix": "VERSION_CACHE passée à 'chrono-artisan-v2'.",
+   "mitigation": "La synchronisation version <-> contenu n'est pas assertable. Ce qui l'est, et qui attrape la même famille : chaque ressource précachée doit EXISTER sur le disque. Une entrée morte ferait échouer `cache.addAll` EN ENTIER à l'installation, donc rendrait l'app non installable en silence sur un appareil neuf. Garde-fou vérifié par SABOTAGE : remettre l'entrée Cormorant fait rougir le test, la retirer le fait reverdir.",
+   "regression_test": "src/tests/sw.garde.test.ts — « chaque ressource precachee existe reellement dans public/ »",
+   "severity": "major"
+  },
+  {
+   "id": "BUG-102",
+   "date": "2026-08-28",
+   "feature": "documentation",
+   "discovered_at": "regression",
+   "symptom": "Les quatre arbitrages du jour ont été numérotés 18 à 21 dans la § 14 du document de critères, qui courait déjà jusqu'à 22. Quatre renvois écrits le même jour (CA-FIN-7, CA-CHR-4, § 9, ROADMAP) résolvaient chacun vers DEUX arbitrages différents — dans le document que CLAUDE.md place PREMIER dans l'ordre d'autorité.",
+   "root_cause": "L'intitulé du § 14 annonçait « Dix-sept points » alors qu'il en portait 22 : le compte était stale depuis cinq ajouts. Le relevé initial a été fait par un grep borné aux lignes 290-520, qui coupait la section avant sa fin — les points 18 à 22 sont au-delà. Une borne de lecture prise pour la fin d'une section.",
+   "fix": "Points renumérotés 23 à 26 ; les quatre renvois corrigés (doc de critères l.58, l.80, l.209 ; ROADMAP § 0 et § 2 bis) ainsi que ceux du CHANGELOG, du README et des cinq specification.json.",
+   "mitigation": "L'intitulé du § 14 ne porte plus un compte figé mais la règle qui évite la collision : « leurs numéros sont cités depuis les critères, le code et le ROADMAP, donc ils ne se renumérotent jamais — un point neuf prend le suivant, jamais une place libre ». Aucun test possible : le § 14 est de la prose.",
+   "regression_test": "Aucun (document de prose, hors portée de tout instrument du dépôt) — la parade est la règle écrite en tête de § 14.",
+   "severity": "minor"
+  },
+  {
+   "id": "BUG-103",
+   "date": "2026-08-28",
+   "feature": "outillage",
+   "discovered_at": "regression",
+   "symptom": "L'agent `ux-designer` (.claude/agents/ux-designer.md) prescrivait toujours « Cormorant Garamond semibold pour les titres et tous les nombres » après le retrait de cette police. Il aurait ré-objecté à la prochaine itération, sur la base d'une règle abrogée par l'utilisatrice, avec l'autorité d'un rôle du comité.",
+   "root_cause": "La propagation d'une règle de charte a couvert CLAUDE.md, la § 9 du doc de critères, les tokens et les contrats de design des features — mais pas `.claude/agents/`, qui n'était dans aucun périmètre de recherche. Les prompts d'agents sont des règles vivantes, chargées à chaque raffinage, et ils ne sont vus par aucune porte.",
+   "fix": "Règle 3 de l'agent alignée sur la § 9 amendée : une seule famille, distinction par la GRAISSE, plus l'interdiction explicite de re-proposer un serif.",
+   "mitigation": "Règle de propagation à retenir : une règle transverse amendée se cherche aussi dans `.claude/agents/` et `.claude/skills/`, jamais seulement dans `src/` et `docs/`. Le relevé qui marche : grep du terme abrogé sur le dépôt ENTIER, `.claude/` compris.",
+   "regression_test": "Aucun (prompt d'agent, hors portée de tout instrument du dépôt) — la parade est le périmètre de grep élargi, ci-dessus.",
+   "severity": "minor"
+  },
+  {
+   "id": "BUG-104",
+   "date": "2026-08-28",
+   "feature": "statistiques",
+   "discovered_at": "iteration-1",
+   "symptom": "Sur une journee SANS creneau et avec une horloge qui recule, le cumul de l'Accueil affiche 0 au lieu d'une valeur negative revelatrice — l'ancien code laissait passer le negatif.",
+   "root_cause": "totaliserJourMs devient max(unionPlagesMs(plages), fab + autre + enCours) ; unionPlagesMs([]) valant 0, le max se comporte comme un Math.max(0, ...) des qu'il n'y a aucune plage. Effet de bord de la formule d'enveloppe, absent de la table des cas de cumul qui ne parle jamais d'horloge regressive.",
+   "fix": "AUCUN — non corrige deliberement. La formule est figee par le § 4 du plan d'iteration signe ; la corriger serait devier d'un contrat approuve par le comite. Classe non bloquant par la QA mode B : probabilite infime, et le symptome reste visible ailleurs (dureeEcoulee rend toujours sa valeur negative a qui la lit directement).",
+   "mitigation": "Trace en open_question dans src/features/statistiques/specification.json, a rouvrir a la premiere iteration qui rouvre la formule de totaliserJourMs. Le comportement est documente dans le docbloc de totaliserJourMs, pas laisse implicite.",
+   "regression_test": "Aucun (defaut assume, non corrige) — le comportement nominal sans plage est neanmoins epingle par temps.test.ts, non-regression cas 1 et 2 : sans plage, max(0, fab + autre) egale la valeur d'avant a la milliseconde.",
+   "severity": "minor"
+  },
+  {
+   "id": "BUG-105",
+   "date": "2026-08-28",
+   "feature": "statistiques",
+   "discovered_at": "iteration-1",
+   "symptom": "Une seule cle creneau/<jour>/<id> portant une heure mal formee (ou hors bornes) en persistance faisait LEVER unionPlagesMs pendant cumulDuJourImpl — appelee a chaque rendu de l'Accueil — et demontait TOUT l'ecran d'accueil, y compris les chemins par lesquels l’artisane aurait pu corriger le creneau fautif.",
+   "root_cause": "KR-069 rejoue : src/ n'a aucun ErrorBoundary, donc une levee sur un chemin de rendu emporte l'arbre entier. Le raisonnement « CreneauService.creer valide deja a l'ecriture » est exactement celui que KR-069 avait deja recuse. Incoherence interne au lot : lectures.ts filtrait deja en silence un creneau DISPARU (lue !== null) au motif expres de ne pas faire echouer l'Accueil — deux corruptions voisines, deux traitements opposes.",
+   "fix": "Garde estPlageLisible (fonction privee de src/brain/seance/lectures.ts) posee a la FRONTIERE DE PERSISTANCE, a cote du filtre lue !== null : elle essaie unionPlagesMs([plage]) et ecarte la plage qui leve. unionPlagesMs reste STRICTE et n'est pas touchee — lui passer une heure mal formee est une erreur de programmation qui doit rester bruyante, et ses tests de levee par message sont intacts.",
+   "mitigation": "Le compromis est NOMME dans le docbloc, pas gomme : le total du jour devient silencieusement sous-evalue plutot qu'un ecran perdu, et le docbloc dit pourquoi ce depot refuse ailleurs les gardes qui effacent le symptome (formaterDureeHeuresMinutes ne clippe pas une duree negative, expres). Le predicat appelle la fonction elle-meme au lieu de reecrire une seconde grammaire HH:MM qui divergerait de la premiere.",
+   "regression_test": "src/brain/tests/cumulDuJourCreneaux.test.ts — « cumulDuJour ecarte une plage illisible comme une entree disparue et totalise les plages saines ». Deux assertions en resolves (la non-rejection est asserted, pas seulement la valeur). Sonde de verification faite puis retiree : en neutralisant le seul return false du catch, ce test-la et lui seul passe au rouge.",
+   "severity": "major"
+  }
+ ]
+}

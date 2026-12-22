@@ -1,0 +1,220 @@
+{
+	"feature": "autre",
+	"created_at": "2026-09-02",
+	"status": "done",
+	"plan": {
+		"goal": "Permettre a l’artisane de poser en h:mm le temps « Autre » d'une journee — qu'il y en ait deja eu ou non — pour qu'une interruption oubliee sur le moment cesse d'etre definitivement perdue, « Autre » etant la seule des quatre categories de temps sans rattrapage (doc de criteres § 14 point 13, demande D2 du roadmap, utilisatrice du 2026-08-23).",
+		"design_contract": {
+			"reference_canonique": "AUCUN ecran « Autre » n'existe au canonique — douze `data-screen-label` releves dans `project/Atelier Artisan.dc.html`, aucun pour cette saisie. La feature ouvre donc un ECART ASSUME, et elle emprunte son rendu a deux ecrans existants plutot que d'en inventer un : le motif de LISTE de « Marche / Boutique » (l.409-431 — en-tete a fleche de retour, lignes a plancher 56 px, valeur alignee a droite) et le CONTROLE h:mm de « Terminer la seance » (l.227-294, rendu par `BlocJournees`, CA-FIN-7). Le canonique fait foi sur le RENDU, jamais sur le repertoire des controles ni sur les NOMBRES : ses donnees factices (SESSIONS, SLOTS, VACS, REPORTS, le generateur bars()) sont declarees non portables par le bundle lui-meme (KR-013).",
+			"ecran_accueil_modifie": "Le bloc date + cumul du jour (canonique l.177) devient ACTIONNABLE et route vers l'ecran des journees — `min-height: 44px` sur le conteneur du bloc texte (CA-A11Y-2). C'est la seule entree possible a cout de hauteur NUL : l'Accueil est a marge nulle, 741 px demandes pour 741 disponibles (§ 14 pt 16, tenue verifiee sur appareil le 2026-08-24), et CA-NAV-2 est sature a six entrees de menu. Quand un ajustement tient sur le jour courant, une pastille « Ajuste » se pose a droite du total (`--color-secondary`, texte ink, Jost 500 11px, padding 4px 10px, radius 999px) et REMPLACE la pastille d'activite pulsee — jamais les deux ensemble.",
+			"ecran_journees": "Ecran NEUF, route dediee, ABSENT du menu (CA-NAV-2 intact). `CoquilleEcran` standard, titre en clair (CA-NAV-5), une seule sortie par fleche de retour (CA-NAV-4). Liste antichronologique (CA-LST-1) des journees portant du temps, ligne a plancher declare 56 px (CA-LST-7) : libelle du jour a gauche (Jost 500 15px, ink, troncature par ellipsis — jamais de retour a la ligne, qui romprait le plancher), `ChampDureeHHMM` a droite (52 px, `--size-input`), pastille « Ajuste » si un ajustement tient. Ligne actionnable au clic ET au clavier (CA-LST-2). C'est un ecran-LISTE : CA-NAV-7 vise l'ecran, CA-NAV-8 sa liste — seul le contenu defile, l'en-tete et sa sortie restent atteignables.",
+			"etat_vide": "Aucune journee ne portant de temps « Autre » : une LIGNE D'AMORCE non desactivee — le jour courant, champ vide a placeholder `00:00`, libelle qui dit quoi faire (CA-LST-6). Jamais un vide muet, jamais une ligne desactivee.",
+			"tokens_nouveaux": {},
+			"tokens_reutilises": [
+				"--color-data-autre (#33202a) — teinte de CATEGORIE (CA-STA-3), pour la pastille et le libelle de categorie",
+				"--color-secondary (#EC9F05) — deja porteur de l'ETAT « Autre en cours » (CA-CHR-7) ; reemploye ici pour la pastille « Ajuste », qui est AUSSI un etat. Ne JAMAIS le confondre avec --color-data-autre : l'un code un etat, l'autre une categorie (memoire projet : « une teinte du canonique code un etat, pas une categorie »)",
+				"--size-row-min (56px, plancher de ligne CA-LST-7) / --size-input (52px, hauteur de champ) / --radius-field (16px) — motif de liste et de champ poses par production, creneaux et vacances, repris a l'identique",
+				"--color-flame — action de retrait uniquement (it2), jamais l'ajustement lui-meme, qui REMPLACE et ne detruit rien"
+			],
+			"aucun_token_neuf": "Verifie au cadrage : la feature ne demande aucune valeur qui ne soit deja dans `src/styles/tokens/*.css`. Un hex litteral dans un `.ts`/`.tsx` reste un defaut."
+		},
+		"acceptance_criteria": [
+			"CA-AUT-1 (ecrit au doc de criteres § 3 bis, 2026-09-02) — Le temps « Autre » d'une journee se pose par un SELECTEUR HEURE:MINUTE, le meme controle que CA-FIN-7. La valeur saisie est la DUREE TOTALE DU JOUR (absolue), jamais un ecart a ajouter ou a retrancher. Elle REMPLACE le cumul mesure du jour ; l'ajouter la ou il n'existait pas est LE MEME GESTE. QA — Poser `02:35` sur un jour mesure a 20 min l'y met a 2 h 35, jamais a 2 h 55 ; poser `02:35` sur un jour sans aucun « Autre » l'y met a 2 h 35. Le controle borne a la minute (`step=60`) et a `23:59`.",
+			"CA-AUT-2 (ecrit au doc de criteres § 3 bis, 2026-09-02) — Un « Autre » ajuste sur une journee portant un creneau VENTILE l'enveloppe, il ne s'y ajoute pas (§ 14 pt 14, decision du 2026-08-27 relue avec l’artisane le 2026-08-28). QA — Boutique 9h-19h, ajustement « Autre » de 3 h : le total du jour reste 10 h ; le rapport porte 3 h en « Autre » et 7 h en « Boutique ». SECOND CAS ajoute au raffinage it1 : un jour sans creneau, sans seance et sans « Autre » chronometre, portant le SEUL ajustement, apparait quand meme dans la periode agregee (couvre KR-074 — la QA d'origine presupposait un creneau, donc un jour deja construit par `keys()`).",
+			"CA-AUT-3 (ecrit au doc de criteres § 3 bis, 2026-09-02) — Un ajustement N'EFFACE AUCUN intervalle chronometre ; le retrait rend la valeur mesuree, a la minute. QA — Poser puis retirer : total identique a l'initial, `autre/<jour>/*` inchange cle pour cle.",
+			"CA-AUT-4 (ecrit au doc de criteres § 3 bis, 2026-09-02) — Tant qu'un ajustement tient sur le jour courant, LA PART « Autre » du cumul de l'Accueil CESSE de se reactualiser — derogation NOMMEE a CA-CHR-1 — et reprend au retrait. La part fabrication, elle, CONTINUE de courir : le gel porte sur « Autre », jamais sur le cumul entier. QA — +5 min d'horloge injectee SANS chronometre de seance : cumul inchange. +5 min AVEC une seance de fabrication demarree ce jour-la : la part fabrication avance, seule la part « Autre » reste gelee. Retrait : cumul recalcule sur le mesure.",
+			"CA-AUT-5 (ecrit au doc de criteres § 3 bis, 2026-09-02) — L'ecran NOMME l'etat (« ajuste ») plutot que d'effacer silencieusement le temps mesure ; l'Accueil le signale au cumul du jour. QA — Jour portant un « Autre » chronometre clos puis ajuste : le libelle d'etat est present, jamais une valeur nue indiscernable d'une mesure.",
+			"CA-AUT-6 (ecrit au doc de criteres § 3 bis, 2026-09-02) — Poser un ajustement sur un jour dont l'« Autre » TOURNE est refuse, au motif nomme, selon le motif unique de garde-fou CA-FRM-1. QA — « Autre » demarre, tenter l'ajustement de son jour : refuse, le libelle nomme le manque, aucune ecriture.",
+			"CA-CHR-1 (existant, non regresse) — Le cumul du jour de l'Accueil egale, a la minute, le resultat de la formule d'enveloppe ; il se reactualise toutes les 5 minutes SAUF sous ajustement (CA-AUT-4, derogation nommee).",
+			"CA-CHR-6 (existant, non regresse) — Production et « Autre » restent mutuellement exclusifs. Aucune ecriture de cette feature ne touche `chrono/intervalle-actif` (KR-001).",
+			"CA-FRM-1 (existant) — Motif unique de garde-fou, applique a l'identique : bouton attenue, libelle qui nomme le premier manque, champ fautif signale apres tentative, aucune navigation tant que la saisie est invalide. Toute divergence est un defaut.",
+			"CA-LST-1 2 5 6 7 (existants) — L'ecran des journees est une liste au sens du § 5 : antichronologique, ouverture au clic ET au clavier, creation depuis l'en-tete, etat vide qui explique quoi faire, plancher de hauteur DECLARE de 56 px (le retirer doit faire echouer le test).",
+			"CA-NAV-2 4 5 7 8 (existants) — Le menu garde SES SIX ENTREES, l'ecran neuf n'en est pas une. Une seule sortie par ecran, titre en clair, et l'ecran-liste relevant de CA-NAV-8 (seul le contenu defile) et non de CA-NAV-7.",
+			"CA-TEC-4 (existant) — Un ajustement survit a la fermeture de l'application et au rechargement.",
+			"CA-A11Y-2 (existant) — Toute cible tactile >= 44 px, le bloc date + cumul de l'Accueil rendu actionnable compris."
+		],
+		"brain_contracts": [
+			{
+				"type": "service",
+				"name": "SeanceService",
+				"direction": "consumes",
+				"payload": {
+					"ajusterAutreDuJour": "(jour: JourISO, dureeTotaleMs: number | null) => Promise<void> — `null` = RETRAIT, retour a la valeur mesuree. Les intervalles chronometres ne sont JAMAIS reecrits ni supprimes. File `enSerie` + `ecrireAtomiquement([{set}] | [{remove}])` (KR-003). Ne touche JAMAIS `chrono/intervalle-actif` (KR-001). Valide par `estDureeRepresentableEnHHMM` AVANT ecriture, et REFUSE un jour dont un intervalle « Autre » est actif (CA-AUT-6).",
+					"cumulDuJour": "(existant) — rendu sensible a l'ajustement par `autreImposeMs`",
+					"sourcesPeriode": "(existant) — rendu sensible a l'ajustement par `autreImposeMs`"
+				}
+			},
+			{
+				"type": "service",
+				"name": "PersistenceService",
+				"direction": "consumes"
+			},
+			{
+				"type": "service",
+				"name": "Router",
+				"direction": "consumes"
+			},
+			{
+				"type": "registre",
+				"name": "persistenceKeys",
+				"direction": "consumes",
+				"payload": {
+					"PREFIXE_AJUSTEMENT_AUTRE": "'ajustement-autre/' — espace de cles STRICTEMENT distinct de `autre/`, et c'est un veto tech-lead : `periode.ts` et `retrait.ts` font `get<EntreeAutre>` sur TOUT `autre/`, donc un id reserve sous ce prefixe y donnerait `debut`/`fin` `undefined`, donc `NaN` propage par `reduce` et `max` — un total faux ET plausible (KR-070).",
+					"cleAjustementAutre": "(jour: JourISO) => string — `ajustement-autre/<jour>`, memes gardes que `cleAutre`. DEUX segments, pas trois : un jour porte au plus un ajustement. Le jour n'est PAS saisissable (il vient de la ligne d'ou l'on ouvre), ce qui garde KR-049 ferme."
+				}
+			},
+			{
+				"type": "type",
+				"name": "AjustementAutre",
+				"direction": "emits",
+				"payload": {
+					"dureeTotaleMs": "number — le jour vit dans la cle SEULE. Un jour porte des deux cotes finirait par diverger, meme doctrine que `cleCreneau`."
+				}
+			},
+			{
+				"type": "type",
+				"name": "SourcesJour",
+				"direction": "emits",
+				"payload": {
+					"autreImposeMs": "number | null — champ AJOUTE au type existant de `brain/utils/temps.ts`. `autreMs = sources.autreImposeMs ?? somme des dureeEcoulee(...)`, et l'`intervalleEnCours` de categorie « Autre » est IGNORE quand le champ n'est pas `null`. Champ REQUIS, jamais optionnel a defaut `null` : c'est le compilateur qui porte la garantie, les deux seuls sites de construction (`lectures.ts`, `periode.ts`) devant rougir ENSEMBLE. Un prefixe qu'on « pensera » a balayer ne rougit jamais. `rapport.ts` porte le meme champ pour la ventilation."
+				}
+			},
+			{
+				"type": "composant",
+				"name": "brain/components/ChampDureeHHMM",
+				"direction": "emits",
+				"payload": {
+					"proprietes": "{ dureeMs: number; libelle: string; onChanger: (ms: number) => void } — `step=60`, `max=23:59`, repli hors bareme par `estDureeRepresentableEnHHMM` + `formaterDureeHeuresMinutes` + mention « non ajustable » (KR-069, KR-075). L'`aria-label` est une PROPRIETE : les deux ecrans consommateurs n'ont pas la meme phrase.",
+					"origine": "Extrait de `features/cloture/components/BlocJournees.tsx`, qui devient son PREMIER consommateur, a rendu inchange. `BlocJournees` NE MONTE PAS : il porte `LIBELLE_SECTION` (« Journees de travail »), `formaterLabelJour` — feature-local par son propre docbloc — et une liste de `FluxJournee`, type de SEANCE qu'`autre` ne manipule pas."
+				}
+			},
+			{
+				"type": "event",
+				"name": "AUCUN",
+				"direction": "emits",
+				"payload": {
+					"motif": "Aucun evenement `AppEvents` n'est ajoute. Veto tech-lead au tour 1, jamais conteste : l'ecran des journees et l'Accueil lisent au montage, comme les ecrans de creneaux et de vacances. Un evenement a auditeur unique est une dette, pas un contrat."
+				}
+			}
+		],
+		"walking_skeleton": "L'iteration 1 EST le squelette de la feature : l’artisane tape le cumul du jour sur l'Accueil, arrive sur la liste de ses journees, pose `02:35` sur l'une d'elles, revient — le cumul du jour a change, et le rapport de statistiques suit SANS CODE NEUF par `rapport.ts` et `periode.ts`. Traverse ecran -> SeanceService -> PersistenceService -> Dexie, et redescend par la lecture. Ce n'est PAS le squelette global du projet, livre le 2026-08-07 a l'iteration 1 de `chronometre` : l'outillage (lint, mutation, table doree, coquille d'ecran, routeur) existe deja et ne se repose pas. Le garde-fou de CA-AUT-6 est COMPLET des ici : une iteration qui laisse ajuster un jour dont le chrono tourne livre un total que deux regles se disputent, et CA-FRM-1 sous forme bloquante est un critere de CHAQUE iteration qui enregistre, jamais une finition differable.",
+		"n": 2,
+		"iterations": [
+			{
+				"id": 1,
+				"goal": "L’artisane pose en h:mm le temps « Autre » d'une journée, et le cumul du jour de l'Accueil le porte. Squelette vertical, plan validé le 2026-09-02 — `.claude/raffinage/autre-it1.plan.md`. TROIS lots, listes de fichiers disjointes, ordonnancement `L1 ∥ L2` -> fusion -> `L3` : L1 `contrat` (calcul, clés, service, table dorée, fixtures) ; L2 `contrat` (`ChampDureeHHMM` monte en `brain/components/`, `BlocJournees` perd son `<input>`, rendu inchangé) ; L3 feature (écran « Temps « Autre » », bloc cumul de l'Accueil actionnable, pastille d'état). Le retrait `null` est LIVRÉ au contrat et TESTÉ unitairement dès ici, sans interface.",
+				"status": "done"
+			},
+			{
+				"id": 2,
+				"goal": "L’artisane retire un ajustement et retrouve le temps mesure. Un lot feature : l'action de retrait sur la ligne, son dialogue de confirmation, les etats vides, le garde-fou CA-FRM-1 complet sur la saisie, la garde de rendu KR-069 sur une valeur persistee hors bareme, le plancher de ligne CA-LST-7.",
+				"status": "done"
+			}
+		],
+		"known_risks": [
+			"KR-074 — Un jour ne portant QU'UN ajustement (aucun `autre/`, aucune fabrication, aucun creneau) est absent des jeux de jours construits par `keys()` : il DISPARAIT du rapport, sans erreur. Parade constatable : test de periode dont le seul contenu est `ajustement-autre/<jour>`, le jour devant figurer dans `sourcesPeriodeImpl` avec son `autreImposeMs`.",
+			"KR-075 — ABSORBE dans KR-069 au registre transverse (id note, jamais reattribue) : c'etait la MEME regle appliquee a un nouveau consommateur du champ h:mm, et `code-knowledge.json` interdit de redecrire un risque qu'il porte deja. Ce qu'il faut tenir ici : `ChampDureeHHMM` interroge `estDureeRepresentableEnHHMM` AVANT rendu, zero `ErrorBoundary` dans `src/` (BUG-100), JAMAIS de `Math.min` qui repare en silence.",
+			"KR-076 — RESTE ICI, hors du registre transverse : il porte sur `autreImposeMs`, un champ du contrat de CETTE feature, teste dans un seul fichier — un risque local n'a pas sa place dans `code-knowledge.json`, qui est a son plafond. `autreImposeMs !== null` IGNORE l'intervalle « Autre » en cours : une implementation qui l'additionnerait ferait retomber le jour de 2 h 05 a 2 h 00 au `fermerAutre`, temps mesure avale en silence. Parade : test de `totaliserJourMs` sur LES DEUX branches (`null` / non-`null`) avec un en-cours du meme jour ; `temps.ts` est deja au perimetre mute.",
+			"KR-001 (existant) — Exclusivite STRUCTURELLE par la cle unique `chrono/intervalle-actif` : aucune ecriture de cette feature ne la touche, jamais.",
+			"KR-003 (existant) — Ecriture atomique, `intervalle-actif` toujours en dernier.",
+			"KR-021 (existant) — Un ajustement REMPLACE le cumul de son jour ; absolu, jamais un delta. Regle etendue ici au-dela de la fabrication.",
+			"KR-043 / KR-064 (existants) — `rapport.ts` entre a `mutate` AU MEME COMMIT que son changement de signature, sinon il reste hors mutation ET hors table doree indefiniment. La revue d'iteration recopie score ET nombre de mutants notes PAR FICHIER (garde-fou « aucun fichier ne recule »).",
+			"KR-049 (ferme, a garder ferme) — Une cle portant une donnee EDITABLE se deplace a l'edition. Le jour de `ajustement-autre/<jour>` n'est PAS saisissable : il vient de la ligne d'ou l'on ouvre. Une iteration qui rendrait ce jour editable rouvrirait KR-049 et devrait en reprendre la parade `[remove, set]`.",
+			"KR-070 (existant) — L'enveloppe n'est pas observable en terrain reel : un total faux reste PLAUSIBLE. Les criteres portent SUR LA FORMULE, jamais sur l'exactitude terrain."
+		]
+	},
+	"implementation": {
+		"iterations_log": [
+			{
+				"id": 1,
+				"label": "ecran-temps-autre",
+				"completed_at": "2026-09-02",
+				"architecture_choices": [
+					"La substitution s ecrit DANS le calcul, jamais aux sites de construction : autreDuJourMs(sources, instant) est le site unique de KR-076, appele par totaliserJourMs ET par la ventilation. Deux redactions auraient diverge sans que l ecart se voie.",
+					"La categorie DESCEND dans SourcesJour.intervalleEnCours ; l override de SourcesJourVentilables disparait. Sans elle, KR-076 n avait pas de site de verite.",
+					"Le refus CA-AUT-6 est expose EN DONNEE ({ ok: false; motif }), jamais une levee : src/ n a aucun ErrorBoundary (BUG-100). Le champ se desactive avant l appel, le service refuse ensuite — deux volets, deux niveaux de test.",
+					"LIBELLE_ETAT_AJUSTE : un seul export dans brain/regles.ts pour deux surfaces (ecran + Accueil), epingle en table doree qui DERIVE la graphie au lieu de recopier le litteral.",
+					"sourcesPeriodeImpl gagne une 4e enumeration keys(PREFIXE_AJUSTEMENT_AUTRE) qui CREE le jour absent (KR-074) ; chrono/intervalle-actif reste lu en dernier (KR-003).",
+					"Septieme split mecanique du depot : le corps des deux methodes part dans brain/seance/ajustementAutre.ts — SeanceService.ts etait a 760 lignes, le plan ne lui donnait aucun domicile."
+				],
+				"deviations_from_plan": [
+					"Execution SEQUENTIELLE (L1 -> L2 -> L3) la ou le plan notait L1 || L2 : l etape 2 de la skill compte les lots restants APRES le contrat (2 -> sequentiel) et l etape 1 interdit tout demarrage avant sa porte verte.",
+					"ChampDureeHHMM livre en --size-touch-min (44px) / --radius-inner (14px) et non --size-input (52px) / --radius-field (16px) du § 3 : le plan se contredisait, le meme lot imposant un rendu inchange pour cloture. CA-A11Y-2 reste satisfait (44px est le plancher). ARBITRAGE UTILISATRICE ATTENDU.",
+					"Quinze fichiers hors des listes du § 5, tous mecaniques et declares : ajustementAutre.ts (domicile absent du plan), src/App.tsx (prop requise onOuvrirTempsAutre), LigneJourAutre.test.tsx (nomme au § 7, oublie du § 5), et douze fixtures forcees par le champ REQUIS autreImposeMs.",
+					"Collision de propriete : EcranAccueil.test.tsx touche par L1 (fixtures) ET L3 (prop) — additive, sans conflit, mais reelle. En essaim parallele elle aurait bloque.",
+					"Revue de PR tech-lead : APPROVE refuse en premiere passe (2 majeurs). (a) BlocCumulJour passe en <button aria-label> faisait SORTIR date, cumul et pastille de l arbre d accessibilite (role=button est children presentational, WCAG SC 2.5.3) — App.test.tsx portait un FAUX VERT, RTL lisant le DOM et non l arbre a11y ; corrige par aria-describedby, le libelle validé au § 3 restant le nom. (b) formaterLabelJour recopie de cloture = 4e redaction de la garde de calendrier ; sorti en brain/utils/jourMois.ts (formaterJourAbrege), cloture toujours a 0 ligne de diff. Trois mineurs acceptes + un applique sans 3e passe (id litteraux -> useId, KR-052). APPROVE en deuxieme passe. BUG-129 a BUG-135.",
+					"bug_history.json a franchi son plafond (16 180 o pour 15 360) en absorbant les sept entrees : scinde par temps DANS CE LOT sur la frontiere d iteration — bug_history.0.19.json prend les trois bugs statistiques du 2026-09-01, le courant redescend a 10 487 o."
+				],
+				"test_coverage": {
+					"unit": "117 suites / 1857 tests (base 112 / 1774)",
+					"mutation": "100 % sur 543 mutants notes, break 90 tenu ; temps.ts 52 mutants, rapport.ts 81 ; 0 survivant, 0 RuntimeError",
+					"e2e": "App.test.tsx — navigation reelle vers Temps Autre"
+				},
+				"revue": ".claude/raffinage/autre-it1.revue.md"
+			},
+			{
+				"id": 2,
+				"label": "retrait-ajustement",
+				"completed_at": "2026-09-04",
+				"architecture_choices": [
+					"SEANCESERVICE REDEVIENT UNE FACADE, engagement pris a it1 et honore ici : le TYPE part dans src/brain/seance/serviceContrat.ts (550 l.) et SeanceService.ts tombe de 800 a 325 lignes. 800 etait EXACTEMENT le bloqueur de fusion (KR-019/015). Refactor PUR, prouve a l outil et non sur parole : type et fabrique byte-identiques a HEAD hors commentaires, liste des noms exportes identique nom pour nom, AUCUN des 83 importateurs touche. contrats.ts ne pouvait pas accueillir le type (354 + 503 = 857 l.).",
+					"UN SEUL DialogueConfirmation dans EcranTempsAutre, jour cible en etat local — jamais un dialogue par ligne. LigneJourAutre rend un <button> qui NOTIFIE l intention (onRetirer), l ecran possede le dialogue et l appel au service. C est ce qui a fait ecarter BoutonActionDangereuse, qui monte son propre dialogue PAR INSTANCE.",
+					"Verrou KR-009 pose AVANT l await, relache en finally, et la fermeture du dialogue n est faite que par l appel qui a REELLEMENT pose le verrou — sans quoi un second clic surnumeraire refermerait le dialogue avant la resolution du premier.",
+					"ChampDureeHHMM repare son ETAT VIDE au blur en ecrivant sur le NOEUD DOM, jamais via un etat React : la valeur de reference reste valeurMs. Aucune ecriture, aucun appel a onValider — un champ vide est un renoncement de saisie, jamais un retrait.",
+					"KR-069 tenu au RENDU et non a l ECRITURE : une duree persistee hors bareme (30 h) se replie en texte non ajustable, jamais un Math.min qui reparerait en silence. LigneJourAutre passe journee.retenuMs TEL QUEL — l ecran ne compare rien a 23:59, la primitive decide seule."
+				],
+				"deviations_from_plan": [
+					"BoutonActionDangereuse NON utilise, bien que liste au « Consomme » du lot 2 : il monte son propre DialogueConfirmation par instance, ce qui contredit frontalement le point non negociable « un seul DialogueConfirmation ». LE PLAN SE CONTREDIT entre son § 4/§ 5 et ce point ; l ouvrier a suivi la regle la plus specifique, la QA a confirme l arbitrage.",
+					"DEUX docblocs restaures sur « trois comprimes » annonces : git show dca1c7a n en prouve que deux (en-tete de fichier, cumulDuJour). Les deux autres candidats ont ete ECRITS NEUFS a it1 — les gonfler aurait ete ecrire de la prose sous couvert de restauration.",
+					"« 61 importateurs » du plan est FAUX : ils sont 83. La commande citee (grep -rl brain/SeanceService) comptait le fichier lui-meme et ratait les 24 imports internes a brain/. Le docbloc porte desormais le nombre ET la commande qui le remesure.",
+					"EcranTempsAutre.module.css declare au lot 2 : diff NUL, aucun style neuf n y etait necessaire. BlocJournees.test.tsx declare au lot 1 : diff NUL, non-regression cloture verte.",
+					"Une assertion envisagee a ete RETIREE parce qu elle etait fausse (« une saisie valide encore en vol n est pas rembobinee au blur ») : le rendu controle de React rembobine deja le noeud des change quand valeurMs ne bouge pas. A ne pas re-proposer.",
+					"integrateur NON lance : en sequentiel sans worktree il n avait rien a fusionner. Controle de propriete et porte globale passes par l orchestrateur. Iteration a 12 agents pile, la ou le plan en annoncait au moins 13."
+				],
+				"test_coverage": {
+					"unit": "117 suites / 1867 tests (base it1 : 117 / 1857) — +10 tests, aucune suite neuve, aucun test existant modifie ni supprime",
+					"mutation": "NON REQUIS — verifie sur la liste mutate de stryker.config.json, pas deduit : diff vide, aucun des dix fichiers touches n y figure. lectures.ts (ou vit dureeAjustementLisible) est de la lecture de persistance, pas de l arithmetique pure.",
+					"e2e": "aucun parcours neuf — l ecran Temps Autre etait deja atteint par App.test.tsx a it1"
+				},
+				"revue": "`.claude/raffinage/autre-it2.revue.md`"
+			}
+		],
+		"resolved_decisions": [
+			"REJETE — Loger la saisie comme une ENTREE SYNTHETIQUE de plus sous `autre/<jour>/`. Une entree de plus sait ajouter, pas remplacer : poser `01:00` sur un jour mesure a 1 h 40 exigerait de DETRUIRE des intervalles mesures (bornes absolues, `fin < debut` interdit). L'intention dit « modifier », donc substitution — calque de CA-FIN-7 / KR-021.",
+			"REJETE (veto tech-lead) — Un id reserve sous `autre/` (`autre/<jour>/@total`). `periode.ts` et `retrait.ts` font `get<EntreeAutre>` sur TOUT ce prefixe : `debut`/`fin` seraient `undefined`, donc `NaN` propage par `reduce` et `max` — faux ET plausible (KR-070). Espace de cles distinct, obligatoire.",
+			"REJETE comme desaccord — « une seule valeur autoritaire par jour » (PM) contre « seconde cle » (tech-lead) decrivaient LA MEME CHOSE : l'invariant de LECTURE (jamais deux totaux divergents), tenu par `autreImposeMs` porte par le type, et l'ECRITURE, qui est bien une seconde cle. Le PM l'a lui-meme acte au tour 2.",
+			"REJETE — C3-bis, ou `fermerAutre` incrementerait l'ajustement de l'intervalle clos. Il ferait un SECOND ecrivain de la substitution : la valeur cesserait d'etre « ce que l’artisane a decide » et `null` ne rendrait plus la mesure. La variante « en-cours additionne » est rejetee du meme geste : au `fermerAutre` le jour retomberait de 2 h 05 a 2 h 00, temps mesure avale en silence.",
+			"RETENU, et c'est la trouvaille de l'arbitrage — La garde d'ECRITURE (CA-AUT-6) et la regle de LECTURE (`autreImposeMs` ignore l'en-cours) sont retenues ENSEMBLE, et ne font pas double emploi. Le PM en deduisait que le gel du cumul n'arriverait jamais : c'est faux dans une sequence banale — l’artisane pose l'ajustement alors que rien ne tourne, PUIS demarre « Autre » ; la garde est passee, l'etat est la. Un second chemin y mene : un intervalle demarre HIER et toujours actif appartient a hier, et un ajustement pose sur hier le rencontre. La garde empeche le geste dans l'instant ou il trompe ; la regle de lecture dit ce que le total vaut quand l'etat survient quand meme. Retenir la garde seule aurait laisse un `somme` et un `??` se disputer le meme nombre — le mode de panne exact de KR-070.",
+			"REJETE — Une SEPTIEME entree de menu. CA-NAV-2 est un critere (« Six entrees, dans cet ordre »), et le PM l'avait lui-meme declare sature au tour 1 avant de proposer le contraire au tour 2. L'entree se fait par le bloc date + cumul de l'Accueil rendu actionnable : cout de hauteur NUL sur un ecran a marge nulle, CA-NAV-2 intact.",
+			"REJETE — Loger la saisie dans l'ecran « Marches / Boutiques ». Veto tech-lead (rendre le formulaire d'`autre` dans l'ecran de `creneaux` est un import inter-features ; la seule couture admise est une route) ET motif produit : « Marches / Boutiques » nomme des LIEUX, pas des categories de temps.",
+			"REJETE — Promouvoir `BlocJournees` entier en `brain/components/`. Il porte `LIBELLE_SECTION` (« Journees de travail »), `formaterLabelJour` — declare feature-local par son propre docbloc — et une liste de `FluxJournee`, type de SEANCE qu'`autre` ne manipule pas : le monter mettrait un libelle de cloture et un second formateur de date dans `brain/`. Seul le CHAMP monte (`ChampDureeHHMM`). L'UX a retire sa proposition au tour 2.",
+			"REJETE — Un evenement `AppEvents` neuf. Aucun auditeur n'existe : l'ecran des journees et l'Accueil lisent au montage, comme creneaux et vacances. Un evenement a auditeur unique est une dette.",
+			"RETENU (derogation utilisatrice, 2026-09-02) — DEUX iterations, sous le plancher de trois de `/cadrer`. L'argument est une DEPENDANCE REELLE, pas une preference : le champ ajoute a `SourcesJour` fait cesser de compiler `lectures.ts` ET `periode.ts` ensemble, donc la ventilation ne peut pas etre reportee a une iteration ulterieure. Les deux decoupes a trois examinees ont ete ECARTEES parce qu'elles produisaient une iteration ne livrant qu'un test : detacher l'Accueil rendait l'ecran neuf inatteignable a it1, detacher la ventilation isolait un comportement qui arrive sans code neuf. Precedent : decision 16 du roadmap, `reglages` cadree a une iteration sur decision utilisatrice.",
+			"RETENU — Le test du retrait `null` est ecrit DANS LE LOT CONTRAT d'it1, meme si son interface n'arrive qu'a it2 : c'est un chemin du contrat LIVRE, et non teste ce serait un trou de porte de commit (reserve QA, tour 2).",
+			"RETENU — La pastille « Ajuste » et le bloc actionnable de l'Accueil sont AU LOT D'IT1, jamais repousses en durcissement : un cumul fige sans signal est indiscernable d'une panne, et c'est la seule chose qui rende la derogation a CA-CHR-1 lisible des la premiere demo (reserve UX, tour 2).",
+			"RENUMEROTATION arbitree — La QA et le tech-lead avaient reaffecte le MEME numero KR-074 a deux risques differents, et reformule CA-AUT-3 dans deux sens differents (comportement contre affichage). Arbitrage : KR-074 = le jour connu du seul ajustement, absent du rapport (tech-lead) ; KR-076 = l'en-cours ignore sous ajustement (QA) ; CA-AUT-3 = le comportement (aucun intervalle efface) ; CA-AUT-5 = l'affichage (l'ecran nomme l'etat). Ce sont DEUX criteres et DEUX risques, pas un de chaque.",
+			"CORRECTION DE SOURCE — Le doc de criteres § 14 point 13 attribue a CA-CHR-8 l'ajustement du temps de fabrication jour par jour. C'est FAUX : CA-CHR-8 porte l'echange de rang des emplacements quand « Autre » tourne, et l'ajustement jour par jour est CA-FIN-7, atteint depuis le seul ecran de cloture, avant enregistrement. A corriger au doc de criteres dans le meme geste que l'ecriture des CA-AUT-n.",
+			"RETENU (raffinage it1, 2026-09-02) — Les six CA-AUT-1..6 sont ÉCRITS au doc de critères, section « 3 bis · Rattrapage du temps « Autre » », avec la décision du § 14 point 13 et la correction CA-CHR-8 -> CA-FIN-7. Numérotée « 3 bis » et non « 4 » : les sections suivantes sont citées par leur numéro depuis les critères, le code et le roadmap, elles ne se renumérotent pas. FERME la précondition que le cadrage avait posée.",
+			"RETENU — `SourcesJour.intervalleEnCours` PORTE désormais la catégorie (`{ debut, categorie }`), et l'override d'`intervalleEnCours` de `SourcesJourVentilables` DISPARAÎT. QA et tech-lead y ont convergé séparément : sans cela KR-076 n'avait AUCUN site de vérité — `totaliserJourMs` ne pouvait pas savoir si l'en-cours était un « Autre » ou une fabrication, et la règle se serait dupliquée chez deux appelants avant de diverger. KR-076 s'écrit UNE fois, dans `autreDuJourMs`. Vérifié : la catégorie est déjà disponible aux trois producteurs (`lectures.ts`), `seaux.ts` n'y touche pas.",
+			"RETENU — CA-AUT-2 gagne un SECOND cas de QA (le jour nu) plutôt qu'un CA-AUT-7 neuf ou une ligne sur CA-AUT-3. KR-074 n'était couvert par aucun critère : la QA de CA-AUT-2 PRÉSUPPOSAIT un créneau, donc un jour déjà construit par `keys()`. CA-AUT-3 gouverne une autre surface (le non-effacement à l'écriture) : lui adosser l'agrégation de période ferait tester deux chemins sans rapport par un seul critère. Le manque se répare à sa source — CA-AUT-2 EST le critère du rapport. Doc de critères corrigé.",
+			"RETENU — CA-AUT-4 borne son gel à la PART « Autre », jamais au cumul entier. Objection tech-lead : lue au pied de la lettre, la QA d'origine (« +5 min, cumul inchangé ») contredisait CA-CHR-1 dès qu'une séance de fabrication tournait, et se serait codée en gel total. Deux cas de QA désormais, transcrits au § 3 bis.",
+			"RETENU — Le refus CA-AUT-6 est EXPOSÉ EN DONNÉE (`ajusterAutreDuJour` rend `{ ok: false; motif: 'autre-en-cours' }`), jamais une levée : `src/` n'a aucun `ErrorBoundary` (BUG-100). C'est aussi ce qui rend « aucune écriture » observable — `expect(persistance.set).not.toHaveBeenCalled()` au niveau contrat, là où une assertion sur le DOM ne voit qu'un bouton atténué. La QA a retiré son objection sur cette base.",
+			"RETENU — `LIBELLE_ETAT_AJUSTE = 'Ajusté'` est un export UNIQUE de `brain/regles.ts`, épinglé dans la table dorée en citant CA-AUT-5. L3 portant `autre` ET `chronometre`, un texte recopié entre les deux fichiers serait une violation d'encapsulation. `regles.ts` est hors périmètre `mutate` : aucun littéral d'interface n'entre dans un fichier de calcul.",
+			"RETENU — La liste des journées est SANS BORNE, défilante (CA-LST-1 + CA-NAV-8). Les « 30 derniers jours » proposés au cadrage n'étaient tracés à aucune source qui fasse foi, et auraient exigé un « Voir plus » que le canonique ne porte nulle part. FERME la question ouverte du cadrage.",
+			"RETENU (dérogation validée par l'utilisatrice, 2026-09-02) — Le lot L3 touche DEUX features, `autre` et `chronometre`, là où la skill compte un signal de coupe au-delà d'une. `cloture` n'en est pas une troisième : c'est une extraction pure vers `brain/components/`, donc du lot `contrat`. Le couplage EST l'entrée — CA-NAV-2 est saturé à six entrées, et détacher l'Accueil rendrait l'écran inatteignable à it1. Les deux features tenues dans UN SEUL lot, ce qui supprime aussi le risque de libellé recopié.",
+			"RETENU — Découpage RENVOYÉ UNE FOIS au tech-lead par l'orchestrateur, sur deux trous mesurés qui n'auraient rougi qu'à la fusion : (a) `autreImposeMs` étant REQUIS, quatre fixtures rougissaient sans propriétaire — `rapport.test.ts`, `rapport.invariant-total.test.ts`, `seaux.test.ts` et `PanneauGraphique.test.tsx` (hors `brain/`) ; L1 les absorbe, fabrique de fixture écartée car elle ferait éditer les mêmes fichiers. (b) `listerJourneesAutre` avait disparu de l'interface alors que L3 en dépend et n'a pas le droit de lire une clé : rétablie, tri et absence de borne PORTÉS PAR LE SERVICE.",
+			"RETENU — Textes visibles VALIDÉS par l'utilisatrice le 2026-09-02, l'essaim ne les invente pas : titre d'écran « Temps « Autre » » ; refus CA-AUT-6 « Arrête « Autre » avant d'ajuster ce jour. » ; état vide « Pas encore de journée enregistrée — elle apparaît dès ta première séance. ».",
+			"REJETÉ — L'annexe UX citait `--font-family-principale` et `--color-flame` : ni l'un ni l'autre n'existe dans `src/styles/tokens/`. Lire `--font-heading` + `--weight-semibold`, et `--color-alert` pour le destructif. Le refus CA-AUT-6 suit le barème ATTÉNUÉ de CA-FRM-1 (`--color-attenuated-surface` / `--color-text-attenuated`), jamais l'alerte : c'est un garde-fou, pas une destruction.",
+			"RETENU (utilisatrice, porte 2 du 2026-09-04) — Le retrait se fait par un BOUTON x DANS LA LIGNE, jamais au balayage. Demonstration qui a emporte l arbitrage : LigneBalayable.handleFocus (l. 183-197) revele sur TOUT focus clavier, donc tabuler dans le champ h:mm ferait glisser la ligne pendant la saisie, et la parade rend le champ inatteignable au clavier. La dissidence PM (coherence du geste entre les listes) est CLOSE. Detail : `.claude/raffinage/autre-it2.revue.md`.",
+			"CORRIGE (2026-09-04) — Le plan affirmait que les QUATRE autres listes suppriment au balayage, Catalogue compris. FAUX : le doc de criteres § 5 l.105 exempte nommement le catalogue de CA-LST-3/4, et FicheModele.tsx supprime au bouton sous dialogue. Le decompte reel est TROIS balayages contre DEUX boutons — l option retenue REJOINT un precedent ecrit au lieu d en creer un. Un chiffre cite dans un dossier de cadrage doit porter sa ligne de source.",
+			"REJETE — BoutonActionDangereuse pour le bouton de retrait : il monte son propre DialogueConfirmation PAR INSTANCE, donc N dialogues montes pour N jours ajustes. Contredit le point non negociable « un seul DialogueConfirmation dans EcranTempsAutre ». Voir deviations_from_plan."
+		],
+		"open_questions": [
+			"REPORTE — proprietaire : non assigne — `.claude/raffinage/sauvegarde-cadrage/` existe sur le disque, NON SUIVI PAR GIT : un `/cadrer sauvegarde` complet (dossier, huit notes de tour, arbitrage) a ete mene et jamais valide, et aucune `src/features/sauvegarde/specification.json` n'a ete ecrite. Le roadmap avertit « ne pas cadrer plusieurs features d'avance : le modele de donnees bougera au contact du code ». Ce cadrage-ci le fait bouger — `SourcesJour` gagne un champ, un espace de cles nait. Reouverture : avant d'entamer l'une ou l'autre feature, pour decider si le cadrage de `sauvegarde` est repris tel quel, rejoue, ou abandonne.",
+			"RESOLU — Le palier de version. `autre` avance en PATCH seul, comme `vacances` : les cinq paliers du roadmap § 3 sont fixes et nommes, et cette feature n'est aucun d'eux — elle n'ouvre ni une nouvelle profondeur de lecture ni une categorie de temps qui manquait. Le PM l'avait releve en MANQUE sans le trancher ; il se derive de la source.",
+			"RÉSOLU — Les comptes d ecrans du doc de criteres sont passes a 13 (CA-NAV-4, perimetre) et 12 secondaires (CA-NAV-5), § 11 matrice parcours 7 comprise, au lot de documentation de la livraison d it1 comme prevu. L ecran « Temps « Autre » » est le 13e.",
+			"REPORTÉ — propriétaire : non assigné — La dette de gabarit de `ChampDureeHHMM` : 44/14 contre 52/16. Arbitrage utilisatrice, hors PATCH, ecarte du perimetre d it2 (registre du plan nº 9). Reouverture : a la prochaine iteration qui touche `ChampDureeHHMM` ou `cloture`.",
+			"REPORTÉ — propriétaire : non assigné — BUG-139, le focus retombe sur `<body>` après un retrait. La parade au niveau de l ECRAN a ete tentee, mesuree deux fois a la sonde et RETIREE : l effet passif arrive apres le commit, le focus y est encore sur le bouton du dialogue. Direction tranchee par la revue de PR d it2 : (a) DialogueConfirmation (brain/) replie le focus de facon INCONDITIONNELLE quand refDeclencheur n est plus connecte a la fermeture — comportement seul, aucune prop a un seul appelant (KR-048 l autorise), ferme la classe entiere pour tous les appelants. (b) EST ECARTEE : reordonnancer l ecran a ete MESURE comme ne corrigeant pas le defaut, et sortirait la fermeture du `finally` en rouvrant la garde KR-009. PREALABLE OBLIGATOIRE au cadrage de (a) : sonder si `refDeclencheur.current.isConnected` vaut deja `false` quand `handleCloseAutoFocus` tourne — l ordre des mutations DOM dans un commit fusionne decide de la reponse, elle ne se deduit pas. Trois faits supposes se sont averes faux a la mesure dans cette seule iteration. A ELARGIR au cadrage : les quatre ecrans ou le focus est en jeu (`production`, `vacances`, `creneaux`, `autre`) — les trois premiers ne sont peut-etre verts que par accident d ordonnancement, personne ne l a mesure. Reouverture : au cadrage de la prochaine feature qui touche `brain/components/DialogueConfirmation.tsx`."
+		]
+	}
+}

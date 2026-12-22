@@ -1,0 +1,46 @@
+/*
+ * Panneau « Graphique » — la rangée d'étendue (premier enfant) puis le titre et
+ * l'histogramme, ou l'état « bornes corrompues » (BUG-115). Tokens uniquement --
+ * src/styles/tokens/tokens.garde.test.ts balaie ce fichier.
+ */
+
+.panneau {
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap-14);
+}
+
+.titre {
+	margin: 0;
+	font-size: var(--text-11);
+	font-weight: var(--weight-medium);
+	letter-spacing: var(--letter-spacing-micro);
+	color: var(--color-ink-muted);
+}
+
+/*
+ * `.indisponible`/`.intituleIndisponible`/`.phraseIndisponible` reprennent la
+ * même règle que `.indisponible`/`.intitule`/`.phraseIndisponible` de
+ * `PanneauRapport.module.css` (non modifié, hors périmètre de ce lot) -- deux
+ * modules distincts peuvent porter la même règle tokenisée sans que l'un
+ * importe l'autre : les classes CSS modules ne se partagent pas entre fichiers.
+ */
+.indisponible {
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap-8);
+}
+
+.intituleIndisponible {
+	margin: 0;
+	font-size: var(--text-11);
+	font-weight: var(--weight-medium);
+	letter-spacing: var(--letter-spacing-micro);
+	color: var(--color-ink-muted);
+}
+
+.phraseIndisponible {
+	margin: 0;
+	font-size: var(--text-13);
+	color: var(--color-ink-muted);
+}

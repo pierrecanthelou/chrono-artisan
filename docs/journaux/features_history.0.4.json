@@ -1,0 +1,42 @@
+{
+ "features": [
+  {
+   "feature": "autocompletion-reference",
+   "completed_at": "2026-08-23",
+   "goal": "Rendre le catalogue entier joignable en trois lettres sur les deux ecrans de saisie, et rendre aux pastilles de raccourcis le seul role qui ne doublonne pas le menu : ce que l’artisane fabrique le plus souvent.",
+   "key_architecture_choices": [
+    "UNE primitive brain/components/ReferenceField, DEUX ecrans, ZERO parametre ajoute entre les deux : l'Accueil (it1) a pose le menu, « Nouvelle seance » (it2) l'a gagne en passant deux props DEJA PRESENTES. La contrainte « DOM strictement inchange quand propositions est absente » est ce qui a achete cette gratuite — les autres appelants (catalogue, creneaux) ne rendent ni combobox ni portail.",
+    "DEUX SOURCES POUR DEUX AFFORDANCES, arbitrage utilisatrice du 2026-08-21 livre en it3 : la rangee de pastilles lit raccourcisCatalogue (INTERSECTION catalogue actif × frequence, invariable a la frappe), le menu lit suggestionsCatalogue (UNION, resserree a chaque lettre). Deriver l'une de l'autre — le refactor de confort — ferait remonter dans les raccourcis une creation jamais fabriquee.",
+    "UN SEUL SITE de filtre et de troncature, resserrerParSaisie (KR-043) : aucun second slice dans l'ecran, sinon la troncature vivrait hors du perimetre mute. Le plafond d'affichage reste une decision d'ecran (constantes locales non exportees), jamais du service.",
+    "Le hook de chargement NE CONNAIT PAS la saisie : vivier charge au montage, resserrement par useMemo dans l'ecran. La signature rend inexprimable une lecture Dexie par frappe (KR-038). Compteur de generation seul, sans drapeau de montage — le cleanup couvre a la fois la resolution apres demontage et le changement de deps.",
+    "UNE SEULE REGION VIVANTE a tout instant : le panneau porte role=status, la rangee n'a ni aria-live ni role, y compris quand elle affiche son texte d'etat vide. Deux regions reannonceraient a chaque frappe.",
+    "La rangee NE QUITTE JAMAIS le DOM (min-height): sa disparition deplacerait deux cibles tactiles de 52 px EN COURS DE SAISIE."
+   ],
+   "brain_contracts_added": [
+    {
+     "type": "component",
+     "name": "ReferenceField (menu d autocompletion : propositions, texteAucuneProposition, patron ARIA 1.2 combobox + listbox portale)"
+    },
+    {
+     "type": "component",
+     "name": "PanneauPropositions (colocalise, non exporte au baril)"
+    }
+   ],
+   "lessons_learned": [
+    "UN CRITERE QUI PORTE DEUX COMPORTEMENTS DANS UNE PHRASE se cloture a moitie sans bruit. CA-CAT-4 en portait deux ; huit iterations ont passe avant que l'utilisatrice, pas un test, ne trouve le trou. La feature entiere existe pour reparer ca — et son dernier lot a transcrit les CA REECRITS dans le document d'autorite, parce qu'un critere corrige seulement dans une specification.json est un critere que le prochain comite lira faux.",
+    "LE CANONIQUE NE BORNE PAS LES INTERACTIONS. Le .dc.html fait foi sur le rendu ; il ne dit rien du repertoire des controles. Une aide a la saisie qui ne peut pas montrer la bonne reponse est un defaut, pas un cas limite — et c'est ce raisonnement, pas le prototype, qui a autorise un menu absent du canonique.",
+    "UN VETO DE FORME DE TEST SE TIENT SUR CE QU'ON ECRIT A NEUF ET SE PERD SUR CE QU'ON REECRIT. L'ancrage des assertions a la rangee etait un veto signe, une case de definition de fini, et il a quand meme fuit sur deux lignes heritees d'un test existant (BUG-083). Aucun instrument ne le voit — jest est vert des deux cotes. Seule une passe de verification independante qui GREPE LA FORME l'a trouvee, apres trois comptes rendus verts.",
+    "UNE DEFINITION DE FINI PEUT CONTREDIRE LA TABLE DE DISPOSITIONS DU MEME PLAN. « Chaque assertion ancree » et « assertions inchangees sur les tests conserves » ne peuvent pas etre vrais ensemble. Ni le comite ni l'ouvrier ne l'ont vu. A porter en controle de porte 1 : toute case « chaque X » doit etre confrontee aux exemptions accordees ailleurs dans le plan.",
+    "UNE ITERATION PEUT NE RIEN AJOUTER A brain/ ET RESTER UNE TRANCHE VERTICALE. it3 n'a change aucun contrat : elle a change UN APPEL. Le corollaire est un cycle entier sans lot contrat, sans remesure de mutation, et un essaim de deux lots — c'est le decoupage le moins cher qu'on ait livre, et il vient du fait que it1 et it2 avaient deja pose les deux methodes soeurs.",
+    "COMPTER LES AGENTS AU RAFFINAGE, PAS APRES. Le plan d'it3 budgetait 8 de comite + 4 pour l'essaim = 12, et a oublie la revue de tranche tech-lead, obligatoire des qu'un lot touche du .ts/.tsx. Le plafond est donc franchi de 1 par arithmetique de plan, pas par derive : 9 incompressibles, ≤ 3 pour l'essaim."
+   ],
+   "bugs_encountered": [
+    "BUG-079",
+    "BUG-080",
+    "BUG-081",
+    "BUG-082",
+    "BUG-083"
+   ]
+  }
+ ]
+}

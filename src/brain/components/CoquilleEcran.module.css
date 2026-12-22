@@ -1,0 +1,158 @@
+/*
+ * Chrome de navigation. Marges relevées sur le design canonique
+ * (`project/Atelier Artisan.dc.html`, en-têtes des douze écrans) : 44 px au-dessus,
+ * 20 px sur les côtés, 12 px sous l'en-tête.
+ *
+ * Aucune valeur littérale : tout vient de `src/styles/tokens/*.css`, et
+ * `tokens.garde.test.ts` balaie ce fichier.
+ */
+
+.ecran {
+	display: flex;
+	flex-direction: column;
+	/* Chaque écran tient sur une hauteur d'écran, sans défilement (§ 9). */
+	height: 100%;
+	overflow: hidden;
+	background: var(--color-ground);
+	color: var(--color-ink);
+	font-family: var(--font-body);
+}
+
+.enTete,
+.enTeteRacine {
+	flex: none;
+	display: flex;
+	align-items: center;
+	gap: var(--gap-10);
+	padding: var(--inset-screen-top) var(--inset-screen-side) var(--inset-screen-bottom);
+}
+
+/*
+ * Sur l'écran de fond, le burger s'aligne à droite : la main gauche ne le masque pas.
+ *
+ * `flex-end` et non `space-between`, même quand `debutEnTete` occupe la gauche :
+ * avec un enfant unique, `space-between` aligne à `flex-start` — le burger sauterait
+ * à gauche pendant la porte de chargement d'un écran racine, et sur tout écran racine
+ * qui ne fournit pas de contenu de début. C'est `.debutEnTete` (flex:1) qui remplit
+ * l'espace, jamais la justification.
+ */
+.enTeteRacine {
+	align-items: flex-end;
+	justify-content: flex-end;
+}
+
+/* Logement du contenu de début d'en-tête — même gabarit que `.titre` : il prend
+   tout l'espace laissé libre par l'affordance de sortie, et `min-width: 0` laisse
+   son contenu se tronquer plutôt que pousser le burger hors du cadre. */
+.debutEnTete {
+	flex: 1;
+	min-width: 0;
+}
+
+.sortie,
+.burger {
+	flex: none;
+	display: grid;
+	place-items: center;
+	box-sizing: border-box;
+	/* Plancher tactile de CA-A11Y-2 — 44 px, sans exception. */
+	width: var(--size-touch-min);
+	height: var(--size-touch-min);
+	padding: 0;
+	color: var(--color-ink);
+	cursor: pointer;
+}
+
+.sortie {
+	/* Flèche et croix se posent à même le fond, comme dans le design canonique. */
+	background: transparent;
+	border: 0;
+	/* Compense l'espace optique du glyphe pour aligner l'icône sur la marge. */
+	margin-left: calc(-1 * var(--gap-10));
+}
+
+.burger {
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-field);
+}
+
+.sortie svg,
+.burger svg {
+	width: var(--text-20);
+	height: var(--text-20);
+	stroke-width: var(--stroke-icon);
+}
+
+/* Logement du titre composé d'en-tête (`enTeteTitre`) — même gabarit que `.titre`,
+   dont il prend la place hors présentation racine. `brain/` porte la largeur et la
+   troncature ; la feature qui le remplit porte ses propres tailles et graisses. */
+.enTeteTitre {
+	flex: 1;
+	min-width: 0;
+}
+
+/* Logement de fin d'en-tête (`finEnTete`) — `flex: none` : c'est `.titre` /
+   `.enTeteTitre` (flex: 1) qui absorbe l'espace, ce logement garde sa taille
+   intrinsèque et ne se laisse jamais compresser par un titre long. `brain/` porte
+   la position ; la feature qui le remplit porte ses propres dimensions. */
+.finEnTete {
+	flex: none;
+	display: flex;
+	align-items: center;
+}
+
+.titre {
+	flex: 1;
+	min-width: 0;
+	margin: 0;
+	font-family: var(--font-heading);
+	font-weight: var(--weight-semibold);
+	font-size: var(--text-26);
+	line-height: var(--line-height-title);
+	color: var(--color-ink);
+}
+
+.contenu {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	padding: 0 var(--inset-screen-side) var(--inset-screen-side);
+}
+
+/*
+ * Pied d'écran fixe (`piedEcran`, cloture-it5, retour utilisateur 2026-08-16) —
+ * hors du flux défilant de `.contenu`, jamais recouvert par lui : `flex: none`
+ * dans la colonne de `.ecran`, dernier enfant. `border-top` sépare
+ * structurellement ce pied du contenu qui défile derrière lui — la séparation
+ * que le corps défilable ne pouvait pas donner à lui seul à une action qui en
+ * fait partie. `gap` régularise l'espacement entre les actions qu'il porte,
+ * quel que soit leur nombre (une, deux ou trois selon l'état de la séance).
+ *
+ * Padding vertical asymétrique (14/12), assumé — le pied se resserre
+ * délibérément plus près du bord bas que `.contenu` (20px, `padding: 0
+ * var(--inset-screen-side) var(--inset-screen-side)` ci-dessus) : moins de
+ * hauteur perdue sur un logement qui peut porter jusqu'à trois actions.
+ * `--gap-14` en haut reproduit l'espacement uniforme de `.corps`
+ * (`EcranCloture.module.css`, même `gap` que le contenu défilant juste
+ * au-dessus). `--inset-screen-bottom` en bas est repris par sa VALEUR (12px),
+ * pas par son sens d'origine (l'espace sous l'en-tête, seul autre usage du
+ * token) — même précédent que `--gap-8`/`--gap-14` dans
+ * `BlocJournees.module.css`.
+ */
+.pied {
+	flex: none;
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap-6);
+	border-top: 1px solid var(--color-divider);
+	padding: var(--gap-14) var(--inset-screen-side) var(--inset-screen-bottom);
+}
+
+/* Le focus clavier est visible et contrasté — jamais supprimé (CA-A11Y-4). */
+.sortie:focus-visible,
+.burger:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}

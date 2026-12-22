@@ -1,0 +1,114 @@
+/*
+ * LigneBalayable — geste de balayage d'une ligne de liste (CA-LST-3, CA-LST-4).
+ *
+ * Source : project/Atelier Artisan.dc.html l.417-419 (écran « Marché / Boutique »,
+ * la seule liste balayable du canonique) et .claude/raffinage/
+ * production-it4.plan.md §3. Tokens uniquement — src/styles/tokens/
+ * tokens.garde.test.ts balaie ce fichier.
+ *
+ * Deux écarts assumés au canonique, tous deux tracés au plan §3 :
+ *  · le fond du bouton est --color-alert-strong, jamais --color-alert brut
+ *    (#FF4E00 du mock) : avec un texte blanc, l'alerte brute ne tient que 3,31:1,
+ *    sous le plancher 4,5:1 de CA-A11Y-1 — exactement le défaut corrigé par
+ *    KR-020 sur le CTA du dialogue de clôture ;
+ *  · l'épaisseur de trait de l'icône vient de --stroke-icon (1,8 px), pas du
+ *    stroke-width="1.7" écrit en dur sur ce seul SVG du mock : incohérence
+ *    interne du prototype, l'uniformité avec les icônes voisines l'emporte.
+ */
+
+/*
+ * `overflow: hidden` est ce qui garde le bouton hors champ tant que la ligne est
+ * fermée : il est bien dans le DOM, à sa place, simplement en dehors de la boîte
+ * peinte. Le rayon est porté ICI et pas sur le contenu — sinon le bouton
+ * dépasserait des coins pendant la translation.
+ *
+ * `z-index: 0` — BUG-048 : sans une valeur explicite ici, `.enveloppe` ne pose
+ * aucun contexte d'empilement propre, et le `z-index: 1` de `.contenu`
+ * ci-dessous n'est alors plus local à la ligne : il se compare à la racine du
+ * document, contre TOUT le reste de la page — y compris la dialogue de
+ * confirmation (`DialogueConfirmation`, portée sur `document.body` en
+ * `position: fixed`, sans `z-index` propre). Un `z-index: auto` perd toujours
+ * face à une valeur explicite dans le même contexte, quel que soit l'ordre du
+ * DOM : chaque ligne de la liste peignait donc PAR-DESSUS la dialogue, sauf
+ * dans les interstices entre les lignes. `z-index: 0` referme ici le contexte
+ * d'empilement : `.contenu` (1) ne domine plus que `.action` (auto) DANS cette
+ * enveloppe, et n'a plus rien à dire hors d'elle.
+ */
+.enveloppe {
+	position: relative;
+	z-index: 0;
+	border-radius: var(--radius-field);
+	overflow: hidden;
+}
+
+/*
+ * `z-index: 1` + un fond opaque : le contenu couvre le bouton au repos. Sans le
+ * fond, le bouton se lirait par transparence à travers la ligne.
+ *
+ * `touch-action: pan-y` : la liste qui contient cette ligne défile verticalement
+ * (`overflow-y: auto`) — sans cette déclaration, le navigateur reste libre
+ * d'interpréter un glissé à composante verticale comme un défilement de page et
+ * d'émettre `pointercancel` en plein balayage horizontal, revue tech-lead PR
+ * production-it4. Non vérifiable en jest (aucun moteur de geste tactile en
+ * jsdom) — cf. la limite d'instrument en tête de LigneBalayable.test.tsx.
+ */
+.contenu {
+	position: relative;
+	z-index: 1;
+	background: var(--color-surface);
+	transition: transform var(--duration-swipe);
+	touch-action: pan-y;
+}
+
+/*
+ * L'amplitude EST la largeur du bouton, par le même token : deux valeurs
+ * indépendantes laisseraient un jour le bouton à moitié couvert, ou un vide à
+ * droite de la ligne.
+ */
+.contenuRevele {
+	transform: translateX(calc(-1 * var(--size-swipe-action)));
+}
+
+/*
+ * `top`/`bottom` à zéro plutôt qu'une hauteur : le bouton fait exactement la
+ * hauteur de la ligne, quelle qu'elle soit — la ligne porte déjà son plancher
+ * --size-row-min (CA-LST-7), donc la cible tactile de CA-A11Y-2 suit sans être
+ * redéclarée ici.
+ */
+.action {
+	position: absolute;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	width: var(--size-swipe-action);
+	border: 0;
+	background: var(--color-alert-strong);
+	color: var(--color-text-on-alert);
+	font-family: var(--font-body);
+	font-weight: var(--weight-regular);
+	font-size: var(--text-13);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: var(--gap-6);
+	cursor: pointer;
+}
+
+.action:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}
+
+/*
+ * 17 px et non les 16 px du mock : l'échelle de la § 9 est fermée, et c'est le pas
+ * le plus proche. Même idiome que le bouton d'action dangereuse, dimensionné par
+ * un pas de la même échelle (brain/components/BoutonActionDangereuse.module.css) ;
+ * IconeArchiver/IconeSupprimer elles-mêmes restent définies dans
+ * features/cloture/components/BlocActionsSeance.tsx.
+ */
+.action svg {
+	flex: none;
+	width: var(--text-17);
+	height: var(--text-17);
+	stroke-width: var(--stroke-icon);
+}

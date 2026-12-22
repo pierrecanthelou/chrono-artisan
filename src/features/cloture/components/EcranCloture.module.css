@@ -1,0 +1,164 @@
+/*
+ * Écran de clôture — itération 1 (cloture-it1.plan.md §3), puis itération 3
+ * (cloture-it3.plan.md §3 : carte Fabrication, défilement de `.corps`).
+ * Valeurs relevées sur project/Atelier Artisan.dc.html, écran « Terminer la
+ * séance » (l.227-292), tokens uniquement —
+ * src/styles/tokens/tokens.garde.test.ts balaie ce fichier. Les littéraux non
+ * couverts par l'échelle (padding 16px/18px du bandeau, largeur 38px de la
+ * colonne « € », padding vertical 5px de la pastille, padding 12px 16px de la
+ * carte Fabrication) sont annotés — même précédent que
+ * ActiveSessionCard.module.css (padding 9px 16px 9px 13px, chronometre-it3) :
+ * une contrainte de mise en page relevée telle quelle, pas une valeur
+ * d'échelle à réutiliser ailleurs.
+ */
+
+.corps {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	gap: var(--gap-14);
+	min-height: 0;
+	/*
+	 * Itération 3 (cloture-it3.plan.md §3.D, CA-NAV-7/CA-NAV-8) : une séance à
+	 * plusieurs journées ne tient plus forcément sur le cadre 874px une fois la
+	 * carte Fabrication + la liste des journées ajoutées — le corps défile
+	 * plutôt que de clipper le bas de l'écran. Barre masquée dans les deux
+	 * moteurs (Firefox : scrollbar-width : Chromium/WebKit : le pseudo-élément
+	 * ci-dessous), jamais désactivée — CA-NAV-7 exige le défilement, pas son
+	 * affordance visuelle.
+	 */
+	overflow-y: auto;
+	overflow-x: hidden;
+	scrollbar-width: none;
+}
+
+.corps::-webkit-scrollbar {
+	width: 0;
+	height: 0;
+}
+
+/* L'en-tête composé (`.titreSeance`, `.sousTitre`) vit désormais dans
+   `EnTeteSeance.module.css` (cloture-it6, lot `en-tete-renommage`). */
+
+.grille {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: var(--gap-10);
+}
+
+.colonne {
+	min-width: 0;
+}
+
+.libelleColonne {
+	display: block;
+	margin: 0 0 var(--gap-6);
+	font-family: var(--font-body);
+	font-weight: var(--weight-medium);
+	font-size: var(--text-10);
+	letter-spacing: var(--letter-spacing-micro);
+	text-transform: uppercase;
+	color: var(--color-ink-muted);
+}
+
+/*
+ * Le champ de prix (boîte, saisie, suffixe « € », bordure fautive et message
+ * relié — cinq règles) a quitté ce fichier à l'itération 1 de `catalogue` :
+ * `brain/components/ChampMontant.module.css`. La promotion suit celle du
+ * composant, au jour de son second consommateur réel (le champ « Prix
+ * unitaire » de l'écran Modèle d'objet) ; les règles y sont déplacées telles
+ * quelles, seuls les noms de classe perdent leur préfixe `…Prix`.
+ */
+
+.bandeau {
+	/* 16px/18px : idem, aucun couple de l'échelle ne couvre ce padding
+	   (canonique l.250). */
+	padding: 16px 18px;
+	border-radius: var(--radius-button);
+}
+
+.bandeauAuDessus {
+	background: var(--color-ink);
+	color: var(--color-text-on-ink);
+}
+
+.bandeauEnDessous {
+	background: var(--color-alert-strong);
+	color: var(--color-text-on-ink);
+}
+
+.libelleBandeau {
+	margin: 0;
+	font-family: var(--font-body);
+	font-weight: var(--weight-medium);
+	font-size: var(--text-10);
+	letter-spacing: var(--letter-spacing-micro);
+	text-transform: uppercase;
+}
+
+.ligneTaux {
+	display: flex;
+	align-items: flex-end;
+	gap: var(--gap-8);
+	margin-top: var(--gap-8);
+}
+
+.ligneChiffre {
+	display: inline-flex;
+	align-items: flex-end;
+	flex: 1;
+	min-width: 0;
+}
+
+.valeurTaux {
+	font-family: var(--font-heading);
+	font-weight: var(--weight-semibold);
+	font-size: var(--text-44);
+	line-height: var(--line-height-numeral);
+	font-variant-numeric: tabular-nums;
+}
+
+.suffixeTaux {
+	font-family: var(--font-body);
+	font-weight: var(--weight-regular);
+	font-size: var(--text-15);
+}
+
+.pastille {
+	flex: none;
+	/* 5px vertical : idem, aucun token ne couvre cette valeur (canonique l.256). */
+	padding: 5px var(--gap-10);
+	border-radius: var(--radius-pill);
+	background: var(--color-pill-on-primary);
+	font-family: var(--font-body);
+	font-weight: var(--weight-medium);
+	font-size: var(--text-13);
+	white-space: nowrap;
+}
+
+/*
+ * Carte « Fabrication » (itération 3, cloture-it3.plan.md §3.A) — une seule
+ * donnée (« Par unité » hors périmètre, plan §2 désaccord 1). Le canonique
+ * (l.259) place ce bloc à --gap-10 (10px) du bandeau de taux, alors que le
+ * `gap` uniforme de `.corps` vaut --gap-14 (14px, ci-dessus) — écart relevé
+ * en QA mode B (cloture-it3, revue §5 défaut D). Corrigé par une marge
+ * négative qui RÉDUIT l'écart du flex parent à la valeur exacte du contrat de
+ * design, plutôt qu'un margin-top positif qui s'y additionnerait.
+ */
+.carteFabrication {
+	background: var(--color-surface);
+	border: 1px solid var(--color-divider);
+	border-radius: var(--radius-button);
+	margin-top: calc(var(--gap-10) - var(--gap-14));
+	/* 12px 16px : combinaison hors échelle (16px n'a pas de --gap-*), même
+	   précédent que .bandeau ci-dessus (16px 18px). */
+	padding: 12px 16px;
+}
+
+.valeurFabrication {
+	font-family: var(--font-heading);
+	font-weight: var(--weight-semibold);
+	font-size: var(--text-20);
+	font-variant-numeric: tabular-nums;
+	color: var(--color-ink);
+}

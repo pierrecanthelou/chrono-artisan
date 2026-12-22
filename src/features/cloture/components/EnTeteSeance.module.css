@@ -1,0 +1,104 @@
+/*
+ * En-tête composé de l'écran Terminer la séance — titre, sous-titre, crayon de
+ * renommage (cloture-it6.plan.md §3). `.titreSeance` et `.sousTitre` viennent,
+ * inchangés, d'`EcranCloture.module.css` ; le titre gagne l'ellipsis pour qu'un
+ * nom long ne pousse jamais le crayon hors du cadre. Tokens uniquement —
+ * src/styles/tokens/tokens.garde.test.ts balaie ce fichier.
+ */
+
+.ligne {
+	display: flex;
+	align-items: center;
+	gap: var(--gap-10);
+}
+
+.texte {
+	flex: 1;
+	min-width: 0;
+}
+
+/* Même gabarit typographique que le `<h1>` par défaut de CoquilleEcran
+   (`--font-heading` 600, --text-20), scindé en titre et sous-titre. */
+.titreSeance {
+	margin: 0;
+	font-family: var(--font-heading);
+	font-weight: var(--weight-semibold);
+	font-size: var(--text-20);
+	line-height: var(--line-height-title);
+	color: var(--color-ink);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.sousTitre {
+	margin: 0;
+	font-family: var(--font-body);
+	font-weight: var(--weight-medium);
+	font-size: var(--text-11);
+	letter-spacing: var(--letter-spacing-micro);
+	color: var(--color-ink-muted);
+}
+
+/* Cible tactile de 44 px (CA-A11Y-2), jamais écrasée par un nom long. */
+.crayon {
+	flex: none;
+	display: grid;
+	place-items: center;
+	box-sizing: border-box;
+	inline-size: var(--size-touch-min);
+	block-size: var(--size-touch-min);
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: var(--color-ink-muted);
+	cursor: pointer;
+}
+
+.crayon svg {
+	stroke-width: var(--stroke-icon);
+}
+
+.crayon:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}
+
+/* Édition : le champ remplace titre et sous-titre, le crayon disparaît. Les
+   ~70 px gagnés sont absorbés par `.corps` d'EcranCloture, qui défile. */
+.edition {
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap-8);
+}
+
+.boutons {
+	display: flex;
+	align-items: stretch;
+	gap: var(--gap-8);
+}
+
+.validation {
+	flex: 1;
+	min-width: 0;
+}
+
+.annuler {
+	flex: 1;
+	box-sizing: border-box;
+	min-height: var(--size-touch-min);
+	padding: 0 var(--gap-10);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-field);
+	background: var(--color-surface);
+	color: var(--color-ink);
+	font-family: var(--font-body);
+	font-weight: var(--weight-medium);
+	font-size: var(--text-15);
+	cursor: pointer;
+}
+
+.annuler:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}

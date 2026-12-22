@@ -1,0 +1,42 @@
+/*
+ * Bouton de validation en garde nommée — valeurs relevées sur
+ * project/Atelier Artisan.dc.html (confirmFinish, l.271), tokens uniquement.
+ * Padding horizontal aligné sur `--inset-screen-side` (20px) plutôt que sur le
+ * 18px du canonique : même choix que SecondaryRowButton.module.css
+ * (chronometre) pour un bouton plein cadre, déjà posé dans le budget d'écran.
+ *
+ * Déplacé tel quel depuis features/cloture/components/ à la promotion du
+ * composant (itération 1 de `catalogue`) — aucune règle n'a changé.
+ */
+
+.bouton {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: var(--size-action);
+	border: 0;
+	border-radius: var(--radius-field);
+	font-family: var(--font-body);
+	font-weight: var(--weight-medium);
+	font-size: var(--text-15);
+	text-align: left;
+	padding: 0 var(--inset-screen-side);
+	cursor: pointer;
+	display: flex;
+	align-items: center;
+	gap: var(--gap-10);
+}
+
+.bouton:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}
+
+.pret {
+	background: var(--color-primary);
+	color: var(--color-text-on-primary);
+}
+
+.bloque {
+	background: var(--color-attenuated-surface);
+	color: var(--color-text-attenuated);
+}

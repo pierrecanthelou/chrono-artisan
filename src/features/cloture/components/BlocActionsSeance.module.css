@@ -1,0 +1,19 @@
+/*
+ * Empilement des boutons Archiver/Supprimer — canonique
+ * project/Atelier Artisan.dc.html l.283-288 (écran « Terminer la séance », zone
+ * basse du corps défilable), tokens uniquement —
+ * src/styles/tokens/tokens.garde.test.ts balaie ce fichier.
+ *
+ * Il ne reste que la colonne : le dessin du bouton lui-même (hauteur
+ * `--size-input`, rayon `--radius-field`, icône, contour par ton) est parti avec
+ * le composant dans brain/components/BoutonActionDangereuse.module.css à
+ * l'itération 3 de `catalogue` (lot 1bis) — aucune règle n'a changé de valeur au
+ * passage. `--gap-6` entre les deux boutons reste ici, parce que la primitive
+ * n'en dessine qu'un et ne sait rien de son voisin.
+ */
+
+.bloc {
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap-6);
+}

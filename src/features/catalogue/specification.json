@@ -1,0 +1,461 @@
+{
+	"feature": "catalogue",
+	"created_at": "2026-08-12",
+	"status": "done",
+	"plan": {
+		"goal": "Permettre à l’artisane de tenir un registre de ses créations (nom + prix), alimenté à la main ou tout seul quand elle clôture une séance, pour retrouver et démarrer en un geste une création déjà fabriquée plutôt que de retaper son nom et son prix à chaque fois.",
+		"design_contract": {
+			"reference_canonique": "project/Atelier Artisan.dc.html — data-screen-label=\"Catalogue\" (l.503-521 : en-tête flèche retour + bouton « + », liste de lignes nom/prix, état vide) ; data-screen-label=\"Modèle d'objet\" (l.523-548 : en-tête croix + titre dynamique {{modelFormTitle}}, champ Nom, champ Prix + suffixe €, CTA garde-fou {{modelCta}}/{{modelBg}}/{{modelFg}}, puis SOIT « Supprimer ce modèle » SOIT « Archiver ce modèle », jamais les deux). Menu (l.571-590) : entrée « Catalogue » (icône l.583), activée en it1.",
+			"tokens_nouveaux": {},
+			"tokens_reutilises": [
+				"--color-ground #ECEBE4",
+				"--color-surface #FFFFFF",
+				"--color-ink #494632",
+				"--color-ink-muted #6B6752",
+				"--color-primary #6C7C03",
+				"--color-primary-strong #5F6E03",
+				"--color-text-on-primary #FFFFFF",
+				"--color-alert #FF4E00",
+				"--color-alert-strong (KR-020, texte clair sur fond alerte)",
+				"--color-attenuated-surface / --color-text-attenuated (CTA CA-FRM-1 bloqué)",
+				"--color-border rgba(73,70,50,.22)",
+				"--color-divider rgba(73,70,50,.14)",
+				"--radius-field 16px",
+				"--size-touch-min 44px",
+				"--size-input 52px",
+				"--size-action 56px",
+				"--size-row-min 56px"
+			],
+			"primitives": {
+				"brain/components/ChampMontant (livré it1)": "Champ prix+€ promu depuis cloture/FormulaireSeance.tsx — input --font-heading 600 20px + case suffixe 44px « € », prop requise messageErreur: string|null (motif CA-FRM-1). Détail : catalogue-it1.plan.md §3.",
+				"brain/components/ReferenceField (amendé it1)": "Deux props optionnelles ajoutées : ariaLabel (défaut 'Référence de la création', KR-034) et messageErreur: string|null (même convention que ChampMontant ; absent/null ⇒ DOM strictement inchangé). Une seule prop plutôt que deux, pour éliminer tout risque de désynchronisation aria. Détail : catalogue-it1.revue.md.",
+				"brain/components/DialogueConfirmation": "réutilisé tel quel — ton='destructif' pour Supprimer, ton='primaire' pour Archiver (CA-FIN-9, titre nommant la création dans les deux cas).",
+				"brain/utils/montant (livré it1)": "analyserMontant/formaterMontantSaisi déplacés inchangés depuis cloture. estMontantExploitable(montant): montant is number (fini ET strictement positif, CA-FIN-3/CA-CAT-2) — fait entrer la borne au périmètre du score de mutation, ce que ModeleService (I/O Dexie) ne peut pas faire.",
+				"brain/utils/ordreModeles (livré it1)": "comparerModeles(a,b) — prixMajLe décroissant puis libellé croissant ; au périmètre Stryker, écrit en deux `if` francs (pas de ternaire sur `!==`, qui rendrait le mutant `<=` équivalent).",
+				"brain/components/BoutonValidationGuarde (promu it1)": "Promu depuis cloture au premier vrai second consommateur — catalogue, pas créneau : la prédiction de cloture/specification.json est amendée, pas rejouée. Prop optionnelle avecIcone (défaut true) ; Modèle d'objet appelle avecIcone={false}, le canonique n'y dessine pas d'icône. Détail : catalogue-it1.revue.md.",
+				"features/catalogue/components/LigneCatalogue (nouveau, it1)": "Ligne de la liste Catalogue (nom tronqué + prix en --font-heading tabular-nums) — feature-locale, un seul consommateur à ce stade (patron ShortcutPill/ReferenceField avant promotion). PAS de LigneBalayable : le doc de critères §5 exclut explicitement le catalogue de CA-LST-3/4 (suppression via l'écran Modèle d'objet, jamais un balayage de liste) — confirmé par production/specification.json.",
+				"brain/ModeleService (livré it1→it5, fichier neuf KR-015)": "creer / modele(id) / lister (it1, dédoublonnage par cleReference casse-insensible, tri par comparerModeles) ; enregistrerDepuisCloture (it2, aucun EventBus dans le service lui-même — la souscription vit dans brain/modele/brancherCatalogueSurCloture.ts) ; actionDisponible / archiver / supprimer (it3) ; amorcerDepuisHistorique (it4) ; raccourcisCatalogue(limite) (it5). Non touché par it7 ni it8.",
+				"brain/seance/referencesClassees.ts (livré it3, fichier neuf)": "Lecture pure, projection complète de classerReferences (tous statuts, archivées comprises) + le prédicat aEteFabriquee ; gagne prixDerniereClose en it4. Posé en it3 et non en it1/it2 comme le cadrage l'annonçait : aucun appelant réel avant, et l'ouvrir plus tôt aurait touché SeanceService.ts sans test de non-régression exerçable (KR-015). Détail : catalogue-it3.revue.md.",
+				"features/catalogue/hooks/useDemarrageModele (livré it7)": "useDemarrageModele(seanceService, onDemarree): (libelle: string) => void — verrou anti-double-tap PARTAGÉ (useRef, KR-041), le libellé étant paramètre de la FONCTION RENDUE pour qu'it8 monte une seule instance au-dessus de la liste. Rendu ssi modele.archiveLe === null, JAMAIS dérivé d'ActionModele (veto tech-lead it7 : il décrit le retrait, pas la démarrabilité). Consommé tel quel par it8 : si sa signature devait changer, le lot s'arrête plutôt que de le réécrire.",
+				"Bouton contour « Démarrer » (dessin dupliqué, jamais promu en brain/components/, it7+it8)": "Contour --color-primary sur --color-surface, icône IconeLecture (tracé M6 3l14 9-14 9z, déjà établi côté BlocReprendreSeance/BlocDemarrageSeance), aucun dialogue de confirmation (non destructif, même statut que demarrer()/reprendre()). Jamais un aplat plein : réservé à CA-FRM-1 — un même geste ne porte pas deux poids visuels selon l'écran. Fiche (it7) : livré, détail catalogue-it7.revue.md. Ligne (it8) : LigneCatalogue.tsx passe d'un <button> unique à un conteneur à deux <button> frères (zone nom/prix inchangée + icône seule 44×44, aria-label « Démarrer {modele.libelle} »)."
+			},
+			"textes_exacts": {
+				"titre_ecran_catalogue": "Catalogue",
+				"etat_vide_catalogue": "Aucun modèle pour l'instant. Ajoute-en un avec « + », ou termine une séance : la création et son prix s'inscrivent tout seuls dans la liste. (canonique l.511, « objet » → « création » roadmap décision 10, et vouvoiement → tutoiement — catalogue-it1.revue.md)",
+				"titre_route_modele": "Modèle d'objet (identifiant d'écran/accessible — reprend le canonique et la colonne Écrans de ROADMAP.md, jamais affiché en clair : le titre visible est modelFormTitle)",
+				"titre_formulaire_creation": "Nouveau modèle",
+				"titre_formulaire_edition": "Modifier le modèle",
+				"libelle_champ_nom": "Nom de la création (canonique « Nom de l'objet », corrigé roadmap décision 10)",
+				"placeholder_nom": "Vache (texto canonique, exemple)",
+				"libelle_champ_prix": "Prix unitaire",
+				"placeholder_prix": "28 (texto canonique, exemple)",
+				"cta_guarde_manque_nom": "Indique un nom de création (relu dans renderVals() l.1189 du canonique, pas dans le markup — KR-035 ; « objet » → « création » roadmap décision 10)",
+				"cta_guarde_manque_prix_vide": "Renseigne un prix unitaire (corrigé au raffinage it1, canonique renderVals() l.1189, identique au caractère près — remplace l'ancien « Choisis un prix » qui confondait les deux états prix)",
+				"cta_guarde_manque_prix_invalide": "Le prix doit être supérieur à 0 (état de garde distinct du prix vide ; identique au caractère près à GARDE_PRIX_INVALIDE de cloture/hooks/useFormulaireSeance.ts:40 et au canonique renderVals() l.1189)",
+				"cta_pret_creation": "Ajouter le modèle (canonique renderVals() l.1189 ; « modèle » échappe à la substitution objet→création, c'est le nom du registre)",
+				"cta_pret_edition": "Enregistrer le modèle (corrigé au raffinage it1 pour cohérence avec cta_pret_creation — canonique renderVals() l.1189 ; hors périmètre it1, aucun mode édition cette itération)",
+				"cta_guarde_nom_existant": "Ce nom existe déjà (validation après tentative, motif CA-FRM-1 étendu — arbitrage tour 3, voir resolved_decisions)",
+				"bouton_supprimer": "Supprimer ce modèle",
+				"texte_sous_supprimer": "Cette création n'a jamais été fabriquée : rien n'est rattaché à son nom, elle peut disparaître. (canonique, « objet » → « création »)",
+				"bouton_archiver": "Archiver ce modèle",
+				"texte_sous_archiver": "Cette création a déjà été fabriquée : elle ne peut pas être supprimée. L'archiver la retire de la liste et des choix de nom, ses séances restent comptées. (canonique, « objet » → « création »)",
+				"nom_verrouille_texte": "Cette création a déjà été fabriquée : son nom ne se modifie plus. (nouveau, UX tour 2 — aucun état canonique équivalent, écart de design documenté)",
+				"dialogue_supprimer_titre": "Supprimer ce modèle ? (titre GÉNÉRIQUE : un nom de 40 signes déborde en --font-heading 26px, le nom se lit dans le corps — canonique l.1207 et précédent BlocActionsSeance)",
+				"dialogue_archiver_titre": "Archiver ce modèle ? (corrigé au raffinage it3, même motif)",
+				"titre_bloc_raccourcis_accueil": "Les créations les plus courantes (INCHANGÉ — arbitrage tour 3 : le tri par fréquence n'est pas abrogé par CA-CAT-4, il est restreint aux entrées catalogue non archivées, voir resolved_decisions)",
+				"dialogue_supprimer_corps": "« {nom} » n'a jamais été fabriquée. Le modèle disparaît de la liste. (nouveau, raffinage it3 — nomme la création, CA-FIN-9 ; accord féminin cohérent avec texte_sous_supprimer déjà posé, roadmap décision 10 ; sans la clause canonique « et des choix de nom », hors périmètre it3)",
+				"dialogue_archiver_corps": "« {nom} » a déjà été fabriquée : elle ne peut pas être supprimée. Elle disparaît de la liste, ses séances restent comptées. (nouveau, raffinage it3, même motif)",
+				"dialogue_supprimer_cta": "Supprimer (nouveau, raffinage it3 — ton destructif)",
+				"dialogue_archiver_cta": "Archiver (nouveau, raffinage it3 — ton neutre, l'archivage n'est pas un destructif)",
+				"titre_formulaire_vue": "Fiche du modèle (nouveau, raffinage it3 — titre fixe de l'écran en mode vue ; le canonique n'a que deux titres, création/édition, aucun troisième état)"
+			},
+			"etats_vides": "CA-CAT-1, texte ci-dessus, même bouton d'action que le « + » d'en-tête — aucune donnée d'exemple.",
+			"accessibilite": "Lignes de catalogue : <button> natif, focus visible par défaut, Entrée/Espace ouvrent le formulaire. Champ Nom verrouillé (modèle déjà fabriqué) : readOnly + aria-readonly, jamais disabled (reste focalisable et lu). Boutons Supprimer/Archiver ≥ 44×44 (52px min-height). CTA garde-fou : aria-disabled, jamais disabled natif (KR-017, test dédié par bouton)."
+		},
+		"acceptance_criteria": [
+			"CA-CAT-1 — catalogue vide au premier lancement, deux façons de le remplir visibles, jamais un écran blanc (it1)",
+			"CA-CAT-2 — un modèle porte un nom et un prix unitaire, identifiant interne jamais affiché, motif de garde-fou CA-FRM-1, prix strictement positif comme CA-FIN-3 (it1)",
+			"CA-CAT-7 — accès unique par le menu entre Vacances et Réglages, pas dupliqué dans Réglages ; retour à l'identique comme les autres destinations (CA-NAV-6) (it1)",
+			"CA-CAT-3 — deux sources d'alimentation exactement (saisie catalogue + clôture d'une séance), dédoublonnage insensible à la casse, dernier prix confirmé écrit après confirmation s'il diffère (it2)",
+			"CA-CAT-3 (partiel) — dédoublonnage manuel↔manuel uniquement, garde-fou étendu au nom déjà actif, casse insensible (it1) ; la source clôture et le dernier prix confirmé restent it2",
+			"CA-CAT-5 — un modèle n'est supprimable que s'il n'a jamais été fabriqué et n'est pas archivé, sinon seul l'archivage est proposé, jamais les deux ensemble ; confirmation nommant la création (CA-FIN-9) (it3)",
+			"CA-CAT-6 — suppression et archivage retirent le modèle de la liste ET des choix de nom ; l'archivage garde les séances déjà comptées dans les statistiques et les moyennes par référence (it3 pour la liste, it4 pour les choix)",
+			"CA-CAT-4 — le catalogue alimente le choix « Quelle création ? » (raccourcis + saisie assistée) sur l'Accueil ET Nouvelle séance ; catalogue vide → zéro raccourci, champ libre ; catalogue rempli → au plus 5 raccourcis sous un intitulé qui dit ce qu'ils sont (it4)",
+			"CA-FRM-1 (réutilisé) — motif unique de garde-fou appliqué au CTA du formulaire Modèle d'objet, à l'identique des trois formulaires existants (it1)",
+			"CA-NAV-4/5 (réutilisés) — une seule sortie par écran (flèche pour Catalogue, croix pour Modèle d'objet), titre en clair (it1)",
+			"CA-NAV-6 (réutilisé) — fermer Modèle d'objet restitue Catalogue à l'identique, écrans gardés montés (patron déjà résolu par KR-026, aucune réouverture de ce risque) (it1)",
+			"CA-CAT-8 (partiel) — geste Démarrer depuis la fiche du modèle seulement, retour à l'Accueil (it7, LIVRÉ) ; le geste sur la ligne du Catalogue a été livré en it8 puis RETIRÉ le 2026-08-22 — voir l'entrée suivante",
+			"CA-CAT-8 — geste Démarrer depuis la FICHE du modèle et là seulement. Livré sur deux surfaces (fiche it7, ligne it8), la ligne RETIRÉE le 2026-08-22 sur arbitrage de l'utilisatrice ; critère amendé à la source dans le document de critères. Trois sentinelles négatives (composant, écran, parcours d'App) empêchent le retour du bouton."
+		],
+		"brain_contracts": [
+			{
+				"type": "service",
+				"name": "brain/ModeleService (nouveau)",
+				"direction": "emits",
+				"payload": {
+					"nom": "string",
+					"prixUnitaire": "number",
+					"prixMajLe": "number",
+					"creeLe": "number",
+					"archiveLe": "number | null"
+				}
+			},
+			{
+				"type": "service",
+				"name": "SeanceService.referencesClassees (nouveau)",
+				"direction": "emits",
+				"notes": "Lecture pure, fichier neuf src/brain/seance/referencesClassees.ts (jamais un élargissement de SeanceService.ts, KR-015). Consommée par actionDisponible (it3), l'amorçage (it4) et les raccourcis (it5)."
+			},
+			{
+				"type": "event",
+				"name": "seance:statut-change (existant)",
+				"direction": "consumes",
+				"notes": "brain/modele/brancherCatalogueSurCloture.ts souscrit (jamais ModeleService lui-même), filtre apres==='termine' — aucun événement AppEvents nouveau, flèche ModeleService → SeanceService jamais inversée."
+			},
+			{
+				"type": "component",
+				"name": "brain/components/ChampMontant (nouveau)",
+				"direction": "emits"
+			},
+			{
+				"type": "component",
+				"name": "brain/components/ReferenceField (ariaLabel, amendé)",
+				"direction": "emits"
+			},
+			{
+				"type": "component",
+				"name": "brain/components/BoutonValidationGuarde (promu depuis features/cloture/)",
+				"direction": "emits"
+			},
+			{
+				"type": "service",
+				"name": "brain/persistenceKeys — PREFIXE_MODELE / cleModele(id) (nouveau)",
+				"direction": "emits"
+			},
+			{
+				"type": "service",
+				"name": "src/routes.ts — catalogue (push) / modele (modale) ; ENTREES_MENU.catalogue.actif",
+				"direction": "emits"
+			},
+			{
+				"type": "service",
+				"name": "SeanceService.creerEtDemarrer (existant, consommé, it7/it8)",
+				"direction": "consumes",
+				"notes": "Démarrer depuis le Catalogue appelle creerEtDemarrer(modele.libelle) directement depuis l'écran — aucune modification de SeanceService.ts, absorption CA-CHR-6 déjà incluse. Verrou anti-double-tap KR-041 posé côté écran (non idempotent)."
+			},
+			{
+				"type": "service",
+				"name": "Router.presenter (existant, premier appelant produit, it7)",
+				"direction": "consumes",
+				"notes": "Retour à l'Accueil après démarrage, quelle que soit la profondeur de pile (KR-042). JSDoc de Router.ts corrigé dans le lot d'it7 (commentaire seul, aucune signature touchée)."
+			}
+		],
+		"walking_skeleton": "LIVRÉ en it1. L’artisane ouvre le Catalogue depuis le menu, y ajoute un modèle (nom + prix) depuis une liste vide, et le retrouve trié par dernière mise à jour de prix. A emporté ModeleService (creer/modele/lister), les clés modele/, ChampMontant, ReferenceField.ariaLabel, la route et l'entrée de menu.",
+		"n": 9,
+		"iterations": [
+			{
+				"id": 1,
+				"goal": "Livré 2026-08-12. L’artisane ouvre le Catalogue depuis le menu, ajoute un modèle (nom + prix, garde-fou CA-FRM-1, refus si le nom existe déjà) depuis une liste vide, et le retrouve trié par dernière mise à jour de prix. CA-CAT-1, -2, -3(partiel), -7 · CA-FRM-1 · CA-NAV-4, -5, -6. 2 lots séquentiels : contrat (ModeleService creer/modele/lister, persistenceKeys, montant.ts + ordreModeles.ts, 3 primitives promues depuis cloture) ; feature (EcranCatalogue, EcranModele en création seule, LigneCatalogue, BoutonAjouterModele, routes + entrée de menu activée). referencesClassees REPORTÉ à it2 (zéro appelant, KR-015). Détail : catalogue-it1.plan.md, catalogue-it1.revue.md.",
+				"status": "done"
+			},
+			{
+				"id": 2,
+				"goal": "Livré 2026-08-13. Clôturer une séance actualise le catalogue tout seul : nouvelle ligne si le nom est inconnu, prix réécrit en place s'il diffère, aucune écriture sinon — dédoublonnage insensible à la casse. CA-CAT-3 (source clôture ; complète les deux sources avec la saisie manuelle d'it1). 1 lot contrat : enregistrerDepuisCloture, brancherCatalogueSurCloture (nouveau brain/modele/, point d'observation déterministe enAttente()), main.tsx. SeanceService.modifier() n'alimente jamais le catalogue — permanent, testé. Recentrée au raffinage (amorçage et referencesClassees en sortent) : n passe de 4 à 5. Détail : catalogue-it2.plan.md, catalogue-it2.revue.md.",
+				"status": "done"
+			},
+			{
+				"id": 3,
+				"goal": "Livré 2026-08-13. L’artisane ouvre un modèle existant pour le retirer : fiche en lecture seule, un seul bouton possible — Supprimer s'il n'a jamais été fabriqué, Archiver sinon, aucun s'il est déjà archivé — derrière une confirmation qui nomme la création (CA-FIN-9) ; réactiver un homonyme archivé le fait réapparaître à jour, sans perte des séances comptées. CA-CAT-5, CA-CAT-6 (liste). 3 lots : contrat (referencesClassees, fichier neuf, KR-033 ; actionDisponible/archiver/supprimer ; lister() filtré) ; contrat (BoutonActionDangereuse promu, bouton+dialogue seuls) ; feature (FicheModele, useModeleExistant, idModeleOuvert dans App.tsx). modifier()/renommer() hors périmètre, KR-030 permanent. Détail : catalogue-it3.plan.md, catalogue-it3.revue.md.",
+				"status": "done"
+			},
+			{
+				"id": 4,
+				"goal": "Livré 2026-08-16. L’artisane, dont l'historique de séances est déjà riche, retrouve un catalogue pré-rempli dès sa toute première ouverture — sans jamais dupliquer, réactiver ou faire réapparaître une fiche depuis archivée ou supprimée. KR-032, KR-040. 1 lot contrat entièrement brain/ : amorcerDepuisHistorique (marqueur catalogue/amorcage lu en premier, jamais effacé, jamais via creer()/enregistrerDepuisCloture), prixDerniereClose (pure, proxy borné à ce seed, KR-031), cleAmorcageCatalogue, main.tsx. Aucun écran ni texte nouveau : lister() attend la promesse d'amorçage hors file sans jamais la déclencher, prouvé par deux tests appariés. Sauvegarde de la clé reportée à la feature sauvegarde. Détail : catalogue-it4.plan.md, catalogue-it4.revue.md.",
+				"status": "done"
+			},
+			{
+				"id": 5,
+				"goal": "Livré 2026-08-16. L'Accueil ne propose plus en raccourci « Quelle création ? » que des créations actives au catalogue (tri par fréquence conservé, un modèle jamais fabriqué exclu) — catalogue vide, zéro raccourci, champ libre ; archiver un modèle l'en retire sans remonter l'écran (ferme KR-028). CA-CAT-4, CA-CAT-6 (Accueil). 2 lots : contrat (brain/modele/raccourcis.ts, pur, entre au périmètre Stryker ; raccourcisCatalogue(limite) ; referencesFrequentes inchangé verbatim, sentinelle CA-CHR-4) ; feature (useReferencesFrequentes + rafraichir, EcranAccueil, App.tsx). Scindée au raffinage, n passe de 5 à 6. Détail : catalogue-it5.plan.md, catalogue-it5.revue.md.",
+				"status": "done"
+			},
+			{
+				"id": 6,
+				"goal": "Livré 2026-08-17. Même contrat catalogue×fréquence qu'it5 (raccourcisCatalogue, non modifié), branché sur Nouvelle séance : la rangée de suggestions ne propose plus que des noms actifs au catalogue, au plus 4 (LIMITE_SUGGESTIONS inchangée, pas d'harmonisation avec LIMITE_RACCOURCIS) — catalogue vide ou sans correspondance, aucune pastille, champ libre. CA-CAT-4, CA-CAT-6 (Nouvelle séance). 1 seul lot feature, aucun contrat brain/ touché : useSuggestionsReference (sans rafraichir(), KR-028 non applicable), EcranNouvelleSeance, App.tsx. Dernière itération avant réouverture (it7/it8, CA-CAT-8). Détail : catalogue-it6.plan.md, catalogue-it6.revue.md.",
+				"status": "done"
+			},
+			{
+				"id": 7,
+				"goal": "Raffiné et livré 2026-08-19, plan .claude/raffinage/catalogue-it7.plan.md, revue catalogue-it7.revue.md. L’artisane ouvre la fiche d'un modèle du Catalogue et tape Démarrer : une séance démarre à ce nom (SeanceService.creerEtDemarrer consommé tel quel), elle revient sur l'Accueil en carte active (Router.presenter(ECRAN_ACCUEIL), premier appelant produit, KR-042) — un chrono déjà en cours bascule en pause (CA-CHR-6, absorption déjà incluse). CA-CAT-8 (partiel, fiche seule). 2 lots séquentiels : (1) contrat it7-contrat-router, JSDoc de Router.ts seul ; (2) feature it7-demarrer-fiche — useDemarrageModele, bouton contour dans le piedEcran via EcranModele.tsx (FicheModele.tsx non modifié), App.tsx. Sentinelle négative posée dans LigneCatalogue.test.tsx, à faire rougir par it8.",
+				"status": "done"
+			},
+			{
+				"id": 8,
+				"goal": "Raffiné et validé 2026-08-19, plan .claude/raffinage/catalogue-it8.plan.md. L’artisane tape Démarrer directement sur une ligne du Catalogue, sans ouvrir sa fiche : même résultat qu'it7 (séance démarrée, retour Accueil, absorption CA-CHR-6). CA-CAT-8 (complet, les deux surfaces). 1 seul lot feature, aucun contrat brain/ (diff vide) : LigneCatalogue.tsx devient un conteneur <div> à deux <button> frères (.boutonOuvrir, align-self:stretch pour garder 56 px cliquables, CA-CAT-5 non régressée ; .boutonDemarrer 44×44 contour lime, aria-label seule source du nom accessible), LigneCatalogue.module.css, EcranCatalogue.tsx (UNE seule instance de useDemarrageModele au-dessus de la liste, verrou partagé), App.tsx, plus 4 fichiers de test dont amorcageSansFlash.test.tsx (site de montage omis du cadrage). Porte d'exécution : ne démarre pas avant que le commit d'it7 soit sur main — satisfaite depuis f26661a. Livré 2026-08-19, revue .claude/raffinage/catalogue-it8.revue.md.",
+				"status": "done"
+			},
+			{
+				"id": 9,
+				"goal": "Livre 2026-08-21, plan .claude/raffinage/catalogue-it9.plan.md, revue catalogue-it9.revue.md. L’artisane tape les premieres lettres d une creation au champ « Reference » de Nouvelle seance : la rangee de propositions se resserre a celles qui CONTIENNENT sa saisie (sous-chaine, casse ignoree), troncature APRES le filtre ; zero correspondance laisse la rangee montee avec un message, le champ restant librement validable. Ferme la moitie « saisie assistee » de CA-CAT-4.",
+				"status": "done"
+			}
+		],
+		"known_risks": [
+			"KR-030 — Rapprochement Séance↔Modèle par nom normalisé (cleReference), jamais par id : Seance n'a pas d'idModele, un retrofit est hors périmètre. Mitigation : le nom d'un modèle déjà fabriqué devient readOnly (jamais de renommer() au contrat) — un renommage ne peut donc jamais scinder silencieusement une jointure ou une moyenne.",
+			"KR-031 — « dernier prix confirmé » (CA-CAT-3) non observable sans ordre explicite (deux clôtures rapprochées dans le temps, Seance n'a pas de termineLe). Mitigation : Modele.prixMajLe (horloge injectée), réécrit en place à chaque clôture confirmée — aucun comparateur/tri à muter côté score de mutation.",
+			"KR-032 (fermé it4) — CA-CAT-4 lu strictement viderait les raccourcis d'un historique riche. Fermé par l'amorçage depuis l'historique clos. Détail : code-knowledge.json, catalogue-it4.revue.md.",
+			"KR-033 — « jamais fabriqué » (CA-CAT-5) doit être CALCULÉ depuis SeanceService.referencesClassees (comparaison par cleReference), jamais miroité sur le modèle ni testé par includes() — même discipline que KR-012.",
+			"KR-034 — brain/components/ReferenceField code en dur aria-label=\"Référence de la création\" (l.83) ; un 3e appelant (champ Nom de Modèle d'objet) hériterait d'un nom accessible faux. Mitigation : prop ariaLabel optionnelle, défaut préservé pour les 2 appelants existants.",
+			"KR-035 (fermé it1) — un texte interpolé d'un .dc.html vit dans renderVals(), pas dans le markup : grep la clé exacte avant de citer.",
+			"KR-040 (fermé it4) — l'amorçage réactiverait un homonyme archivé : il écrit hors de creer()/enregistrerDepuisCloture, et le marqueur catalogue/amorcage est lu en premier, jamais effacé. Détail : catalogue-it4.revue.md.",
+			"KR-041 (fermé it7+it8) — le verrou de démarrage reste épinglé par `useDemarrageModele.test.ts` (verrou partagé, deux libellés, un seul `creerEtDemarrer`) et par `EcranModele`. **Le test de câblage d'`EcranCatalogue` — seul instrument qui distinguait « une instance en tête d'écran » de « une instance par ligne » — a été retiré le 2026-08-22 AVEC sa cible** : plus aucune ligne ne porte de bouton Démarrer, donc plus rien à exercer. KR-041 n'est pas refermée, elle est **inatteignable depuis cet écran** ; toute future surface de liste qui redemanderait un démarrage doit faire revenir le verrou AVEC elle.",
+			"KR-042 (fermé it7) — Router.presenter() retenu plutôt qu'une boucle de retour() : une seule primitive couvre les deux profondeurs de pile. Détail : catalogue-it7.revue.md."
+		]
+	},
+	"implementation": {
+		"iterations_log": [
+			{
+				"id": 1,
+				"label": "creation-manuelle",
+				"completed_at": "2026-08-12",
+				"architecture_choices": [
+					"ModeleService fichier neuf (KR-015), file serialisante interne sur creer() : deux creations concurrentes du meme nom, une seule passe (protege CA-CAT-3 sous concurrence, non prevu au plan).",
+					"creer() LEVE sur saisie structurellement invalide ; seul le doublon de nom est un retour NORMAL (ResultatCreation). Un refus d interface se rend par valeur, un defaut d appelant se leve.",
+					"messageErreur : une seule prop string|null (jamais enErreur + idMessageErreur) — elimine tout risque de desynchronisation d aria-describedby."
+				],
+				"deviations_from_plan": [
+					"Deux ecarts, tous deux corriges avant presentation : textes de garde-fou recopies du markup au lieu de renderVals() (KR-035), et une ligne de liste dont l affordance promettait une ouverture absente (BUG-047, reportee a it3). Detail : catalogue-it1.revue.md."
+				],
+				"test_coverage": {
+					"unit": "100% sur ModeleService.ts, montant.ts, ordreModeles.ts, ChampMontant, ReferenceField, BoutonValidationGuarde, persistenceKeys",
+					"component_e2e": "8/8 criteres ; 53 suites, 752 tests, 0 echec"
+				}
+			},
+			{
+				"id": 2,
+				"label": "alimentation-catalogue-cloture",
+				"completed_at": "2026-08-13",
+				"architecture_choices": [
+					"brancherCatalogueSurCloture (nouveau src/brain/modele/) — point de cablage UNIQUE testable, rend {arreter, enAttente} : enAttente() est le point d observation deterministe reclame par la QA, sans horloge murale.",
+					"enregistrerDepuisCloture appelle un corps interne PARTAGE avec creerImpl, jamais creer() publiquement — un enSerie imbrique dans un enSerie interbloque.",
+					"signalerEchec optionnel absorbe toute erreur du gestionnaire d evenement, jamais d exception remontee au bus. Reste au contrat et teste, non cable depuis main.tsx : aucun contrat de journalisation n existe."
+				],
+				"deviations_from_plan": [
+					"Deux ecarts mecaniques, ratifies : un 3e appelant de creerModeleService omis par le plan, et deux libelles de test reecrits sans apostrophe (WORKFLOW § RTL Query Safety). Detail : catalogue-it2.revue.md."
+				],
+				"test_coverage": {
+					"unit": "100% sur ModeleService.ts et brancherCatalogueSurCloture.ts",
+					"component_e2e": "6/6 criteres ; 54 suites, 784 tests, 0 echec - detail catalogue-it2.revue.md"
+				}
+			},
+			{
+				"id": 3,
+				"label": "supprimer-archiver-modele",
+				"completed_at": "2026-08-13",
+				"architecture_choices": [
+					"ModeleService.actionDisponible/archiver/supprimer refusent par EXCEPTION (defaut d appelant), la ou creer() refuse par VALEUR DE RETOUR (etat d interface normal). supprimer() peut lever apres un actionDisponible favorable si une cloture concurrente est survenue : l ecran avale et resout, plutot que d inventer une notification d erreur qui n existe nulle part ailleurs.",
+					"aEteFabriquee = vrai ssi un statut du groupe vaut termine ou archive (demarre/pause exclus) — source CA-CAT-5 methode QA + machine a etats. Porte par un fichier PUR (brain/seance/referencesClassees.ts) qui entre au score de mutation, jamais par un ecran.",
+					"EcranModele devient un AIGUILLAGE PUR (idModele===null -> creation, sinon -> FicheModele) : jamais les deux arbres montes ensemble, useFormulaireModele ne se monte jamais sur la branche lecture seule (regle des hooks). FicheModele rend nom et prix en aria-readonly, JAMAIS disabled, et 0 ou 1 bouton selon actionDisponible, jamais 2.",
+					"Reactivation d un homonyme archive etendue de creer() a enregistrerDepuisCloture() : les DEUX producteurs reactivent en place (archiveLe->null, prix reecrit, id/creeLe/libelle intacts). BoutonActionDangereuse promu en brain/components (bouton + dialogue seuls, aucun service ni texte en dur) ; delta assume : un verrou unique partage devient deux verrous independants, teste des deux cotes."
+				],
+				"deviations_from_plan": [
+					"Trois ecarts, tous corriges avant presentation, dont BUG-053 : perte d accents francais sur 7 entrees textes_exacts, introduite par une ecriture via node -e plutot que par le tool Write. Detail : catalogue-it3.revue.md."
+				],
+				"test_coverage": {
+					"unit": "100% sur referencesClassees.ts, ModeleService.ts, BoutonActionDangereuse, FicheModele, useModeleExistant",
+					"component_e2e": "8/8 criteres ; 61 suites, 883 tests, 0 echec ; mutation 100% referencesClassees.ts (18/18)"
+				}
+			},
+			{
+				"id": 4,
+				"label": "amorcage-catalogue",
+				"completed_at": "2026-08-16",
+				"architecture_choices": [
+					"amorcerDepuisHistorique() pose sa promesse synchroniquement (avant tout await) dans enSerie et la memoise ; lister() l'attend hors file, sans jamais la declencher elle-meme (veto tech-lead requalifie au raffinage).",
+					"Marqueur catalogue/amorcage, hors de tout prefixe d enumeration -- lu en premier et jamais efface : c est cette lecture-en-premier, pas la seule exclusion par cleReference, qui protege contre la resurrection d un modele supprime (KR-040).",
+					"prixDerniereClose ajoutee a referencesClassees (fonction pure) plutot qu'une methode sur SeanceService -- le fichier reste a 765 lignes, sous le bloqueur 800 (KR-015).",
+					"Declenchement dans main.tsx, apres brancherCatalogueSurCloture() et avant createRoot().render() -- fire-and-forget, rejet absorbe."
+				],
+				"deviations_from_plan": [
+					"code-knowledge.json a depasse son plafond (11096 / 10240 o une fois KR-040 ajoutee) a l issue du lot -- hors du mandat de dev-contrat, signale par la qa (mode B), compacte par l orchestrateur apres coup (10238 o), jest rejoue vert (65/959)."
+				],
+				"test_coverage": {
+					"unit": "100% sur amorcage.ts, prixDerniereClose, amorcerDepuisHistorique/lister",
+					"component_e2e": "8/8 criteres ; 65 suites, 959 tests, 0 echec ; mutation 100% referencesClassees.ts (37/37)"
+				}
+			},
+			{
+				"id": 5,
+				"label": "raccourcis-accueil",
+				"completed_at": "2026-08-16",
+				"architecture_choices": [
+					"brain/modele/raccourcis.ts::composerRaccourcis (pure) + ModeleService.raccourcisCatalogue(limite) (compose lister()+referencesClassees() via Promise.all) -- regle metier centralisee en brain/ plutot que dupliquee dans les deux hooks consommateurs, pour rester au perimetre du score de mutation et qu'it6 consomme le meme contrat sans le rouvrir.",
+					"Libelle rendu = celui du catalogue (Modele.libelle), jamais celui de classerReferences -- le catalogue devient la source de verite de la graphie affichee. Troncature a limite APRES filtre catalogue, jamais avant.",
+					"useReferencesFrequentes rebranche sur ModeleService, gagne rafraichir() -- ferme KR-028 via un second useRafraichirAuRetour cable dans EcranAccueil (le hook brain/ supporte plusieurs appels independants sans modification).",
+					"EcranAccueil.modeleService passe en prop REQUISE -- un defaut silencieux aurait reproduit exactement le defaut corrige (raccourcis non filtres)."
+				],
+				"deviations_from_plan": [
+					"EcranAccueil.rafraichissement.test.tsx (cree par chronometre-it7) ajoute au lot en cours d'essaim, hors liste initiale (BLOCAGE dev-lot : tsc, modeleService manquant sur 5 sites de montage) - plan amende, aucun corps de test change. Meme nature qu'it2/it3.",
+					"Scission it5/it6 decidee avant l'ecriture du plan : le goal cadre a 3 lots cross-feature violait « une feature par iteration, lot contrat mis a part » - decision utilisateur, n passe de 5 a 6."
+				],
+				"test_coverage": {
+					"unit": "100% sur brain/modele/raccourcis.ts (5/5 mutants tues, 0 survivant, 0 RuntimeError)",
+					"component_e2e": "7/7 criteres ; 66 suites, 975 tests, 0 echec - reserve sur le critere 7, catalogue-it5.revue.md"
+				}
+			},
+			{
+				"id": 6,
+				"label": "suggestions-catalogue-nouvelle-seance",
+				"completed_at": "2026-08-17",
+				"architecture_choices": [
+					"ModeleService.raccourcisCatalogue (it5) consomme tel quel, aucun fichier brain/ touche -- 1 seul lot feature, aucun lot contrat cette iteration.",
+					"useSuggestionsReference garde son chargement au montage (monteRef/.catch()), gagne modeleService, mais N'EXPOSE PAS rafraichir() -- KR-028 non applicable a Nouvelle seance (modale sans burger ni auSommet, demontee a la fermeture ; sentinelle App.test.tsx:596-604).",
+					"Deux hooks restent deux fichiers dupliques -- mutualisation en brain/hooks/ refusee (ISP, deux cycles de vie differents derriere une signature commune).",
+					"SeanceService.referencesFrequentes n'a plus d'appelant applicatif -- laisse en l'etat (l'ouvrir aurait bascule le lot en contrat pour zero valeur), verse en open_questions."
+				],
+				"deviations_from_plan": [
+					"Ecart de comptage du plan (11 sites de mock annonces, 9 presents) -- sans consequence, tous migres.",
+					"Le dev-lot a ecrit un premier jet du dossier de revue hors de son mandat -- remplace par la revue de l'orchestrateur apres verification independante.",
+					"CHANGELOG.md/README.md/docs/ROADMAP.md non mis a jour a la livraison d'it5 (omission reperee par la QA d'it6) -- rattrapes dans ce lot-ci avant la porte utilisateur."
+				],
+				"test_coverage": {
+					"unit": "useSuggestionsReference.test.ts (3 tests) - aucun fichier de calcul brain/ touche, mutation non applicable",
+					"component_e2e": "7/7 criteres ; 67 suites, 983 tests, 0 echec ; src/brain/** diff vide, sentinelle CA-CHR-4 rejouee"
+				}
+			},
+			{
+				"id": 7,
+				"label": "demarrer-depuis-la-fiche",
+				"completed_at": "2026-08-19",
+				"architecture_choices": [
+					"useDemarrageModele(seanceService, onDemarree): (libelle: string) => void -- le libelle est parametre de la FONCTION RENDUE, pas du hook : it8 monte une seule instance au-dessus de la liste, donc un verrou pour toute la liste. Parametre du hook, it8 aurait un verrou par ligne (KR-041 rouvert).",
+					"Verrou useRef pose avant l'await, relache en finally, .catch() vide -- patron BlocReprendreSeance recopie. Aucun etat React rendu : presenter() demonte la couche juste apres, un setState en finally tomberait sur un composant mort.",
+					"Affichage decide sur etat.modele.archiveLe === null, JAMAIS sur etat.action -- ActionModele decrit le retrait, pas la demarrabilite (veto tech-lead) ; s'en servir casserait en silence a une 4e valeur d'action.",
+					"Lot contrat dedie a un seul commentaire JSDoc (Router.ts) -- la regle 'tout lot touchant brain/ est contrat' porte sur des FICHIERS, pas sur des signatures. Recensement d'appelants SUPPRIME plutot qu'actualise : dans un docstring il pourrit par construction.",
+					"idModeleOuvert/idSeanceCloture NON remis a null apres presenter() -- la pile est la source de verite de 'quelle fiche est ouverte', et les chemins qui poussent modele/cloture posent leur id avant. Zero ligne ajoutee ; prouve par un test DOM, jamais par une assertion sur l'etat prive d'App."
+				],
+				"deviations_from_plan": [
+					"PiedDemarrageModele.tsx (conditionnel, seuil 400 l.) non cree : EcranModele.tsx s'arrete a 331 l.",
+					"BUG-066 (MAJEUR, trouve en revue de PR APRES le CONFORME de la QA) : « Demarrer {nom} » interpolait un nom de longueur libre sans garde de troncature, le §7 du plan classant « tres long » SANS OBJET. Corrige (.libelleDemarrer), epingle par test CSS-regex + contre-test. Lecon en resolved_decisions #52 ; recit : catalogue-it7.revue.md.",
+					"BUG-065 (mineur, QA mode B) : test du critere 1 sans toHaveBeenCalledTimes(1). Corrige avant la porte utilisateur.",
+					"Incident d'outillage : un git stash de mesure de base a converti 9 fichiers en CRLF (core.autocrlf), faisant rougir format:check. Mesurer une base par git stash sous Windows n'est pas neutre."
+				],
+				"test_coverage": {
+					"unit": "useDemarrageModele.test.ts (2 tests : verrou partage, rejet sans onDemarree)",
+					"component_e2e": "8/8 criteres ; 70 suites, 1020 tests, 0 echec (base 69/1009) ; perimetre mutate non touche - deux points non verifiables, catalogue-it7.revue.md"
+				}
+			},
+			{
+				"id": 8,
+				"label": "demarrer-depuis-la-ligne",
+				"completed_at": "2026-08-19",
+				"architecture_choices": [
+					"LigneCatalogue passe d'un <button> unique a un <div> portant DEUX <button> freres (imbriquer serait invalide) : .boutonOuvrir (align-self: stretch, garde les 56 px cliquables, CA-CAT-5 non regressee) et .boutonDemarrer (44x44, box-sizing: border-box, aria-label seule source du nom accessible). .ligne perd tout padding vertical et son :focus-visible ; chaque bouton porte le sien.",
+					"UNE seule instance de useDemarrageModele, en tete d'EcranCatalogue AVANT le retour anticipe de chargement, passee telle quelle a toutes les lignes -- un verrou pour toute la liste. Montee par ligne, chaque useRef serait distinct et deux lignes tapees coup sur coup creeraient deux seances (KR-041 rouvert).",
+					"onDemarrer prend le LIBELLE, jamais l'id -- (idModele) forcerait EcranCatalogue a le re-resoudre par un find, seconde source de verite pour un fait que la ligne detient deja en prop.",
+					"handleDemarreDepuisModele renomme handleDemarree : un rappel, DEUX sites d'appel, plutot que deux fonctions identiques.",
+					"Aucune garde archiveLe sur la ligne : lister() filtre deja. Invariant herite, jamais code."
+				],
+				"deviations_from_plan": [
+					"BUG-067 (mineur, procedure) : la procedure rouge/verte du §7 validee sur une erreur de COMPILATION (prop requise, 0 test joue) au lieu du rouge d'ASSERTION. Relevee NON CONFORME par la qa, rejouee avec un stub minimal. Aucun code de production en cause.",
+					"Comptage du plan incomplet : 4 requetes ambigues nommees dans LigneCatalogue.test.tsx, 5 ignorees dans App.test.tsx. Fichier deja au lot, geste mecanique ratifie.",
+					"bug_history.json a franchi son plafond avec BUG-067 : branche pre-decidee au §10 declenchee, archive bug_history.0.9.json (BUG-059 a 066). Le « bug_history.0.1.json » du plan etait un MOTIF, pas un litteral."
+				],
+				"test_coverage": {
+					"unit": "aucun test unitaire nouveau - useDemarrageModele (it7) consomme tel quel, diff vide",
+					"component_e2e": "8/8 criteres ; 70 suites, 1026 tests, 0 echec (base 70/1020) ; perimetre mutate non touche - trois points non verifiables, catalogue-it8.revue.md"
+				}
+			},
+			{
+				"id": 9,
+				"label": "saisie-assistee-nouvelle-seance",
+				"completed_at": "2026-08-21",
+				"architecture_choices": [
+					"DEUX canaux volontairement distincts dans brain/modele/raccourcis.ts : composerRaccourcis (intersection stricte catalogue×frequence, Accueil / CA-CHR-4) et composerCandidats (union ordonnee -- les classees presentes au catalogue, PUIS le reste du catalogue actif dans l ordre de lister()). REJETE de deriver l un de l autre : le refactor de confort ferait passer une creation jamais fabriquee dans l Accueil.",
+					"resserrerParSaisie(vivier, saisie, limite) est le SEUL site de troncature -- filtre sous-chaine sur cleReference, puis slice dans TOUS les cas, saisie vide comprise. Aucune branche « saisie vide » : .includes() etant vrai, le filtre y est deja l identite, et un if explicite serait un mutant equivalent increvable.",
+					"ModeleService.suggestionsCatalogue() est une METHODE SOEUR sans plafond, pas une limite optionnelle sur raccourcisCatalogue -- le plafond est une decision d ecran (#39). raccourcisCatalogue et composerRaccourcis inchanges au caractere pres, verifie par diff ET par deux sentinelles en test.",
+					"useSuggestionsReference perd son parametre limite et NE CONNAIT PAS la saisie : vivier charge au montage seul, frappe resserree par un useMemo dans l ecran. Pousser la saisie dans le hook declencherait une lecture Dexie par frappe (KR-038) ; l en tenir dehors referme le risque sans une ligne de code.",
+					".rangeeSuggestions ne quitte JAMAIS le DOM et gagne min-height: var(--size-touch-min) : sans reserve de hauteur, passer de 1 a 0 correspondance remonterait les deux CTA de 52 px EN COURS DE SAISIE. Message zero-correspondance en <p>, jamais une ShortcutPill stylee (KR-048)."
+				],
+				"deviations_from_plan": [
+					"Aucun ecart de signature : les trois signatures livrees sont identiques au plan §11 au caractere pres. Aucun blocage, aucun debordement de perimetre de lot.",
+					"KR-038 : la garantie livree est STRUCTURELLE (le hook n accepte aucune saisie) plus que comportementale -- le test nomme ne peut pas faire varier une entree qui n existe plus. Releve par la qa en mode B, assume : la signature est une preuve plus forte que le test."
+				],
+				"test_coverage": {
+					"unit": "brain : 21 tests de contrat ajoutes (raccourcis + ModeleService) ; jeux de donnees discriminants sur C3 (non-correspondant EN TETE du vivier, assertion negative sur le resultat d un slice-avant-filtre) et C8 (catalogue ecrit « Vache 2 » avant « Vache »)",
+					"component_e2e": "8/8 criteres VERIFIES par la qa en mode B, portes rejouees ; 86 suites, 1249 tests, 0 echec (base 86/1245)",
+					"mutation": "raccourcis.ts 100 % (12/12 mutants notes, base 6 -> 12), 0 survivant, 0 RuntimeError ; global 100 %, thresholds.break inchange a 90 ; aucun fichier ne recule"
+				}
+			}
+		],
+		"resolved_decisions": [
+			"RETOUR UTILISATRICE 2026-08-28 (0.3.14) : CA-CAT-4 AMENDE, sa moitie « raccourcis » tombe avec CA-CHR-4. composerRaccourcis et ModeleService.raccourcisCatalogue sont SUPPRIMES (zero appelant) ; base de mutants de raccourcis.ts 12 -> 7, code parti et non couverture perdue. Detail : doc de criteres § 14 point 25.",
+			"Cadrage (2026-08-12), tour 3 : decoupage initial en 4 iterations verticales (CRUD manuel -> cloture alimente -> supprimer/archiver -> raccourcis). Etendu depuis a 9. Detail : catalogue-it1.revue.md.",
+			"Cadrage, tours 2-3 : veto QA sur CA-CAT-3 (« dernier prix » non observable) leve par Modele.prixMajLe -- horodatage de la derniere mise a jour du prix, seule donnee qui rend le critere testable. Detail : catalogue-it1.revue.md.",
+			"Cadrage, tours 1-3 : jointure Seance<->Modele par cleReference (trim + toLocaleLowerCase(fr)), JAMAIS par id, et jamais par sous-chaine. Permanent -- passe en KR-012 (code-knowledge.json), sonde par test a chaque iteration qui joint les deux.",
+			"Cadrage, tours 2-3 : l amorcage depuis l historique ne viole PAS CA-CAT-1 (« vide au premier lancement ») -- un historique existant n est pas un premier lancement. Detail : catalogue-it4.revue.md.",
+			"Cadrage, tour 3 : ordre des raccourcis catalogue (CA-CAT-4) -- tri par frequence decroissante herite de CA-CHR-4, restreint aux modeles catalogues non archives. Detail : catalogue-it5.revue.md.",
+			"Cadrage, tour 3 : reactivation d un modele archive homonyme -- ModeleService.creer() sur le nom d un archive le REACTIVE au lieu de refuser un doublon. Etendu a enregistrerDepuisCloture() en it3. Detail : catalogue-it3.revue.md.",
+			"Cadrage, tour 3, arbitrage orchestrateur (non instruit par le comite) : necessaire pour que l iteration 1 soit codable de bout en bout. Detail : catalogue-it1.revue.md.",
+			"Cadrage, tour 3 : brain/components/BoutonValidationGuarde promu depuis cloture -- une primitive partagee des qu elle a un second appelant, jamais une copie. Detail : catalogue-it1.revue.md.",
+			"Cadrage, tour 2 : le champ Nom d un modele Entree-valide (clavier) ne soumet jamais un formulaire a deux champs -- il passe au champ suivant. Detail : catalogue-it1.revue.md.",
+			"Cadrage, tour 3 : vocabulaire — toute occurrence visible de « objet » recopiée du canonique (« Nom de l'objet », les deux textes explicatifs Supprimer/Archiver) est corrigée en « création », roadmap décision 10, même correction déjà appliquée par production/specification.json. « Modèle » n'est pas concerné : c'est le nom du registre lui-même (CA-CAT-2 l'emploie déjà), distinct de l'axe objet/création.",
+			"Raffinage it1, §8 désaccord 1 : SeanceService.referencesClassees reporté en bloc à it2 (zéro appelant en it1, KR-015). Détail : catalogue-it1.revue.md.",
+			"Raffinage it1, §8 désaccord 2 : garde-fou « Ce nom existe déjà » confirmé pour it1, sous CA-CAT-3 (partiel). Détail : catalogue-it1.revue.md.",
+			"Raffinage it1, §8 désaccord 3 : ReferenceField gagne messageErreur: string|null (une seule prop, pas deux) — convention commune avec ChampMontant. Détail : catalogue-it1.revue.md.",
+			"Raffinage it1, §8 désaccord 4 : BoutonValidationGuarde gagne avecIcone?: boolean (défaut true, clôture inchangée) ; Modèle d'objet appelle avecIcone={false}. Détail : catalogue-it1.revue.md.",
+			"Raffinage it1, §8 désaccords 5-6 : textes de garde-fou/CTA corrigés sur le script canonique réel (renderVals(), pas seulement le markup — KR-035). Détail : catalogue-it1.revue.md.",
+			"Raffinage it2, §8 désaccord 1 : it2 recentrée sur la seule inscription à la clôture (amorçage + referencesClassees en sortent) ; n passe de 4 à 5. Détail : catalogue-it2.revue.md.",
+			"Raffinage it2, §8 désaccord 2 : SeanceService.referencesClassees re-reporté à it3 (son seul appelant réel, jamaisFabrique, y vit). Détail : catalogue-it2.revue.md.",
+			"Raffinage it2, §8 désaccord 3 : l'amorçage (KR-032) devient une itération dédiée insérée après it3 (nouvelle it4, raccourcis renumérotés it5). Détail : catalogue-it2.revue.md.",
+			"Raffinage it2, §8 désaccord 4 : SeanceService.modifier() n'alimente jamais le catalogue — décision permanente. Détail : catalogue-it2.revue.md.",
+			"Raffinage it3, §8 désaccord 1 : modifier(id, nom, prixUnitaire) REJETÉ (KR-030 permanent) ; textes de dialogue du canonique retenus en contrepartie. Détail : catalogue-it3.revue.md.",
+			"Raffinage it3, §8 désaccords 2-3 : « déjà fabriqué » = {termine, archive} uniquement (CA-CAT-5 méthode QA + machine à états). Détail : catalogue-it3.revue.md.",
+			"Raffinage it3, §8 désaccord 4 : BoutonActionDangereuse promu (bouton+dialogue seuls, pas le service). Détail : catalogue-it3.revue.md.",
+			"Raffinage it3, §8 désaccord 5 : aEteFabriquee colocalisé dans src/brain/seance/referencesClassees.ts (KR-033). Détail : catalogue-it3.revue.md.",
+			"Raffinage it3, §8 désaccord 6 : réactivation d'un homonyme archivé étendue à enregistrerDepuisCloture() (déjà acté pour creer()). Détail : catalogue-it3.revue.md.",
+			"Effet de bord (2026-08-16), pas une décision de cette feature : « Archiver » de FicheModele repeint en vert doux par un changement fait dans cloture sur BoutonActionDangereuse.tonPrimaire — même registre visuel (action réversible), aucun contrat changé. Détail : cloture/specification.json.",
+			"Raffinage it4, §8 rangée 1 : trou d'idempotence contre supprimer() fermé par deux garanties (marqueur lu en premier + aDejaEteFabrique()). Détail : catalogue-it4.revue.md.",
+			"Raffinage it4, §8 rangée 2 : ModeleService.lister() ATTEND l'amorçage posé par main.tsx, sans jamais le DÉCLENCHER. Détail : catalogue-it4.revue.md.",
+			"Raffinage it4, §8 rangée 3 : le risque « amorçage via creer() réactive un archivé » est nommé KR-040 (pas KR-036, déjà pris par production/z-index dans code-knowledge.json).",
+			"Raffinage it4, §8 rangée 5 : amorcage.ts hors périmètre du score de mutation ; seule prixDerniereClose porte la valeur métier. Détail : catalogue-it4.revue.md.",
+			"Raffinage it5 (2026-08-16), §8 désaccord 1 : goal cadré scindé en it5 (chronometre/Accueil) + it6 (production/Nouvelle séance) — un lot unique cross-feature aurait nommé App.tsx par deux lots distincts. Décision utilisateur, hors comité ; n passe de 5 à 6. Détail : catalogue-it5.revue.md.",
+			"Raffinage it5, §8 désaccord 5 : filtrage catalogue×fréquence centralisé en fonction PURE, jamais dupliqué dans un hook — dupliquer une règle métier la sort du score de mutation. composerRaccourcis et raccourcisCatalogue SUPPRIMÉS le 2026-08-28. Détail : catalogue-it5.revue.md.",
+			"Raffinage it5, §8 désaccord 6 : un modèle catalogué jamais fabriqué (fréquence nulle) est exclu des raccourcis par intersection stricte, jamais concaténé après les fréquents — aucune CA ne promet sa présence.",
+			"Raffinage it5, §8 désaccord 4 : aucun intitulé nouveau au-dessus des suggestions de Nouvelle séance — le libellé « Référence » satisfait déjà CA-CAT-4 (canonique l.301-306). Appliqué en it6.",
+			"Cadrage demarrage-catalogue (2026-08-17), CA-CAT-8 : REJETE une feature `demarrage-catalogue`, RETENU la reouverture de catalogue (n 6->8) -- precedent ADD-01, un CA neuf sur une feature livree devient une iteration, jamais une feature. Detail : .claude/raffinage/catalogue-demarrage-cadrage/.",
+			"Cadrage démarrage-catalogue, CA-CAT-8 : DEUX itérations séquentielles (it7 fiche, it8 ligne) plutôt qu une, chacune gatée et committée avant la suivante ; CA-CAT-8 annoté (partiel) à it7. Détail : .claude/raffinage/catalogue-demarrage-cadrage/.",
+			"Cadrage demarrage-catalogue, CA-CAT-8 : REJETE un verbe demarrer dans ActionModele -- Demarrer depend uniquement de modele.archiveLe === null ; la fleche ModeleService->SeanceService ne s inverse pas. Detail : .claude/raffinage/catalogue-demarrage-cadrage/.",
+			"Cadrage demarrage-catalogue, CA-CAT-8 : RETENU Router.presenter(ECRAN_ACCUEIL) (KR-042), REJETE une boucle de retour() qui encoderait la profondeur de pile en dur. Detail : .claude/raffinage/catalogue-demarrage-cadrage/.",
+			"Cadrage demarrage-catalogue, CA-CAT-8 : RETENU un registre visuel unique -- contour partout, jamais d aplat plein (reserve a CA-FRM-1). Libelle et aria-label « Demarrer {modele.libelle} », sans guillemets francais. Detail : .claude/raffinage/catalogue-demarrage-cadrage/.",
+			"Raffinage it6 (2026-08-17), §8 désaccord 2 : KR-028 tranché NON APPLICABLE à Nouvelle séance (modale sans burger ni auSommet, démontée par router.retour()). Aucun rafraichir() ajouté ; sentinelle gratuite App.test.tsx:596-604. Détail : catalogue-it6.revue.md.",
+			"Raffinage it6, §8 désaccord 6 : LIMITE_SUGGESTIONS(4) et LIMITE_RACCOURCIS(3) NON harmonisées — raccourcisCatalogue(limite) prend son plafond en paramètre pour que chaque écran décide du sien, aucune CA ne les exige égaux. Réouverture : si l’artisane signale l'écart, ou à une 3e surface de raccourcis.",
+			"Raffinage it6, §8 désaccord 7 : SeanceService.referencesFrequentes, sans appelant applicatif, n'est ni supprimé ni modifié — l'ouvrir ferait basculer le lot en contrat pour zéro valeur. Versé en open_questions.",
+			"Raffinage it6, §8 désaccords 4-5 : useSuggestionsReference porte un test dédié ET un test de délégation dans EcranNouvelleSeance.test.tsx, jamais l'un à la place de l'autre — le hook porte ses modes de panne, le composant porte la migration des mocks et la preuve qu'aucun rendu intermédiaire n'existe. Détail : catalogue-it6.revue.md.",
+			"Raffinage it7 (2026-08-19), §8 desaccords 1+3 : tout lot touchant brain/ est `contrat` -- la regle porte sur des FICHIERS, pas sur des signatures ; le JSDoc de Router.ts a fait un lot a lui seul. Detail : catalogue-it7.revue.md.",
+			"Raffinage it7, §8 désaccord 2 (veto tech-lead, dans son domaine) : Démarrer se décide sur modele.archiveLe === null, JAMAIS sur ActionModele — qui décrit le retrait, pas la démarrabilité. Permanent, vaut aussi pour it8. Détail : catalogue-it7.revue.md.",
+			"Raffinage it7, §8 desaccord 5 : pas de sentinelle sur pile[0] === ECRAN_RACINE (non porteuse) ; ce qui est porteur vit dans le fixture -- une seance active A != M. Detail : catalogue-it7.revue.md.",
+			"Raffinage it7, §8 desaccord 4 : le non-reset d idModeleOuvert se prouve par un test DOM, jamais par une assertion sur l etat prive d App -- Loi de Demeter. Detail : catalogue-it7.revue.md.",
+			"Livraison it7 : le point de rendez-vous d it8 est FIGÉ à la livraison de l itération qui le pose — useDemarrageModele(seanceService, onDemarree). Une itération aval ne rustine pas une signature qui bouge : elle s arrête et le trace. Détail : catalogue-it7.revue.md.",
+			"Cadrage démarrage-catalogue (e), REQUALIFIÉ au raffinage it8 : « aucun fichier d'it7 rouvert par it8 » est factuellement faux — App.tsx et LigneCatalogue.test.tsx le sont par construction, la sentinelle est faite pour ça. Formulation qui fait foi : « it8 ne démarre pas avant que le commit d'it7 soit sur main ». Détail : catalogue-it8.plan.md §8 désaccord 2.",
+			"Raffinage it8 (2026-08-19), §8 desaccord 6 : .ligne perd TOUT son padding vertical (padding: 0 var(--gap-14)), les deux boutons a padding: 0 -- seule repartition qui garde 56 px cliquables via align-self: stretch. Detail : catalogue-it8.revue.md.",
+			"Raffinage it8, §8 desaccords 5+7+8 : classes .boutonOuvrir/.boutonDemarrer (Zone* nomme un sous-composant JSX, pas une classe CSS) ; contour --color-primary + box-sizing: border-box obligatoire ; outline-offset -2px / +2px. Detail : catalogue-it8.revue.md.",
+			"Raffinage it8, §8 desaccord 9 : « une seule instance de useDemarrageModele » n est observable que par un test de cablage sur EcranCatalogue (2 lignes, 2 clics => 1 seul creerEtDemarrer). Detail : catalogue-it8.revue.md.",
+			"Raffinage it8, §8 désaccord 4 : aucune garde archiveLe recopiée sur la ligne — lister() filtre déjà (ModeleService.ts l.783), la recopier serait du code mort non testable. Invariant hérité, documenté au contrat de design, jamais codé.",
+			"Legs d it7 à it8 (BUG-066) : la question du §7 n est pas « cette itération saisit-elle du texte ? » mais « interpole-t-elle une donnée de longueur libre dans un élément de largeur contrainte ? ». it7 avait coché « très long : sans objet » et livré un débordement. Détail : catalogue-it8.revue.md.",
+			"Réouverture (2026-08-21), demande utilisatrice : catalogue repasse de 8/8 à 8/9 — la moitié « saisie assistée » de CA-CAT-4 n avait JAMAIS été livrée, et la ligne QA du critère ne mesurait que l autre moitié. Source corrigée en amont avant de rouvrir. Détail : doc de critères § 14 point nº 10, et catalogue-it9.revue.md.",
+			"Raffinage it9, §8 désaccord 1 : le vivier de la SAISIE ASSISTÉE est l union ordonnée catalogue×fréquence (composerCandidats), donc une création jamais fabriquée y apparaît ; #31 n est PAS abrogée, elle reste entière sur composerRaccourcis et donc sur le canal raccourcis de l Accueil. Détail : catalogue-it9.revue.md.",
+			"Raffinage it9, §8 désaccord 3 (contradiction non vue par le comité, arbitrée par l orchestrateur) : UN SEUL site de troncature — resserrerParSaisie tronque dans TOUS les cas, saisie vide comprise. Détail : catalogue-it9.revue.md.",
+			"Raffinage it9, §8 desaccord 4 (veto tech-lead, dans son domaine) : le vivier non tronque passe par une METHODE SOEUR ModeleService.suggestionsCatalogue(), jamais par une limite optionnelle sur raccourcisCatalogue - qui logerait une branche nullish dans la sentinelle de l'Accueil. Detail : catalogue-it9.plan.md §8.",
+			"Raffinage it9, §8 desaccords 5-6 : le resserrement vit en fonction PURE de brain/modele/raccourcis.ts (deja dans mutate, tableau inchange, seul mutate_comment s'etend ; base 6 -> ~12 mutants, break reste 90) - veto QA sur KR-043 ; et la saisie NE TRAVERSE PAS le hook (useMemo dans l'ecran), ce qui referme KR-038 sans compteur de generation et evite une lecture Dexie par frappe. Detail : catalogue-it9.plan.md §8.",
+			"Raffinage it9, §8 desaccord 2 (veto UX) : .rangeeSuggestions ne quittait jamais le DOM, reserve de 52 px contre le sursaut des CTA. SANS OBJET depuis le 2026-08-28 — la rangee est retiree. Detail : catalogue-it9.plan.md §3.",
+			"Bouton Démarrer de la LIGNE du Catalogue RETIRÉ le 2026-08-22 — arbitrage de l'utilisatrice, pas un défaut : les deux surfaces marchaient, c'est le geste sur une ligne de liste qui est refusé. La fiche garde le sien. CA-CAT-8 amendé à la source. Retrait MINIMAL assumé : seul le rendu part, le câblage reste inerte (voir open_questions)."
+		],
+		"open_questions": [
+			"OUVERT — propriétaire : raffinage it5 — CA-LST-2 (une ligne de liste s ouvre en édition, au clic et au clavier) n est couverte par aucune itération de catalogue ; it3 ouvre la fiche d un modèle en LECTURE SEULE, pas en édition. Réouverture quand it5 (raccourcis catalogue) ou une itération ultérieure décide si/quand un modifier() entre au contrat de ModeleService.",
+			"OUVERT — propriétaire : feature sauvegarde (n'existe pas encore) — la clé catalogue/amorcage doit entrer dans le jeu de clés sauvegardées/restaurées par code de synchronisation, sinon une restauration sur un nouvel appareil pourrait ressusciter une ligne que l’artisane avait supprimée. Réouverture : à la conception de la restauration par code de synchronisation, jamais avant. Détail : catalogue-it4.plan.md §8 rangée 6.",
+			"OUVERT — propriétaire : non assigné — SeanceService.referencesFrequentes n'a plus aucun appelant applicatif depuis catalogue-it6 (Accueil et Nouvelle séance consomment tous deux ModeleService.raccourcisCatalogue) ; il n'est ni supprimé ni modifié, juste laissé en l'état. Réouverture : si une 3e surface de raccourcis (Statistiques, Marché) apparaît et doit choisir entre ce contrat non filtré et raccourcisCatalogue. Détail : catalogue-it6.plan.md §8 désaccord 7.",
+			"OUVERT — proprietaire : PM — depuis it9 les deux canaux de propositions divergent VOLONTAIREMENT : l'Accueil (raccourcis, CA-CHR-4) reste l'intersection catalogue×frequence et n'affiche jamais une creation jamais fabriquee ; Nouvelle seance (saisie assistee, CA-CAT-4) interroge l'union ordonnee et les affiche en queue. Reouverture : si l’artisane signale l'ecart entre les deux ecrans, ou a une 3e surface de raccourcis qui devrait choisir entre les deux contrats. Detail : catalogue-it9.plan.md §8.",
+			"REPORTÉ — propriétaire : non assigné, à prendre dans un lot de nettoyage — NETTOYAGE GLOBAL DU CÂBLAGE DE DÉMARRAGE DEPUIS LE CATALOGUE, laissé inerte par le retrait du 2026-08-22. Le rendu du bouton est parti, le reste est encore là : la prop onDemarrer de LigneCatalogue (au type, plus déstructurée), le useDemarrageModele monté en tête d'EcranCatalogue et la prop onDemarree qu'il consomme, la classe .boutonDemarrer de LigneCatalogue.module.css et sa règle :focus-visible — AVEC l'assertion de LigneCatalogue.test.tsx qui les exige (test « anneau --color-primary sur boutonOuvrir et sur boutonDemarrer »), sans quoi le nettoyage tombe sur un test rouge sans savoir s'il a le droit de le défaire —, et la racine .ligne restée un <div> alors qu'avec un seul bouton restant elle pourrait redevenir un <button>. Défaire tout cela traverse trois fichiers plus leurs tests et les appelants d'EcranCatalogue jusqu'à App ; ça n'a pas été fait dans le même geste par choix, pour que le retrait visible soit immédiat et sans risque. Attention en le faisant : useDemarrageModele porte le verrou de KR-041 — le retirer est sans danger UNIQUEMENT parce qu'aucune ligne ne peut plus déclencher de démarrage ; le jour où une surface de liste en redemanderait un, le verrou doit revenir AVEC. Réouverture : au prochain lot touchant EcranCatalogue ou LigneCatalogue."
+		]
+	}
+}

@@ -1,0 +1,142 @@
+/*
+ * LigneCatalogue — ligne de la liste Catalogue (CA-CAT-2). Gabarit relevé sur
+ * project/Atelier Artisan.dc.html, écran Catalogue (l.513-518) — même famille
+ * de règles que `production/LigneSeance.module.css`, sans colonne de date.
+ * Tokens uniquement — src/styles/tokens/tokens.garde.test.ts balaie ce
+ * fichier.
+ *
+ * **Itération 8** (`catalogue-it8.plan.md` §3, CA-CAT-8) — écart de design
+ * ASSUMÉ au canonique (aucun bouton Démarrer n'y est dessiné, CA-CAT-8 lui
+ * est postérieur) : `.ligne` change de porteur (`<button>` → `<div>` — perd
+ * `justify-content`/`text-align`/`cursor`/`:focus-visible`, un `<div>` n'est
+ * pas focalisable) et devient le parent de DEUX `<button>` frères,
+ * `.boutonOuvrir` (nom + prix) et `.boutonDemarrer` (icône seule). Le padding
+ * vertical est entièrement retiré de `.ligne` (`padding: 0 var(--gap-14) 0 0`,
+ * plus de padding vertical) et reporté sur `.boutonOuvrir` via
+ * `align-self: stretch` — seule répartition qui garde 56px cliquables
+ * (`--size-row-min`) sur la zone ouvrante (plan §8 désaccord 6).
+ *
+ * **2026-08-22 — `.boutonDemarrer` (plus bas) est INERTE** : le bouton a été
+ * retiré du rendu sur arbitrage de l'utilisatrice, la ligne ne porte plus
+ * qu'un `<button>`. La classe et sa règle `:focus-visible` sont conservées,
+ * comme l'assertion qui les épingle dans `LigneCatalogue.test.tsx` — elles
+ * partent ensemble au nettoyage reporté (`open_questions` de la spec
+ * `catalogue`). `.ligne` pourrait alors redevenir un `<button>`.
+ */
+
+.ligne {
+	box-sizing: border-box;
+	width: 100%;
+	/* CA-LST-7 (même plancher que les autres lignes de liste du produit) :
+	   déclaré EXPLICITEMENT sur la racine, jamais laissé au contenu. */
+	min-height: var(--size-row-min);
+	display: flex;
+	align-items: center;
+	gap: var(--gap-10);
+	/* Retrait GAUCHE délibérément absent : il vit dans `.boutonOuvrir`, pas ici.
+	   Tant que `.ligne` était un `<button>`, sa bande de 14 px à gauche faisait
+	   partie de la cible d'ouverture ; devenue un `<div>`, elle serait morte —
+	   pile là où le pouce se pose en faisant défiler d'une main. Même régression
+	   silencieuse que celle qu'`align-self: stretch` interdit sur l'axe vertical,
+	   sur l'axe horizontal (trouvé en revue de PR). Rendu identique au pixel.
+	   Le retrait DROIT reste ici. Son motif d'origine — une marge de sécurité
+	   contre un Démarrer déclenché par mégarde — est CADUC depuis le
+	   2026-08-22 : il n'y a plus de Démarrer. Il reste juste pour une autre
+	   raison, la symétrie avec le retrait gauche de `.boutonOuvrir` : le prix
+	   doit se tenir à 14 px du bord comme le nom. Ne le supprime pas au vu de
+	   l'ancien motif. */
+	padding: 0 var(--gap-14) 0 0;
+	border: 1px solid var(--color-divider);
+	border-radius: var(--radius-field);
+	background: var(--color-surface);
+	color: var(--color-ink);
+	font-family: var(--font-body);
+}
+
+/*
+ * Zone ouvrante (nom + prix, CA-CAT-5) — `align-self: stretch` NON
+ * NÉGOCIABLE (plan §3) : sans lui la zone ne fait que la hauteur de son
+ * texte (~24px) et CA-CAT-5 régresse en silence. Entrée/Espace activent
+ * `onOuvrir` NATIVEMENT sur ce `<button>` (aucun `onKeyDown`).
+ */
+.boutonOuvrir {
+	flex: 1;
+	min-width: 0;
+	align-self: stretch;
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--gap-10);
+	/* Le retrait gauche de la carte, porté ici pour rester CLIQUABLE (voir
+	   `.ligne`). `box-sizing: border-box` est global (src/style.css) : la boîte
+	   passe à 294 px pour 280 px de contenu, `.boutonDemarrer` (desormais inerte, cf. en-tete) ne bougeait pas. */
+	padding: 0 0 0 var(--gap-14);
+	border: 0;
+	background: none;
+	color: inherit;
+	font-family: inherit;
+	text-align: left;
+	cursor: pointer;
+}
+
+/* Le focus clavier est visible et contrasté — jamais supprimé (CA-A11Y-4).
+   Anneau INTÉRIEUR (`outline-offset:-2px`) : `.boutonOuvrir` remplit
+   désormais toute la carte, un anneau extérieur chevaucherait la bordure de
+   `.ligne`. */
+.boutonOuvrir:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: -2px;
+}
+
+.nom {
+	flex: 1;
+	min-width: 0;
+	font-size: var(--text-15);
+	color: var(--color-ink);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.prix {
+	flex: none;
+	font-family: var(--font-heading);
+	font-weight: var(--weight-semibold);
+	font-size: var(--text-20);
+	font-variant-numeric: tabular-nums;
+	color: var(--color-ink);
+}
+
+/*
+ * Bouton Démarrer (CA-CAT-8) — chip encadré (contour `--color-primary`),
+ * jamais un aplat plein (réservé au CTA de garde-fou CA-FRM-1). `box-sizing:
+ * border-box` NON NÉGOCIABLE (plan §3) : sans lui, `44px` + `border:1px`
+ * donne une case de 46px et une ligne de 58px. Aucun libellé visible :
+ * l'`aria-label` posé en JSX est la SEULE source du nom accessible.
+ */
+.boutonDemarrer {
+	flex: none;
+	box-sizing: border-box;
+	width: var(--size-touch-min);
+	height: var(--size-touch-min);
+	display: grid;
+	place-items: center;
+	padding: 0;
+	border: 1px solid var(--color-primary);
+	border-radius: var(--radius-field);
+	background: var(--color-surface);
+	color: var(--color-primary);
+	cursor: pointer;
+}
+
+.boutonDemarrer svg {
+	width: var(--text-20);
+	height: var(--text-20);
+}
+
+/* Anneau EXTÉRIEUR (`outline-offset:2px`, contrairement à `.boutonOuvrir`) :
+   en retrait de 14px à droite et 6px verticalement, il reste dans la carte. */
+.boutonDemarrer:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}

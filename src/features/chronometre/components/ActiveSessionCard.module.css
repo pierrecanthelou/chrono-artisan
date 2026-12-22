@@ -1,0 +1,456 @@
+/*
+ * ActiveSessionCard — carte de séance active de l'Accueil (CA-CHR-5).
+ *
+ * Valeurs relevées sur project/Atelier Artisan.dc.html (écran Accueil, l.182-187)
+ * et sur .claude/raffinage/chronometre-it3.plan.md §3 — tokens uniquement,
+ * `tokens.garde.test.ts` balaie ce fichier. `--size-hero-min` (196px) remplace le
+ * `min-height:180px` du prototype, qui ne fait jamais foi sur un nombre (source du
+ * plancher : doc de critères §9, ligne « Surfaces composées »). `.carte` reste le
+ * gabarit plein, réservé aux états `enCours`/`enPause` — intouché par it10.
+ *
+ * Depuis l'itération 11 (.claude/raffinage/chronometre-it11.plan.md §3,
+ * retour utilisateur 2026-08-16) : la pilule d'action remonte de bas de carte
+ * vers `.ligneHaut` (nouveau), une ligne en tête qui porte `.ligneEtat` puis
+ * `.pilule` côte à côte — `.carte` garde 2 enfants directs (`.ligneHaut`,
+ * `.nomCreation`) au lieu de 3, même conteneur colonne inchangé
+ * (`flex-direction:column`/`justify-content:space-between`, jamais grid).
+ *
+ * `.carteAttenteAutre` : état `attenteAutre` (Autre en cours, séance en
+ * attente) — couleurs sourcées project/Atelier Artisan.dc.html l.1020-1022
+ * (`primaryBg`/`primaryFg`/`primaryBorder`, branche `s.otherRunning`), tokens
+ * uniquement. Depuis l'itération 10 (décision utilisateur 2026-08-17,
+ * .claude/raffinage/chronometre-it10.plan.md §3), gagne en plus un gabarit
+ * COMPACT — hauteur `--size-secondary-button` (68px) et disposition en ligne,
+ * mêmes tokens que `SecondaryRowButton.module.css` (`.bouton`) pour tenir la
+ * même hauteur de rangée secondaire — remplace le gabarit plein tenu jusqu'à
+ * it9 (atténuation + recolorage seuls, sans changement de hauteur). Écart
+ * assumé au rendu littéral du canonique — voir
+ * .claude/raffinage/chronometre-it10/tour2-arbitrage-utilisateur.md.
+ * `.piluleAttenteAutre` (it5) retirée à it10 : la ligne compacte ne rend plus
+ * de pilule (code mort, dernier appelant perdu par la nouvelle branche de rendu
+ * d'`ActiveSessionCard.tsx`).
+ *
+ * `.carteCompacte` (it12, zone d'action divisée, CA-CHR-2 amendé, désaccord #10
+ * du plan) — DÉRIVÉE de `.carteAttenteAutre` mais un registre séparé : celle-ci
+ * garde `flex:1` (jamais `flex:none`, c'est ce qui divise la zone entre 1 et 3
+ * occupants) et `min-height: var(--size-touch-min)` (44, un PLANCHER, jamais une
+ * cible — la zone entière garde `--size-hero-min` par `.zoneOccupants`,
+ * EcranAccueil.module.css). Posée EN CASCADE au-dessus de `.carte`, même
+ * spécificité, ordre de fichier après `.carteAttenteAutre` : `.carteAttenteAutre`
+ * elle-même reste inchangée — leur fusion, envisagée par it12, est rejetée
+ * définitivement (désaccord #6 du plan it13, .claude/raffinage/chronometre-it13.plan.md §3).
+ * `.carteCompacte > .pilule { flex: none }` (it13) est RETIRÉE à it15
+ * (BUG-093, revue de PR) : depuis la fusion, `.pilule` est petite-fille via
+ * `.ligneHaut` et le sélecteur ne mordait plus. Retirée et non reciblée, parce
+ * que sa raison d'être a disparu avec elle — it13 la posait pour que la pilule
+ * ne cède pas devant le NOM, qui partageait sa rangée. Le nom est descendu d'une
+ * ligne : `.ligneHaut` ne porte plus que la ligne d'état (`flex:none`) et la
+ * pilule, dans 290 px pour ~264 de contenu au pire. Sous une pression qu'on
+ * n'atteint pas, c'est donc `.libellePilule` qui s'ellipse — exactement le
+ * comportement du palier plein depuis it11. Une différence de plus qui se
+ * referme, au lieu d'être recablée un cran plus bas.
+ *
+ * `.enveloppe`/`.croixFermeture` (it14, demande utilisatrice 2026-08-24, point
+ * 16 *(b)* du doc de critères) : la clôture quitte le bouton-rangée unique de
+ * `CarteSeanceActive` pour une croix POSÉE SUR CHAQUE CARTE, en haut à droite.
+ * La croix est un second contrôle : elle ne peut pas vivre DANS le `<button>`
+ * de la carte (un contrôle imbriqué dans un contrôle n'est ni valide ni
+ * annonçable) — d'où `.enveloppe`, un conteneur `position:relative` qui
+ * n'apporte AUCUNE peinture et recopie exactement les règles de flux que la
+ * carte portait à sa place dans `.zoneOccupants`/`.ligneAction`
+ * (`flex`/`min-height` par gabarit), la carte devenant son unique enfant
+ * étiré. La croix se peint au-dessus parce qu'elle est `position:absolute`
+ * quand la carte, elle, n'est pas positionnée : elle rejoint la couche des
+ * descendants positionnés, qui passe après. Ce n'est donc PAS l'ordre de
+ * fratrie qui la met devant (précision de la revue de PR tech-lead) — l'ordre
+ * de fratrie, lui, porte autre chose, voir `ActiveSessionCard.tsx`. Jamais un
+ * `z-index`, qui fuirait à la racine faute de parent positionné (KR-036).
+ * Elle porte la couleur du fond qu'elle survole (`.enveloppeSurAttenue` pour
+ * les surfaces atténuées, `color:inherit` sur le bouton) : elle est sœur de la
+ * carte, elle n'hérite donc de rien d'elle.
+ *
+ * `--size-touch-min` (44) sert ici DEUX fois et c'est la même valeur : la
+ * taille de la croix (plancher tactile de CA-A11Y-2) et la réserve que le
+ * contenu des cartes lui laisse à droite. **Un seul porteur par gabarit**, règle
+ * posée à BUG-092 : `.carteAttenteAutre` par son padding droit ; les deux
+ * gabarits à `.ligneHaut` par le `padding-right` de celle-ci, complété pour le
+ * palier compact dont la carte a un padding symétrique. Deux porteurs sur le
+ * même gabarit s'ADDITIONNENT, et c'est ce qui a fait 82 px au lieu de 52.
+ *
+ * `+ var(--gap-8)` par-dessus la réserve (BUG-091, revue de PR tech-lead) : la
+ * réserve seule colle la pilule au bord gauche EXACT de la croix, sans écart.
+ * Un pouce qui vise la droite de la pilule taperait alors la croix — donc
+ * ouvrirait l'écran de clôture au lieu de mettre en pause, exactement le
+ * « le geste part de là où il est annoncé » qu'it13 était venue réparer. Non
+ * destructif (la clôture porte sa confirmation), et c'est bien pour ça qu'il
+ * n'aurait jamais rougi nulle part.
+ */
+
+/* Enveloppe de positionnement de la croix de fermeture (it14) — AUCUNE
+   peinture : elle ne fait que reprendre, à la place de la carte, les règles de
+   flux attendues par `.zoneOccupants` (flex:1) et `.ligneAction` (flex:none
+   pour `attenteAutre`). La carte reste son unique enfant, étirée sur les deux
+   axes (`align-items:stretch` par défaut). `color` posée ici et héritée par la
+   croix seule : la carte, elle, garde la sienne. */
+.enveloppe {
+	position: relative;
+	display: flex;
+	flex: 1;
+	min-height: var(--size-hero-min);
+	width: 100%;
+	color: var(--color-text-on-primary);
+}
+
+/* `flex: 1 0 auto` (it15) — grandir oui, RÉTRÉCIR JAMAIS. Depuis que la carte
+   compacte tient sur deux lignes, sa hauteur est décidée par son contenu (un nom
+   de création peut prendre trois lignes) ; un `flex-shrink` à 1 laisserait trois
+   occupants se compresser sous cette hauteur-là et couper le nom — exactement ce
+   que cette itération vient réparer. `--size-touch-min` reste le plancher DÉCLARÉ
+   de CA-A11Y-2 : il ne mord plus en pratique (le contenu vaut davantage), il dit
+   ce que la carte garantit.
+
+   Conséquence assumée, à la porte humaine : si trois noms longs dépassent la
+   hauteur disponible, c'est la zone qui déborde, pas le nom qui se coupe. jsdom
+   ne mesure rien (KR-060) — seul l'appareil le dira. */
+.enveloppeCompacte {
+	flex: 1 0 auto;
+	min-height: var(--size-touch-min);
+}
+
+.enveloppeAttenteAutre {
+	flex: none;
+	min-height: var(--size-secondary-button);
+}
+
+/* Fonds atténués (`.carteCompactePause`, `.carteAttenteAutre`) : la croix y
+   passe à l'encre, jamais au blanc sur primaire. Une teinte code un état, pas
+   un rang (KR-054, contrat de design it12 §3). */
+.enveloppeSurAttenue {
+	color: var(--color-ink);
+}
+
+/* Croix de fermeture — un contrôle à part entière, sœur de la carte et jamais
+   son enfant. Coin supérieur droit sur TOUS les gabarits (décision utilisatrice
+   2026-08-24 : « comme n'importe quelle icône de fermeture ») — jamais un
+   placement qui varierait avec la hauteur de la carte. Plancher tactile de
+   CA-A11Y-2 (44px) sans exception, y compris sur la rangée compacte où la carte
+   elle-même n'a que 44px de haut : la croix couvre alors toute sa hauteur. */
+.croixFermeture {
+	position: absolute;
+	top: 0;
+	right: 0;
+	display: grid;
+	place-items: center;
+	box-sizing: border-box;
+	width: var(--size-touch-min);
+	height: var(--size-touch-min);
+	padding: 0;
+	border: 0;
+	border-radius: var(--radius-button);
+	background: transparent;
+	color: inherit;
+	cursor: pointer;
+}
+
+.croixFermeture svg {
+	width: var(--text-20);
+	height: var(--text-20);
+	stroke-width: var(--stroke-icon);
+}
+
+/* `outline-offset` négatif : la croix est collée au coin de la carte, un
+   liseré vers l'extérieur déborderait de la surface.
+
+   `currentColor` et JAMAIS `--color-primary` (BUG-090, revue de PR tech-lead) :
+   l'anneau tombe À L'INTÉRIEUR de la boîte 44×44, donc SUR la carte — et la
+   carte porte `--color-primary` aux états `enCours` et `enPause` pleins. Le
+   lime sur le lime, c'est 1:1 : l'anneau de focus clavier serait invisible sur
+   l'état le plus courant du produit. C'est KR-054 dans sa forme littérale, une
+   teinte relevée sur une surface et portée sur une autre. `currentColor` suit
+   la vérité unique déjà posée par `.enveloppe`/`.enveloppeSurAttenue`
+   (--color-text-on-primary ou --color-ink), dont les deux contrastes sont déjà
+   épinglés par `tokens.garde.test.ts`.
+
+   Le précédent `MenuPrincipal.module.css` (`.fermer`) ne s'appliquait pas : son
+   tiroir a un fond `--color-surface`, clair. `.carte`/`.aplat` ci-dessous, eux,
+   posent le lime avec un offset POSITIF, pour que l'anneau tombe sur le fond
+   d'écran. Aucune des deux parades n'était en place ici. */
+.croixFermeture:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: -2px;
+}
+
+.carte {
+	flex: 1;
+	min-height: var(--size-hero-min);
+	width: 100%;
+	box-sizing: border-box;
+	padding: var(--padding-hero-block);
+	border: 0;
+	border-radius: var(--radius-button);
+	background: var(--color-primary);
+	color: var(--color-text-on-primary);
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: var(--gap-14);
+	text-align: left;
+	cursor: pointer;
+}
+
+.carte:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}
+
+/* Autre en cours, séance en attente : fond atténué + bordure filet, jamais le
+   fond primaire (--color-primary reste réservé à « quelque chose de CETTE
+   séance tourne »). `border-box` déjà posé sur `.carte` : la bordure 1px
+   n'aggrandit pas le composant.
+   Gabarit compact (it10) : `flex`/`min-height`/`flex-direction`/`padding`/`gap`
+   surchargent `.carte` (même spécificité, cascade par ordre de fichier) --
+   ligne unique, jamais la colonne 196px des états enCours/enPause. */
+.carteAttenteAutre {
+	background: var(--color-attenuated-surface);
+	color: var(--color-ink);
+	border: 1px solid var(--color-border);
+	flex: none;
+	min-height: var(--size-secondary-button);
+	flex-direction: row;
+	align-items: center;
+	padding: 0 calc(var(--size-touch-min) + var(--gap-8)) 0 var(--inset-screen-side);
+	gap: var(--gap-12);
+}
+
+/* Occupant de la zone divisée (it12, redessiné it15) — layout SEUL, jamais de
+   couleur : `.carte` porte déjà le fond `--color-primary`/`--color-text-on-primary`
+   par défaut, ce qui suffit tel quel à l'occupant `enCours`.
+
+   Depuis it15 (demande utilisatrice 2026-08-24), la carte compacte garde la
+   COLONNE de `.carte` au lieu de la retourner en rangée : elle porte les deux
+   mêmes enfants que le palier plein — `.ligneHaut` puis le nom — et ne s'en
+   distingue plus que par l'échelle du nom et par ses paddings. C'est ce qui
+   permet un seul composant pour les deux (GabaritsSeance.tsx).
+
+   `justify-content: center` et non `space-between` : à deux lignes dans une carte
+   qui grandit, `space-between` collerait le nom au bas du cadre et ouvrirait un
+   trou au milieu. Le palier plein, lui, garde son `space-between` hérité de
+   `.carte` — c'est ce qui pose son grand nom en bas de carte depuis it3. */
+.carteCompacte {
+	flex: 1;
+	min-height: var(--size-touch-min);
+	justify-content: center;
+	padding: var(--gap-12) var(--inset-screen-side);
+	gap: var(--gap-8);
+}
+
+/* BUG-092 (revue de PR it15) — la réserve de la croix vit sur `.ligneHaut`
+   SEULE, jamais sur la carte AUSSI. Depuis la fusion, `.carteCompacte` rend
+   `.ligneHaut` : les deux `padding-right` s'additionnaient (52 + 30 = 82), et
+   le chip s'arrêtait 38 px avant la croix au lieu de 8 — le pixel même que la
+   demande du 2026-08-24 nomme. La carte garde donc un padding SYMÉTRIQUE (20 de
+   chaque côté, ce que demande l'alignement du nom de ligne 2), et `.ligneHaut`
+   complète jusqu'aux 52 attendus.
+
+   La ligne 2 n'a rien à réserver : `.ligneHaut` fait ~36 px et le padding haut
+   12, la deuxième ligne commence donc sous les 44 px de la croix. Lui imposer
+   la réserve lui aurait coûté 32 px de largeur par ligne, pour rien. */
+.carteCompacte > .ligneHaut {
+	padding-right: calc(var(--size-touch-min) + var(--gap-8) - var(--inset-screen-side));
+}
+
+/* Modificateur de couleur de l'occupant `enPause` en densité compacte — même
+   paire attenuated-surface/ink/border que `.carteAttenteAutre`, quel que soit le
+   NOMBRE d'occupants en pause : une teinte code un état, jamais un rang (contrat
+   de design it12 §3). Registre séparé de `.carteAttenteAutre` (désaccord #10) :
+   celle-ci reste `flex:none`/68px, celle-là `flex:1`/44px minimum. */
+.carteCompactePause {
+	background: var(--color-attenuated-surface);
+	color: var(--color-ink);
+	border: 1px solid var(--color-border);
+}
+
+/* Wrapper de tête (it11) : `.ligneEtat` puis `.pilule` côte à côte, en tête.
+   `.carte` garde `flex-direction:column` (jamais grid, `.carteAttenteAutre` en
+   dépend par cascade) : `.ligneHaut` et le nom restent les deux seuls enfants
+   directs. Partagée par les DEUX densités depuis it15 — c'est elle qui porte la
+   demande « une première ligne avec status, espace, chip ». `flex: none` : la
+   ligne d'état ne se comprime jamais pour laisser de la place au nom, c'est le
+   nom qui prend les lignes dont il a besoin. */
+.ligneHaut {
+	display: flex;
+	width: 100%;
+	flex: none;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--gap-12);
+	/* Réserve de la croix de fermeture (it14) — s'ajoute aux 22px de padding de
+	   `.carte` (palier PLEIN) pour totaliser les 44 de `--size-touch-min`, plus
+	   l'écart de `--gap-8` qui empêche la pilule de toucher la croix (BUG-091) :
+	   la pilule ne passe jamais sous la croix, et ne la jouxte jamais non plus.
+	   Le palier compact a un padding de carte différent : il RECOMPOSE cette
+	   réserve, il ne s'y ajoute pas (BUG-092, voir `.carteCompacte > .ligneHaut`). */
+	padding-right: calc(var(--padding-hero-block) + var(--gap-8));
+}
+
+/* `flex:none` (it11) : enfant de `.ligneHaut`, ne cède jamais la place en
+   premier — c'est `.pilule`/`.libellePilule` qui rétrécit si l'espace manque,
+   jamais `.ligneEtat`. Typographie inchangée (letter-spacing micro reste
+   confiné ici, jamais hérité par `.pilule`). */
+.ligneEtat {
+	display: flex;
+	align-items: center;
+	gap: var(--gap-8);
+	flex: none;
+	font-family: var(--font-body);
+	font-size: var(--text-11);
+	font-weight: var(--weight-regular);
+	letter-spacing: var(--letter-spacing-micro);
+}
+
+/* Le chrono de la création (it15, demande utilisatrice 2026-08-24 : « un chrono
+   pour connaître le temps qu'elle met dans une création »). Typographie de
+   NOMBRE du produit — `--font-heading` semibold, comme le cumul du jour
+   (`BlocCumulJour.module.css`) et le grand nom de carte : « --font-heading
+   (semibold) pour les titres et TOUS les nombres » (CLAUDE.md § Design fidelity).
+
+   Le point médian est décoratif et vit ici, jamais dans le JSX : il sépare deux
+   informations à l'œil, il n'en est pas une. Le mettre dans le markup le ferait
+   entrer dans le texte du nœud, donc dans les requêtes de test qui cherchent la
+   durée.
+
+   `flex: none` : la durée ne se comprime pas. Si l'espace manque sur la ligne
+   d'état, c'est le mot d'état qui doit céder — un nombre à moitié affiché ne
+   veut rien dire, un mot d'état tronqué reste lisible dans son contexte (la
+   pastille et la pilule le disent aussi). */
+.duree {
+	flex: none;
+	font-family: var(--font-heading);
+	font-weight: var(--weight-semibold);
+	font-size: var(--text-17);
+	line-height: var(--line-height-numeral);
+	/* Le letter-spacing micro de `.ligneEtat` est fait pour des capitales de
+	   11 px : hérité par un nombre de 17, il l'aère trop. */
+	letter-spacing: normal;
+}
+
+.duree::before {
+	content: '·';
+	margin-right: var(--gap-6);
+	font-family: var(--font-body);
+	font-weight: var(--weight-regular);
+	font-size: var(--text-11);
+}
+
+.pastille {
+	width: var(--size-status-dot);
+	height: var(--size-status-dot);
+	border-radius: var(--radius-pill);
+	background: currentColor;
+	display: block;
+}
+
+/* Pulsation seulement quand l'état est « démarré » — figée en pause. */
+.pastilleActive {
+	animation: pulsationStatut 1.4s infinite;
+}
+
+@keyframes pulsationStatut {
+	0%,
+	100% {
+		opacity: 1;
+	}
+	50% {
+		opacity: 0.25;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.pastilleActive {
+		animation: none;
+		opacity: 1;
+	}
+}
+
+.nomCreation {
+	font-family: var(--font-heading);
+	font-weight: var(--weight-semibold);
+	font-size: var(--text-44);
+	line-height: var(--line-height-numeral);
+	/* Contrainte de mise en page, pas une valeur d'échelle — même statut que le
+	   16ch de l'accroche de HeroEmptyAction (chronometre-it2.plan.md §3). */
+	max-width: 58%;
+	overflow-wrap: anywhere;
+}
+
+/* Référence — deux usages, deux comportements, et c'est voulu.
+
+   Sur `.carteAttenteAutre` (it10, gelé) elle reste sur UNE ligne et s'ellipse :
+   ce gabarit est une rangée de 68 px, il n'a pas de seconde ligne à offrir.
+
+   Sur `.carteCompacte` (it15, demande utilisatrice 2026-08-24) elle se déplie
+   au contraire sur PLUSIEURS lignes — « ok le nom est coupé mais c'est pas
+   top » : c'est le nom de la création qu'on cherche à lire, il ne cède plus la
+   place. La bascule se fait par le sélecteur composé plus bas, jamais par une
+   prop entrante : c'est le CSS qui sait combien de lignes une carte offre.
+
+   Échelle de texte inchangée (`--text-15`, celle de `SecondaryRowButton`) :
+   c'est la structure qui change à it15, pas la typographie. */
+.nomCreationCompact {
+	flex: 1;
+	min-width: 0;
+	font-family: var(--font-body);
+	font-weight: var(--weight-medium);
+	font-size: var(--text-15);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* Le dépliage, réservé au gabarit à deux lignes. `overflow-wrap: anywhere` comme
+   `.nomCreation` : une référence sans espace (« MobileForêtDouzeAnimaux ») doit
+   se couper quelque part plutôt que de pousser la carte hors cadre. */
+.carteCompacte > .nomCreationCompact {
+	flex: none;
+	width: 100%;
+	overflow: visible;
+	text-overflow: clip;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+
+/* `min-width:0` (it11) : `.pilule` vit désormais dans `.ligneHaut`, à droite
+   de `.ligneEtat` — sans `min-width:0`, `min-width:auto` (comportement flex
+   par défaut) empêcherait toute réduction sous la taille de contenu, et une
+   référence longue pousserait `.ligneEtat` hors cadre. */
+.pilule {
+	display: flex;
+	align-items: center;
+	gap: var(--gap-8);
+	min-width: 0;
+	/* Padding asymétrique relevé tel quel sur le canonique (l.187) : aucun token
+	   de l'échelle ne le couvre, valeur écrite en dur par le plan lui-même
+	   (chronometre-it3.plan.md §3), pas une valeur d'échelle à réutiliser ailleurs. */
+	padding: 9px 16px 9px 13px;
+	border-radius: var(--radius-pill);
+	background: var(--color-pill-on-primary);
+	font-family: var(--font-body);
+	font-weight: var(--weight-medium);
+	font-size: var(--text-15);
+}
+
+.pilule svg {
+	flex: none;
+}
+
+/* Garde anti-collision (it11, .claude/raffinage/chronometre-it11.plan.md §3) :
+   le libellé de la pilule (« Reprendre {référence longue} ») ne doit jamais
+   revenir à la ligne ni pousser `.ligneEtat` hors cadre — même motif que
+   `.nomCreationCompact` (it10). */
+.libellePilule {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}

@@ -1,0 +1,71 @@
+/*
+ * Écran « Nouveau créneau » (modale) -- canonique
+ * project/Atelier Artisan.dc.html l.432-457 (bloc l.458+ appartient à
+ * « Vacances », hors périmètre). Tokens uniquement --
+ * src/styles/tokens/tokens.garde.test.ts balaie ce fichier.
+ *
+ * Écarts verticaux uniformes par `gap` sur `.corps`, même patron
+ * qu'EcranModele.module.css (catalogue, formulaire le plus proche) plutôt
+ * qu'une reproduction au pixel des marges variables du canonique
+ * (18/22/6/20/14) -- cohérence entre écrans de formulaire du produit, le
+ * contrat de design (§3.F) laissant une large marge (≈603px sur 874).
+ */
+
+.titreFormulaire {
+	margin: 0;
+	font-family: var(--font-heading);
+	font-weight: var(--weight-semibold);
+	font-size: var(--text-26);
+	line-height: var(--line-height-title);
+	color: var(--color-ink);
+}
+
+.corps {
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap-14);
+	/* 18px : padding haut relevé tel quel (canonique l.437) -- `.contenu` de
+	   CoquilleEcran pose déjà 0 en haut, 20px sur les côtés et en bas. */
+	padding-top: 18px;
+}
+
+.libelleChamp {
+	display: block;
+	margin: 0 0 var(--gap-6) 0;
+	font-family: var(--font-body);
+	font-weight: var(--weight-regular);
+	font-size: var(--text-10);
+	letter-spacing: var(--letter-spacing-micro);
+	text-transform: uppercase;
+	color: var(--color-ink-muted);
+}
+
+.champDate {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: var(--size-input);
+	/* 16px : padding horizontal relevé tel quel (canonique l.446), même
+	   précédent que `.champ` de ChampsHoraires.module.css et
+	   `.champFormulaire` de ReferenceField.module.css. Les deux blocs ne se
+	   factorisent PAS : une abstraction de style à deux sites est une dette
+	   (ReferenceField.module.css l.93-96). */
+	padding: 0 16px;
+	font-family: var(--font-body);
+	font-weight: var(--weight-regular);
+	font-size: var(--text-15);
+	color: var(--color-ink);
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-field);
+}
+
+/* Champ fautif après une première tentative (CA-FRM-1) -- la Date au même
+   titre que le Lieu (contrat de design §3.D, objection UX maintenue au tour 2). */
+.champEnErreur {
+	border-color: var(--color-alert);
+}
+
+.champDate:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}

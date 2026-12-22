@@ -1,0 +1,76 @@
+/*
+ * LignePeriode -- ligne de la liste « Vacances » (CA-LST-1, CA-LST-2,
+ * CA-LST-7). Gabarit relevé sur project/Atelier Artisan.dc.html, écran
+ * « Vacances » (l.471), même famille que LigneCreneau.module.css
+ * (production/creneaux) : le RENDU (écart, plancher, retrait, bordure,
+ * rayon), pas une donnée métier. Tokens uniquement --
+ * src/styles/tokens/tokens.garde.test.ts balaie ce fichier.
+ *
+ * Racine activée à l'itération 2 (`.claude/raffinage/vacances-it2.plan.md`
+ * §3) : la racine n'est plus une `<div>` mais un `<button>`, `onOuvrir`
+ * câblé au clic (CA-LST-2) -- `cursor: pointer` et l'anneau de focus près,
+ * recopiés du précédent LIVRE `LigneCreneau.module.css` (CA-A11Y-4).
+ * AUCUN `:hover`/`:active` neuf -- le canonique n'en dessine aucun (l.471),
+ * l'arbitrage d'it1 rejetant `.ligne:active` tient même si sa prémisse
+ * tombe : le remplaçant est le `:focus-visible`. Aucun geste de pointeur,
+ * aucune propriété de déplacement CSS -- le balayage reste à it3.
+ */
+
+.ligne {
+	flex: none;
+	width: 100%;
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	gap: var(--gap-10);
+	/* CA-LST-7 : plancher de 56px déclaré EXPLICITEMENT sur la racine. */
+	min-height: var(--size-row-min);
+	padding: var(--gap-10) var(--gap-14);
+	border: 1px solid var(--color-divider);
+	border-radius: var(--radius-field);
+	background: var(--color-surface);
+	color: var(--color-ink);
+	font-family: var(--font-body);
+	text-align: left;
+	cursor: pointer;
+}
+
+/* Le focus clavier est visible et contrasté -- jamais supprimé (CA-A11Y-4).
+   Valeurs recopiées à l'identique de LigneCreneau.module.css:48-51. */
+.ligne:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}
+
+.corps {
+	flex: 1;
+	min-width: 0;
+}
+
+.plage {
+	margin: 0;
+	font-size: var(--text-13);
+	font-weight: var(--weight-regular);
+	color: var(--color-ink);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.motif {
+	margin: 1px 0 0;
+	font-size: var(--text-11);
+	color: var(--color-ink-muted);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.duree {
+	flex: none;
+	font-family: var(--font-heading);
+	font-weight: var(--weight-semibold);
+	font-size: var(--text-17);
+	font-variant-numeric: tabular-nums;
+	color: var(--color-ink);
+}

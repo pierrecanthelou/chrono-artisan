@@ -1,0 +1,88 @@
+{
+	"bugs": [
+		{
+			"id": "BUG-129",
+			"date": "2026-09-02",
+			"feature": "autre",
+			"discovered_at": "iteration-1",
+			"symptom": "src/features/chronometre/components/BlocCumulJour.tsx : le <div> devenu <button aria-label=\"Temps « Autre » par jour\"> ENVELOPPE la date, le cumul et la pastille Ajuste. role=button est children presentational (WCAG SC 2.5.3) : l aria-label REMPLACE le nom accessible calcule, donc la date, la duree et le mot Ajuste sortent de l arbre d accessibilite. Le test App.test.tsx qui lit within(boutonCumul).getByText(...) etait vert a tort -- RTL lit le DOM, pas l arbre a11y.",
+			"root_cause": "Le contrat de design (plan autre-it1 §3) fixait le libelle du bouton mais ne prevoyait pas que ce libelle masquerait son propre contenu une fois pose en aria-label sur l element englobant -- meme mecanisme que LigneCreneau.tsx, qui l evite en NE POSANT PAS d aria-label sur un bouton de donnees.",
+			"fix": "aria-label conserve (contrat de design inchange), <p> remplaces par <span id=...> sur la date et la ligne de cumul, aria-describedby={`${ID_DATE} ${ID_LIGNE_CUMUL}`} pose sur le bouton : le nom accessible reste le libelle du contrat, la description accessible porte desormais la date, le cumul et la pastille.",
+			"mitigation": "Assertion dediee sur aria-describedby et sur le contenu textuel des deux id references, en plus du nom du bouton.",
+			"regression_test": "src/features/chronometre/tests/BlocCumulJour.test.tsx — « decrit la date et le cumul via aria-describedby, jamais avales par le nom accessible (revue tech-lead, majeur 1) ».",
+			"severity": "major"
+		},
+		{
+			"id": "BUG-130",
+			"date": "2026-09-02",
+			"feature": "autre",
+			"discovered_at": "iteration-1",
+			"symptom": "formaterLabelJour, JOURS_SEMAINE_ABREGES, MOIS_ABREGES et FORME_JOUR_ISO etaient recopies verbatim entre src/features/autre/components/EcranTempsAutre.tsx et src/features/cloture/components/BlocJournees.tsx -- quatrieme rediction du meme calcul de date abregee dans le depot, alors que le docbloc source de BlocJournees declarait lui-meme sa condition de promotion (« feature-local tant qu aucun second consommateur n existe »), et cette tranche l a declenchee.",
+			"root_cause": "Le refus d importer d une feature soeur a l autre etait juste (CLAUDE.md § Architecture) ; la conclusion tiree (dupliquer) ne l etait pas -- docs/WORKFLOW.md § File Organization place tout utilitaire a deux consommateurs dans brain/utils/, precedent deja pose par jourMois.ts lui-meme (production -> creneaux, it1 de creneaux).",
+			"fix": "brain/utils/jourMois.ts : nouvelle fonction formaterJourAbrege('lun. 3 aout'), sixieme sortie du registre. decomposerJourCivil rend en plus jourSemaine (date.getDay()) -- meme garde de calendrier partagee, aucune duplication de la construction de Date. Deux nouvelles tables de libelles propres (jours de semaine abreges, mois abreges bas de casse AVEC point), distinctes de MOIS_ABREGES et MOIS_EN_TOUTES_LETTRES deja presentes dans le fichier -- pas de fusion de tables qui se ressemblent. BlocJournees.tsx et EcranTempsAutre.tsx importent desormais formaterJourAbrege et ont perdu leur copie locale.",
+			"mitigation": "Six assertions nommees dans brain/tests/jourMois.test.ts (jour de semaine, sept jours, douze mois, deux gardes de levee). Verifie a la main que src/features/cloture/tests/BlocJournees.test.tsx reste a 0 ligne de diff (git diff --numstat) -- preuve que cloture est intacte, condition non negociable de la revue.",
+			"regression_test": "src/brain/tests/jourMois.test.ts — describe('formaterJourAbrege') (cinq it, dont les gardes de levee).",
+			"severity": "major"
+		},
+		{
+			"id": "BUG-131",
+			"date": "2026-09-02",
+			"feature": "autre",
+			"discovered_at": "iteration-1",
+			"symptom": "Le predicat « un Autre tourne sur ce jour » (cible === 'autre' ET meme jour de debut que le jour ajuste) etait ecrit deux fois : src/brain/seance/lectures.ts et src/brain/seance/ajustementAutre.ts. Une divergence future entre les deux rediction aurait rendu un champ actif a l ecran que le service refuse d ajuster, sans qu aucun test croise les deux fichiers.",
+			"root_cause": "ajustementAutre.ts a ete ecrit apres lectures.ts sans reutiliser son calcul equivalent (autreEnCours de cumulDuJourImpl), au lieu d etre extrait et exporte comme dureeAjustementLisible, estPlageLisible, parJourCroissant et categorieDuChrono l avaient deja ete dans la meme tranche.",
+			"fix": "autreTourneCeJour(actif, jour) extraite et exportee depuis src/brain/seance/lectures.ts (site unique) ; src/brain/seance/ajustementAutre.ts importe desormais cette fonction au lieu d en garder une copie locale ; lectures.ts l utilise egalement dans cumulDuJourImpl a la place de son calcul inline.",
+			"mitigation": "Aucun test dedie au partage lui-meme (un test qui compare deux implementations disparues ne peut plus exister une fois fusionnees) -- la garantie est desormais structurelle : un seul site de calcul, deja couvert par les tests existants des deux appelants (SeanceService.ajustement-autre.test.ts, temps.test.ts, SeanceService.periode.test.ts).",
+			"regression_test": "Aucun test nouveau dedie (fusion de deux implementations identiques en une seule, sans changement de comportement observable) — couverture existante de src/brain/tests/SeanceService.ajustement-autre.test.ts et src/brain/tests/temps.test.ts inchangee et toujours verte.",
+			"severity": "minor"
+		},
+		{
+			"id": "BUG-132",
+			"date": "2026-09-02",
+			"feature": "autre",
+			"discovered_at": "iteration-1",
+			"symptom": "src/features/chronometre/components/BlocCumulJour.tsx:60-61 posait des <p> a l interieur d un <button> -- button est du phrasing content, un <p> (contenu de flux) n y est pas un modele de contenu valide.",
+			"root_cause": "Le passage du <div> au <button> (lot 3 de autre-it1) a conserve les <p> existants sans revoir leur modele de contenu.",
+			"fix": "Les deux <p> (date, ligne de cumul) remplaces par des <span>, avec leurs id (voir BUG-129) -- aucune modification de BlocCumulJour.module.css, le rendu flex reste identique au pixel pres (element flex, display recalcule par l algorithme flexbox quel que soit le type d origine).",
+			"mitigation": "Couverte par les tests de rendu existants de BlocCumulJour.test.tsx (textes verbatim, plus la nouvelle assertion aria-describedby du BUG-129) -- aucune assertion ne portait sur la balise elle-meme, jsdom ne validant pas le modele de contenu HTML.",
+			"regression_test": "Aucun test dedie a la validite du modele de contenu HTML (jsdom ne le verifie pas) — src/features/chronometre/tests/BlocCumulJour.test.tsx couvre le rendu textuel inchange.",
+			"severity": "minor"
+		},
+		{
+			"id": "BUG-133",
+			"date": "2026-09-02",
+			"feature": "autre",
+			"discovered_at": "iteration-1",
+			"symptom": "src/brain/components/ChampDureeHHMM.tsx : desactive (booleen) et messageEmpechement (string | null) etaient deux props independantes, si bien que desactive=true sans messageEmpechement rendait une boite atenuee VIDE -- etat vide interdit par CLAUDE.md. De plus l aria-label pose sur ce <span> non interactif MASQUAIT, chez les technologies d assistance qui l honorent, le libelle de refus que CA-AUT-6 demande de faire lire.",
+			"root_cause": "La signature figee au plan (§5 lot 2) declarait les deux props separement plutot que comme un seul etat compose, rendant l etat invalide representable par construction.",
+			"fix": "desactive devient `{ readonly message: string } | undefined` (une seule prop composee) : l etat atenue sans message est desormais irrepresentable au typage. L aria-label de la branche desactivee est retire -- le texte visible (desactive.message) EST deja le nom accessible du <span>. Repercute sur LigneJourAutre.tsx (seul appelant produisant l etat desactive ; BlocJournees ne passe jamais ces props et n est pas touche) et sur ChampDureeHHMM.test.tsx.",
+			"mitigation": "Le typage rend l etat vide impossible a construire (aucun garde-fou runtime necessaire). Un test dedie verifie l absence d aria-label sur la branche desactivee.",
+			"regression_test": "src/brain/tests/ChampDureeHHMM.test.tsx — « desactive affiche le message d empechement, aucun controle de saisie (revue tech-lead, mineur 5) » et « desactive ne porte plus d aria-label -- le texte visible EST le message (revue tech-lead, mineur 5) ».",
+			"severity": "minor"
+		},
+		{
+			"id": "BUG-134",
+			"date": "2026-09-02",
+			"feature": "autre",
+			"discovered_at": "iteration-1",
+			"symptom": "EcranTempsAutre.tsx et BlocCumulJour.tsx n annotaient pas le type de retour de leur composant, la ou LigneJourAutre.tsx et ChampDureeHHMM.tsx de la meme tranche annotent : JSX.Element -- incoherence de style au sein d une seule tranche.",
+			"root_cause": "Omission a l ecriture des deux fichiers, aucune regle de lint ne l impose (choix du projet : infer elsewhere).",
+			"fix": "Ajout de `: JSX.Element` sur les signatures de EcranTempsAutre et BlocCumulJour, alignees sur les deux autres composants de la meme tranche.",
+			"mitigation": "Aucune (alignement de style, sans effet sur le comportement) -- couvert par la compilation tsc et les tests de rendu existants des deux composants.",
+			"regression_test": "Aucun (annotation de type sans effet runtime, deja verifie par npm run typecheck) — src/features/autre/tests/EcranTempsAutre.test.tsx et src/features/chronometre/tests/BlocCumulJour.test.tsx couvrent le rendu inchange.",
+			"severity": "minor"
+		},
+		{
+			"id": "BUG-135",
+			"date": "2026-09-02",
+			"feature": "autre",
+			"discovered_at": "iteration-1",
+			"symptom": "BlocCumulJour posait deux id litteraux a portee document (bloc-cumul-jour-date, -ligne-cumul) references par aria-describedby.",
+			"root_cause": "KR-052 : CompositionEcrans garde toutes les couches montees (masquees par visibility), donc l espace des id est celui de la pile entiere. Deux Accueils empiles poseraient deux fois le meme id et aria-describedby en designerait un au hasard.",
+			"fix": "useId() par instance dans BlocCumulJour.tsx ; les deux id en derivent.",
+			"mitigation": "Meme parade que ControleSegmente (name par instance) et ReferenceField (ids du menu par useId dans la primitive).",
+			"regression_test": "src/features/chronometre/tests/BlocCumulJour.test.tsx — « decrit la date et le cumul via aria-describedby » : il resout les id par le DOM, donc il reste vert et couvre la propriete sans epingler les litteraux.",
+			"severity": "minor"
+		}
+	]
+}

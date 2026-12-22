@@ -1,0 +1,203 @@
+/*
+ * HeroEmptyAction — aplat d'action plein de l'Accueil, réemployé sans séance
+ * en cours (it2) et pour « Autre » actif, avec ou sans séance active depuis
+ * l'itération 10 (voir docblock du composant).
+ *
+ * Valeurs relevées sur project/Atelier Artisan.dc.html (écran Accueil,
+ * l.213 pour le padding) — tokens uniquement, `tokens.garde.test.ts` balaie ce
+ * fichier. Chiffrage de hauteur réelle et écarts assumés sur les tokens
+ * (--gap-14 en écart interne, --text-20 pour l'accroche) : voir
+ * .claude/raffinage/chronometre-it2.plan.md §3 et §4bis.
+ */
+
+.aplat {
+	flex: 1 1 auto;
+	min-height: var(--size-hero-min);
+	width: 100%;
+	box-sizing: border-box;
+	padding: var(--padding-hero-block) var(--inset-screen-side);
+	border: 0;
+	border-radius: var(--radius-button);
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: var(--gap-14);
+	text-align: left;
+	cursor: pointer;
+}
+
+.aplat:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}
+
+/* Gabarit `compact` (it16, .claude/raffinage/chronometre-it16.plan.md §3.2,
+   désaccord D1) — le bouton Démarrer descend dans le formulaire toujours
+   affiché et cesse d'être un aplat plein qui remplit l'écran : géométrie
+   IDENTIQUE à `SecondaryRowButton.module.css` (`.bouton`), pour qu'il « se
+   comporte dès lors comme tous les autres boutons ». Valeurs RECOPIÉES,
+   jamais partagées entre modules CSS — même doctrine que
+   `.ligneHaut`/`.pilule` (it10). Aucun token neuf.
+
+   Déclaré APRÈS `.aplat` : les deux classes coiffent le même élément avec la
+   même spécificité, seul l'ordre de source fait gagner les surcharges
+   (`flex`, `min-height`, `flex-direction`, `align-items`, `padding`).
+   Remonter ce bloc au-dessus de `.aplat` annulerait le gabarit sans qu'aucun
+   test jsdom ne le voie (KR-060) — d'où la garde d'ordre dans
+   `HeroEmptyAction.test.tsx`. */
+.aplatCompact {
+	flex: none;
+	min-height: var(--size-secondary-button);
+	flex-direction: row;
+	align-items: center;
+	padding: 0 var(--inset-screen-side);
+	border-radius: var(--radius-button);
+}
+
+.aplatVide {
+	background: var(--color-attenuated-surface);
+	color: var(--color-text-attenuated);
+}
+
+.aplatActif {
+	background: var(--color-primary);
+	color: var(--color-text-on-primary);
+}
+
+/* Autre en cours (it5, CA-CHR-6/7/8) — tone gold-active, jamais réemployée en
+   production (doc de critères, palette section 9). */
+.aplatGoldActive {
+	background: var(--color-secondary);
+	color: var(--color-text-on-secondary);
+}
+
+.accroche {
+	font-family: var(--font-heading);
+	font-weight: var(--weight-semibold);
+	font-size: var(--text-20);
+	line-height: var(--line-height-title);
+	max-width: 16ch;
+}
+
+.ligneLabel {
+	display: flex;
+	align-items: center;
+	gap: var(--gap-10);
+	font-family: var(--font-body);
+	font-weight: var(--weight-medium);
+	font-size: var(--text-17);
+}
+
+/* Gabarit `compact` : `--text-15` au lieu de `--text-17`, même échelle que
+   `SecondaryRowButton.module.css`. Déclaré APRÈS `.ligneLabel`, qu'il coiffe
+   (voir la note d'ordre de `.aplatCompact`). */
+.ligneLabelCompact {
+	font-size: var(--text-15);
+}
+
+/* Wrapper de tête (it11, .claude/raffinage/chronometre-it11.plan.md §3),
+   valeurs identiques à `ActiveSessionCard.module.css` (copié, jamais
+   partagé). Remplace la pilule en bas d'aplat. */
+.ligneHaut {
+	display: flex;
+	width: 100%;
+	align-items: center;
+	justify-content: space-between;
+	gap: var(--gap-12);
+}
+
+/* Gabarit `autreActif` (retour utilisateur 2026-08-18, remonté en
+   `.ligneHaut` depuis it11 — .claude/raffinage/chronometre-it11.plan.md §3) —
+   même motif que `ActiveSessionCard.module.css`
+   (`.ligneHaut`/`.ligneEtat`/`.pilule`/`.nomAutre`), copié à l'identique
+   (jamais partagé entre modules CSS), seule la couleur change (héritée de
+   `.aplatGoldActive` via `currentColor`, jamais réécrite ici). `.aplat` porte
+   déjà `justify-content:space-between` : les 2 enfants directs (`.ligneHaut`,
+   `.nomAutre`) se répartissent exactement comme les 2 enfants de `.carte`.
+   `flex:none` : ne cède jamais la place en premier à l'intérieur de
+   `.ligneHaut` — c'est `.pilule`/`.libellePilule` qui rétrécit. */
+.ligneEtat {
+	display: flex;
+	align-items: center;
+	gap: var(--gap-8);
+	flex: none;
+	font-family: var(--font-body);
+	font-size: var(--text-11);
+	font-weight: var(--weight-regular);
+	letter-spacing: var(--letter-spacing-micro);
+}
+
+.nomAutre {
+	font-family: var(--font-heading);
+	font-weight: var(--weight-semibold);
+	font-size: var(--text-44);
+	line-height: var(--line-height-numeral);
+}
+
+/* Fond de pilule sur `--color-secondary` (jamais mesuré avant it10) : réemploie
+   `--color-pill-on-primary` (translucide) plutôt qu'un nouveau token — composé
+   sur `--color-secondary`, `--color-text-on-secondary` tient 4,86:1
+   (tokens.garde.test.ts), au-dessus du plancher 4,5:1 de CA-A11Y-1.
+   `min-width:0` (it11) : vit dans `.ligneHaut`, doit pouvoir rétrécir sous sa
+   taille de contenu — sans ça `min-width:auto` (comportement flex par défaut)
+   pousserait `.ligneEtat` hors cadre pour un libellé long. */
+.pilule {
+	display: flex;
+	align-items: center;
+	gap: var(--gap-8);
+	min-width: 0;
+	padding: 9px 16px 9px 13px;
+	border-radius: var(--radius-pill);
+	background: var(--color-pill-on-primary);
+	font-family: var(--font-body);
+	font-weight: var(--weight-medium);
+	font-size: var(--text-15);
+}
+
+.pilule svg {
+	flex: none;
+}
+
+/* Garde anti-collision (it11, .claude/raffinage/chronometre-it11.plan.md §3) :
+   « Arrêter « Autre » » ne doit jamais revenir à la ligne ni pousser
+   `.ligneEtat` hors cadre — même motif que `ActiveSessionCard.module.css`
+   (`.libellePilule`), copié, jamais partagé. */
+.libellePilule {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* Pastille pulsée (it10, retour utilisateur 2026-08-17) — rendue uniquement à
+   `etat === 'autreActif'` (voir docblock du composant). Motif et jeton
+   identiques à `ActiveSessionCard.module.css` (`.pastille`/`pulsationStatut`) :
+   copié, pas partagé — un module CSS ne référence jamais un keyframe d'un
+   autre fichier. */
+.pastille {
+	width: var(--size-status-dot);
+	height: var(--size-status-dot);
+	border-radius: var(--radius-pill);
+	background: currentColor;
+	display: block;
+	flex: none;
+	animation: pulsationStatut 1.4s infinite;
+}
+
+@keyframes pulsationStatut {
+	0%,
+	100% {
+		opacity: 1;
+	}
+	50% {
+		opacity: 0.25;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.pastille {
+		animation: none;
+		opacity: 1;
+	}
+}

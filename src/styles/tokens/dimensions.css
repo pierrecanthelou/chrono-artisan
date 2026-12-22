@@ -1,0 +1,120 @@
+/*
+ * Dimensions — rayons, écarts, cibles de contrôle, surfaces composées, cadre.
+ *
+ * Source : docs/Atelier - critères d'acceptance.md § 9, tableau « Dimensions »,
+ * et § 10 CA-A11Y-2 pour le plancher tactile.
+ *
+ * « Ces échelles sont fermées : toute valeur hors barème est un défaut, y compris
+ * une propriété non déclarée qui retombe sur le défaut du navigateur. »
+ */
+
+:root {
+	/* Rayons — zéro angle droit sur une surface visible. */
+	--radius-inner: 14px;
+	--radius-field: 16px;
+	--radius-button: 18px;
+	--radius-hero-field: 18px;
+	--radius-pill: 999px;
+
+	/* Écarts entre éléments frères — posés en `gap`, jamais en marges individuelles. */
+	--gap-6: 6px;
+	--gap-8: 8px;
+	--gap-10: 10px;
+	--gap-12: 12px;
+	--gap-14: 14px;
+	/* Écart entre pans d'une barre empilée (Histogramme, itération 4 de
+	   `statistiques`) — source : project/Atelier Artisan.dc.html, générateur de
+	   barres `bars()` (rendu seulement, jamais la donnée qu'il produit, KR-013).
+	   Distinct de `--gap-6`, le plus petit écart existant : les pans d'une même
+	   barre sont plus serrés que deux éléments frères ordinaires. */
+	--gap-3: 3px;
+
+	/* Cibles de contrôle — ce sont des planchers, jamais des plafonds. */
+	--size-touch-min: 44px;
+	--size-input: 52px;
+	--size-action: 56px;
+
+	/*
+	 * Surfaces composées — un élément qui porte plusieurs informations sort du
+	 * barème des cibles de contrôle (voir CA-CHR-2).
+	 */
+	--size-row-min: 56px;
+	--size-secondary-button: 68px;
+	--size-menu-entry: 76px;
+	--size-hero-min: 196px;
+	/* Padding interne de l'aplat d'action plein (HeroEmptyAction) — source :
+	   project/Atelier Artisan.dc.html l.213, `padding:22px 20px` (axe horizontal
+	   réutilise --inset-screen-side, aucun token neuf pour cet axe). */
+	--padding-hero-block: 22px;
+	/* Cadre de référence du design canonique : chaque écran tient sur une hauteur. */
+	--size-frame-width: 402px;
+	--size-frame-height: 874px;
+
+	/* Marges de la coquille d'écran, relevées sur le design canonique. */
+	--inset-screen-top: 44px;
+	--inset-screen-side: 20px;
+	--inset-screen-bottom: 12px;
+
+	/* Épaisseur de trait des icônes fonctionnelles (1,7–1,8 px). */
+	--stroke-icon: 1.8px;
+
+	/* Pastille de statut d'ActiveSessionCard (it3) — source : chronometre-it3.plan.md §3. */
+	--size-status-dot: 7px;
+	/* Pastille de CATÉGORIE de temps (ligne de vacances, légendes de graphique) —
+	   source : project/Atelier Artisan.dc.html l.472 (`width:9px;height:9px`), même
+	   diamètre qu'aux l.337 et l.366, où la pastille porte la couleur d'une
+	   catégorie. Token DISTINCT de --size-status-dot (7px, l.185) : celle-là code
+	   un ÉTAT sur la carte de séance et suit `currentColor` — deux échelles qui se
+	   ressemblent et qui ne bougeront pas ensemble (KR-054, dans sa forme de
+	   dimension). */
+	--size-dot-categorie: 9px;
+	/* Épaisseur de la barre de répartition d'une ligne de rapport (VueRapport) —
+	   source : project/Atelier Artisan.dc.html l.338 et l.378, `height:5px`, la
+	   piste et son remplissage portant la même. Token DISTINCT des pastilles
+	   (--size-dot-categorie, 9px) : celles-ci disent une catégorie sur un point,
+	   celle-là mesure une part sur une longueur — deux échelles qui se
+	   ressemblent et qui ne bougeront pas ensemble (KR-013 dans sa forme de
+	   dimension). */
+	--size-barre-rapport: 5px;
+	/* Largeur du bouton révélé par le balayage d'une ligne (LigneBalayable,
+	   CA-LST-3) — source : project/Atelier Artisan.dc.html l.418, `width:104px`
+	   (écran « Marché / Boutique »), reprise par .claude/raffinage/
+	   production-it4.plan.md §3. C'est aussi l'amplitude exacte de la translation
+	   du contenu : un seul token pour les deux, sinon le bouton dépasserait ou
+	   resterait à moitié caché le jour où l'un des deux bouge. */
+	--size-swipe-action: 104px;
+	/* Hauteur de la zone de barres de l'histogramme empilé (Histogramme,
+	   itération 4 de `statistiques`) — mesurée sur le budget § 3 du plan
+	   `statistiques-it4.plan.md` (696 px disponibles, 210 px consommés par les
+	   barres). Fixe : c'est elle qui borne `hauteurRelative` (`brain/utils/seaux.ts`)
+	   à une hauteur d'écran, jamais l'inverse. */
+	--size-zone-barres: 210px;
+}
+
+/*
+ * Empilement — la seule échelle du produit qui n'a jamais eu de nom.
+ *
+ * Relevé au dépôt le 2026-08-21 : les seules valeurs de `z-index` existantes sont
+ * `MenuPrincipal` (45 pour le voile, 46 pour le tiroir) et `LigneBalayable` (0 pour
+ * l'enveloppe, 1 pour le contenu). Ces deux tokens NOMMENT cette échelle pour la
+ * première fois ; ils ne la redécident pas — les quatre valeurs ci-dessus restent
+ * où elles sont, chacune documentée sur son propre site (BUG-048 pour
+ * `LigneBalayable`, dont le `z-index: 0` referme un contexte d'empilement).
+ *
+ * L'ordre est l'invariant, pas les chiffres : `--z-dialogue` > `--z-popover` >
+ * MenuPrincipal. Un dialogue de confirmation garde le dernier mot sur tout ce qui
+ * est ancré — c'est BUG-048 qui se rejouerait sinon, un panneau ancré passant
+ * devant la question « veux-tu vraiment supprimer ». `tokens.garde.test.ts` épingle
+ * cet ordre, il ne recopie pas les valeurs.
+ */
+:root {
+	/* Panneau ancré à un champ (menu d'autocomplétion de ReferenceField). */
+	--z-popover: 50;
+	/* Voile ET panneau du dialogue de confirmation — les deux, jamais l'un seul. */
+	--z-dialogue: 60;
+}
+
+/*
+ * Durées : parties dans `mouvement.css` à l'itération 14 de `chronometre`, le
+ * jour où une deuxième a existé — comme ce fichier l'avait promis.
+ */

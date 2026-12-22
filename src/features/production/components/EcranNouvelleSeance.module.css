@@ -1,0 +1,89 @@
+/*
+ * Écran « Nouvelle séance » — canonique project/Atelier Artisan.dc.html l.295-313
+ * (production-it3.plan.md §3). Tokens uniquement —
+ * src/styles/tokens/tokens.garde.test.ts balaie ce fichier.
+ *
+ * Écarts verticaux relevés tels quels sur le canonique : libellé -> champ
+ * (margin-bottom:6px, --gap-6), champ -> rangée de suggestions (margin-top:8px,
+ * --gap-8, gap interne 6px entre pastilles, --gap-6), rangée/champ -> CTA primaire
+ * (margin-top:22px), CTA primaire -> CTA secondaire (margin-top:6px, --gap-6).
+ * 22px n'a pas de token dédié à cet axe, mais `--padding-hero-block` (dimensions.css)
+ * vaut exactement 22px : réutilisé en token plutôt que recopié en littéral, même
+ * précédent que `.saisiePrix`/`BlocJournees.module.css` (padding asymétrique du
+ * canonique porté par les tokens existants les plus proches).
+ */
+
+.corps {
+	display: flex;
+	flex-direction: column;
+}
+
+.libelleReference {
+	margin: 0 0 var(--gap-6) 0;
+	font-family: var(--font-body);
+	font-weight: var(--weight-medium);
+	font-size: var(--text-11);
+	letter-spacing: var(--letter-spacing-micro);
+	color: var(--color-ink-muted);
+}
+
+/* `.rangeeSuggestions` et `.rangeeVide` ont été retirées le 2026-08-28 avec la
+   rangée de pastilles (demande utilisatrice). La réserve de hauteur qu'elles
+   posaient (--size-touch-min + --gap-8 = 52px) disparaît avec elles : l'écran
+   gagne 52px sur son calcul de tenue en une hauteur (CA-NAV-7). */
+
+.boutonPrimaire,
+.boutonSecondaire {
+	box-sizing: border-box;
+	width: 100%;
+	font-family: var(--font-body);
+	font-weight: var(--weight-medium);
+	font-size: var(--text-15);
+	text-align: left;
+	cursor: pointer;
+	display: flex;
+	align-items: center;
+	padding: 0 var(--inset-screen-side);
+}
+
+.boutonPrimaire svg {
+	flex: none;
+	width: var(--text-20);
+	height: var(--text-20);
+}
+
+.boutonPrimaire {
+	margin-top: var(--padding-hero-block);
+	min-height: var(--size-action);
+	gap: var(--gap-10);
+	border: 0;
+	border-radius: var(--radius-field);
+	background: var(--color-primary);
+	color: var(--color-text-on-primary);
+}
+
+.boutonSecondaire {
+	margin-top: var(--gap-6);
+	min-height: var(--size-input);
+	gap: var(--gap-8);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-field);
+	background: var(--color-surface);
+	color: var(--color-ink);
+}
+
+/* Bloqué tant que la référence est vide (contrat de design §3) — même motif que
+   l'aplat de l'Accueil bloqué (HeroEmptyAction.aplatVide, CA-CHR-3) : les deux
+   tokens dédiés au garde-fou de saisie, jamais une opacité. */
+.boutonPrimaire[aria-disabled='true'],
+.boutonSecondaire[aria-disabled='true'] {
+	background: var(--color-attenuated-surface);
+	color: var(--color-text-attenuated);
+	cursor: default;
+}
+
+.boutonPrimaire:focus-visible,
+.boutonSecondaire:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}

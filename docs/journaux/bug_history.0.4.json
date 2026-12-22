@@ -1,0 +1,29 @@
+{
+	"_comment": "Archive par temps de bug_history.json — scindée le 2026-08-12 (production, itération 4, 3e franchissement du plafond de budget de contexte, docs/WORKFLOW.md § Budget de contexte). Contient BUG-036 et BUG-037 (production itération 2). Lecture non obligatoire à chaque session — bug_history.json reste la seule lecture mandatée, celle-ci est une référence historique.",
+	"bugs": [
+		{
+			"id": "BUG-036",
+			"date": "2026-08-11",
+			"feature": "production",
+			"discovered_at": "iteration-2",
+			"symptom": "App.tsx clait chaque couche de la pile par id seul (key={id}). Router.pousser ne dedoublonne que le SOMMET (meme id consecutif) -- presenter() peut legitimement faire reapparaitre un id deja present plus bas dans la pile (cas [alpha,beta,alpha], deja teste par Router.test.ts). Sur une telle pile, React fusionnerait deux couches distinctes sous une meme identite, perdant ou melangeant l'etat DOM (scrollTop, focus) que CA-NAV-6 depend de voir stable. Non atteignable dans le graphe de routes actuel (aucun ecran ne pousse par-dessus une couche deja presente ailleurs), mais la racine de composition doit rester saine face au contrat qu'elle consomme.",
+			"root_cause": "Cle React choisie sur l'id logique de l'ecran plutot que sur sa position dans la pile -- suppose a tort qu'un id ne peut apparaitre qu'une fois. Trouve par le tech-lead en revue de PR.",
+			"fix": "src/App.tsx : key={`${index}:${id}`} -- la pile ne grandissant/retrecissant qu'en fin de tableau (push/pop), l'index reste un identifiant de position valide.",
+			"mitigation": "Une pile a doublon (it3+, menu a six destinations) ne peut plus fusionner deux couches sous React.",
+			"regression_test": "Aucun test dedie -- chemin non atteignable dans le graphe de routes actuel, correctif preventif.",
+			"severity": "major"
+		},
+		{
+			"id": "BUG-037",
+			"date": "2026-08-11",
+			"feature": "production",
+			"discovered_at": "iteration-2",
+			"symptom": "Le repli de focus d'EcranProduction (ligne tapee disparue) cherchait button[aria-label=\"Retour\"] avec le libelle 'Retour' recopie en dur, plutot que lu sur LIBELLE_SORTIE (deja exporte par CoquilleEcran) -- un renommage du libelle romprait ce repli en silence, hors du test qui l'exerce.",
+			"root_cause": "Duplication d'une constante de contrat brain/ dans du code de feature, faute d'import. Trouve par le tech-lead en revue de PR.",
+			"fix": "src/features/production/components/EcranProduction.tsx : LIBELLE_SORTIE[ecran.presentation] remplace le litteral 'Retour' ; ecran.presentation ajoute aux dependances de l'effet (react-hooks/exhaustive-deps).",
+			"mitigation": "Un renommage futur de LIBELLE_SORTIE.push se propage automatiquement ici, sans divergence silencieuse.",
+			"regression_test": "Couvert par le test existant \"focus restitue a la sortie d en-tete si la ligne tapee a disparu\" (App.test.tsx), qui exerce desormais le chemin corrige.",
+			"severity": "minor"
+		}
+	]
+}

@@ -1,0 +1,53 @@
+{
+	"_comment": "Archive par temps de bug_history.json — scindée le 2026-08-21 au franchissement du plafond provoqué par les quatre constats de la revue de PR de creneaux it3. Contient BUG-067 -> BUG-070 (catalogue it8, reglages it1, creneaux it1). BUG-070 y est descendu a la 2e passe de la meme revue, le fichier courant repassant au-dessus du plafond en detaillant BUG-077. Lecture NON obligatoire : bug_history.json reste la seule lecture mandatée, celle-ci est une référence historique.",
+	"bugs": [
+		{
+			"id": "BUG-067",
+			"date": "2026-08-19",
+			"feature": "catalogue",
+			"discovered_at": "iteration-8",
+			"symptom": "Trouve par la QA en mode B : la procedure rouge/verte du §7 exigeait de voir la sentinelle negative d'it7 ROUGIR SUR SON ASSERTION avant de la retourner. Le dev-lot a obtenu a la place une erreur de compilation TypeScript (TS2741, Property 'onDemarrer' is missing) qui a fait echouer la suite ENTIERE avant execution -- 0 test joue. L'assertion de la sentinelle n'a donc jamais ete evaluee, et il a retourne le test sur la foi de ce rouge-la.",
+			"root_cause": "Ajouter une prop REQUISE a un composant fait echouer au type-check tous les fichiers de test qui le montent, avant tout rendu React. Ce rouge-la se declenche pour n'importe quel changement de signature : il ne prouve ni que le bouton apparait, ni que la requete RTL le trouve, ni que l'aria-label est bien orthographie. Il est plus GROSSIER, pas plus fort -- il ne discrimine pas 'le markup est correct et l'instrument le detecterait' de 'le markup est casse et on ne le saura jamais'.",
+			"fix": "Procedure rejouee correctement (par la QA d'abord, puis reproduite par l'orchestrateur) : stub minimal onDemarrer={jest.fn()} sur les 6 appels render() de l'ancien fichier de test, SANS toucher a l'assertion. Rouge runtime obtenu et colle dans catalogue-it8.revue.md : 'expected document not to contain element, found <button aria-label=\"Démarrer Vache\" class=\"boutonDemarrer\">'. Puis assertion retournee, vert colle en vis-a-vis. Aucun code de production modifie -- le lot etait juste, seule sa preuve manquait.",
+			"mitigation": "Quand une iteration retourne une sentinelle ET ajoute une prop requise au meme composant, le type-check masque le rouge de l'assertion. La parade tient en une phrase, a inscrire dans toute procedure rouge/verte future : STUBBER LA PROP MINIMALEMENT DANS L'ANCIEN FICHIER DE TEST AVANT DE LANCER LE ROUGE, sans toucher a l'assertion visee. Un rouge de compilation n'est jamais la preuve qu'un instrument mord.",
+			"regression_test": "Aucun (defaut de procedure de preuve, pas de code de production) -- la garde est la phrase de mitigation ci-dessus, portee par la procedure elle-meme. Le lot livre reste couvert par ses 6 tests neufs, tous verts.",
+			"severity": "minor"
+		},
+		{
+			"id": "BUG-068",
+			"date": "2026-08-19",
+			"feature": "catalogue",
+			"discovered_at": "iteration-8",
+			"symptom": "Trouve en revue de PR tech-lead : la bande de 14 px a GAUCHE de la ligne du Catalogue etait devenue morte au doigt. Tant que .ligne etait un <button>, son padding gauche faisait partie de la cible d'ouverture ; devenue un <div> avec padding: 0 var(--gap-14) et .boutonOuvrir a padding: 0, cette bande n'appartient plus a aucun element interactif -- pile la ou le pouce se pose en faisant defiler une liste d'une main.",
+			"root_cause": "Le comite a verrouille l'axe VERTICAL (align-self: stretch declare NON NEGOCIABLE au §3, precisement contre cette classe de regression silencieuse) et n'a jamais mesure l'axe HORIZONTAL. Le §8 desaccord 6 avait retire le padding-left que le tech-lead proposait sur la zone ouvrante, au motif d'un double comptage du retrait : l'argument etait juste sur le RENDU et faux sur la SURFACE DE FRAPPE. Aucun test ne pouvait le voir -- RTL clique un noeud, jamais un pixel.",
+			"fix": ".ligne { padding: 0 var(--gap-14) 0 0 } et .boutonOuvrir { padding: 0 0 0 var(--gap-14) } -- le retrait gauche descend dans le bouton, rendu identique au pixel (box-sizing: border-box global, src/style.css). Le retrait DROIT reste sur .ligne : cette bande-la doit rester inerte, elle sert de marge de securite contre un Demarrer declenche par megarde.",
+			"mitigation": "Quand un conteneur interactif devient non interactif (<button> -> <div> portant des enfants interactifs), TOUT son padding change de nature : ce qui etait cible devient decor. Verifier les QUATRE cotes, pas seulement celui qu'un invariant nomme. Un padding sur un conteneur non interactif est une bande morte -- s'il doit rester cliquable, il descend dans l'enfant.",
+			"regression_test": "src/features/catalogue/tests/LigneCatalogue.test.tsx -- assertion de chaine CSS sur padding: 0 0 0 var(--gap-14) dans le bloc .boutonOuvrir, plus le contre-test 'le detecteur de chaines CSS mord vraiment'. Sentinelle contre le retrait silencieux, jamais une preuve de geometrie (jsdom ne calcule aucun layout).",
+			"severity": "minor"
+		},
+		{
+			"id": "BUG-069",
+			"date": "2026-08-20",
+			"feature": "reglages",
+			"discovered_at": "iteration-1",
+			"symptom": "CA-SET-1 declare couvert alors qu aucun test n exercait la chaine avec une valeur DIFFERENTE du defaut : seul le chemin a 9,4 etait joue. Second defaut, relevé en revue de PR : les deux declencheurs de commit (Entree et sortie du champ) tiraient tous deux pour un seul geste, donc deux ecritures de la meme valeur.",
+			"root_cause": "Un lot a retire un test e2e au motif qu il doublonnait « le test deja requis cote EcranCloture.test.tsx » — test qui n avait jamais ete ecrit. Portes vertes, mutation a 100 % et controle de propriete conforme ne pouvaient pas le voir. Pour le double commit : handleValider n etait conditionne a aucun changement de valeur.",
+			"fix": "Test de bascule ajoute dans EcranCloture.test.tsx (SMIC a 20 : 60 % affiche, absence de 128 % assertee, bandeau bascule). Garde de doublon derniereValeurCommiteeRef dans useSaisieSmic, armee AVANT l attente et desarmee sur echec d ecriture.",
+			"mitigation": "Un lot qui retire un test nomme celui qui le remplace, par son label. Un test de bascule est prouve DISCRIMINANT par sabordage (ramener la surcharge au defaut, constater le rouge, restaurer et verifier par sha256) — fait ici par l ouvrier puis rejoue par la QA.",
+			"regression_test": "src/features/cloture/tests/EcranCloture.test.tsx — describe 'EcranCloture -- smic de reference, le pourcentage suit la valeur reglee' ; src/features/reglages/tests/useSaisieSmic.test.tsx — describe 'useSaisieSmic — garde de doublon (BUG-069)'",
+			"severity": "major"
+		},
+		{
+			"id": "BUG-070",
+			"date": "2026-08-20",
+			"feature": "creneaux",
+			"discovered_at": "iteration-1",
+			"symptom": "Le test nomme « rafraichit au retour au sommet sans remontage » (KR-053) etait vert sans rien prouver de la moitie de son nom : il n assertait que le texte affiche. Une regression qui aurait REMONTE l ecran (une key malencontreuse, un demontage dans CompositionEcrans) l aurait laisse vert.",
+			"root_cause": "Le bouchon `lister: async () => creneaux` relit la variable par FERMETURE au moment de l appel : apres un remontage, le useEffect de montage de useListeCreneaux relirait la valeur deja mise a jour et produirait EXACTEMENT le meme texte final. Le test ne distinguait donc pas « rafraichi via useRafraichirAuRetour » de « remonte et re-fetche au montage ». Portes vertes, mutation a 100 % et audit de propriete conforme ne pouvaient pas le voir — c est un nom de test qui promet plus qu il n asserte.",
+			"fix": "Capture du noeud DOM de l en-tete (present dans les DEUX etats, liste vide et peuplee) avant le rerender, puis assertion d IDENTITE (`toBe`) apres. React reutilise le noeud tant qu il ne demonte pas le sous-arbre.",
+			"mitigation": "Toute assertion d identite ou de non-regression est PROUVEE DISCRIMINANTE PAR SABORDAGE avant d etre crue — meme doctrine que la sonde de table doree. Fait ici : remontage force (cleanup + render), rouge constate au bon endroit avec le message « serializes to the same string », puis restauration. Un garde-fou qu on n a jamais vu rougir n est pas un garde-fou.",
+			"regression_test": "src/features/creneaux/tests/EcranCreneaux.test.tsx — it 'rafraichit au retour au sommet sans remontage'",
+			"severity": "major"
+		}
+	]
+}

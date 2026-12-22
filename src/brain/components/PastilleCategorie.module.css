@@ -1,0 +1,58 @@
+/*
+ * Pastille ronde de catégorie -- canonique project/Atelier Artisan.dc.html l.472
+ * (écran « Vacances ») et l.330 (ligne du rapport de période). Tokens uniquement
+ * -- src/styles/tokens/tokens.garde.test.ts balaie ce fichier.
+ *
+ * Promue depuis features/vacances/components/ à l'itération 2 de `statistiques`,
+ * avec son second consommateur réel. La forme est celle d'it1 de `vacances`, au
+ * caractère près ; ce qui s'ajoute est UNE classe par catégorie du registre
+ * CATEGORIES_RAPPORT (src/brain/regles.ts).
+ *
+ * Les cinq teintes sont celles du § 9 « Palette de données » du doc de critères,
+ * déjà déclarées dans src/styles/tokens/couleurs.css (l.174-178) et épinglées
+ * valeur par valeur par tokens.garde.test.ts. Aucun token neuf ici, et jamais une
+ * teinte en dur : couleurs.css n'est PAS modifié par ce lot.
+ *
+ * La teinte reste de ce côté-ci de la frontière -- arbitrage nº 6 de
+ * `vacances-it1` : le composant reçoit une CATÉGORIE, jamais une couleur.
+ */
+
+.pastille {
+	flex: none;
+	display: block;
+	width: var(--size-dot-categorie);
+	height: var(--size-dot-categorie);
+	border-radius: var(--radius-pill);
+}
+
+.production {
+	background: var(--color-data-production);
+}
+
+.autre {
+	background: var(--color-data-autre);
+}
+
+.marche {
+	background: var(--color-data-marche);
+}
+
+.boutique {
+	background: var(--color-data-boutique);
+}
+
+.vacances {
+	background: var(--color-data-vacances);
+}
+
+/*
+ * Mode atténué (prop `attenuee`, itération 6 de `statistiques`) — remplace la
+ * teinte de catégorie, il ne s'y ajoute pas : une seule des deux classes est
+ * posée par le composant. `--color-attenuated-surface` est le ton « désactivé »
+ * déjà employé par le garde-fou de saisie d'`EcranNouvelleSeance`, jamais une
+ * opacité, et jamais un token neuf.
+ */
+
+.attenuee {
+	background: var(--color-attenuated-surface);
+}

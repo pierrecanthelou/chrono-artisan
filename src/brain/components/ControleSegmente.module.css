@@ -1,0 +1,168 @@
+/*
+ * Contrôle segmenté — relevé sur project/Atelier Artisan.dc.html l.437-442
+ * (écran « Nouveau créneau ») : micro-libellé en capitales, puis une rangée de
+ * segments `flex:1`, 44 px de haut, rayon pilule, 6 px d'écart.
+ *
+ * Écart assumé au canonique sur UNE chose, le segment sélectionné : le prototype
+ * pose l'orange doré, le doc de critères § 14 point ouvert nº 2 (l.294-296) a
+ * tranché pour #33202A — « Décision : utiliser la teinte #33202A pour les
+ * contrôles segmentés ». Le prototype fait foi sur le rendu, jamais contre un
+ * arbitrage écrit en amont dans le document d'autorité.
+ *
+ * Tokens uniquement, `tokens.garde.test.ts` balaie ce fichier.
+ */
+
+/*
+ * `<fieldset>` remis à plat : ses marges, son padding et sa bordure par défaut
+ * sont des décorations de navigateur, pas du design. `min-width:0` corrige le
+ * `min-width:min-content` implicite d'un fieldset, qui l'empêcherait sinon de
+ * rétrécir dans une colonne flex.
+ */
+.groupe {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	min-width: 0;
+}
+
+/*
+ * Micro-libellé du groupe (canonique l.438) — `display:block` et `padding:0`
+ * déclarés : la mise en forme par défaut d'une `<legend>` (padding horizontal,
+ * incrustation dans la bordure) est du chrome de navigateur.
+ */
+.legende {
+	display: block;
+	padding: 0;
+	margin-bottom: var(--gap-6);
+	font-family: var(--font-body);
+	font-weight: var(--weight-regular);
+	font-size: var(--text-10);
+	letter-spacing: var(--letter-spacing-micro);
+	text-transform: uppercase;
+	color: var(--color-ink-muted);
+}
+
+.segments {
+	display: flex;
+	gap: var(--gap-6);
+}
+
+/*
+ * La cible tactile, c'est le `<label>` : c'est lui qui reçoit le geste, et c'est
+ * donc lui qui porte le plancher de 44 px de CA-A11Y-2 — par SEGMENT, jamais
+ * seulement pour le groupe. `position:relative` ancre l'`<input>` clippé.
+ */
+.segment {
+	position: relative;
+	display: flex;
+	flex: 1;
+	min-width: 0;
+	min-height: var(--size-touch-min);
+	cursor: pointer;
+}
+
+/*
+ * Masquage par CLIP — jamais `display:none`, `visibility:hidden` ni
+ * `appearance:none` sur un input laissé en place : l'entrée doit rester
+ * focusable, sinon le groupe perd son arrêt de tabulation et la traversée aux
+ * flèches, c'est-à-dire exactement ce pour quoi les radios natives ont été
+ * retenues contre Radix.
+ */
+.entree {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	border: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	clip-path: inset(50%);
+}
+
+/* L'aplat peint, frère de l'entrée clippée (canonique l.441). */
+.pastille {
+	display: flex;
+	flex: 1;
+	align-items: center;
+	justify-content: center;
+	box-sizing: border-box;
+	padding: 0 var(--gap-12);
+	font-family: var(--font-body);
+	font-weight: var(--weight-regular);
+	font-size: var(--text-15);
+	color: var(--color-ink-muted);
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-pill);
+}
+
+/*
+ * Segment sélectionné — doc de critères § 14, point ouvert nº 2 (l.294-296).
+ * La bordure prend la teinte de l'aplat, comme au canonique (`border: on ? GOLD :
+ * …`) : un segment plein n'a pas de contour d'une autre couleur.
+ * Contraste texte/aplat calculé par `tokens.garde.test.ts`, jamais supposé.
+ */
+.entree:checked + .pastille {
+	color: var(--color-text-on-ink);
+	background: var(--color-segment-selected-surface);
+	border-color: var(--color-segment-selected-surface);
+}
+
+/*
+ * Anneau de focus REPORTÉ sur le frère peint : l'entrée réelle mesure 1 px et est
+ * clippée, un anneau posé sur elle serait invisible. `:focus-visible`, pas
+ * `:focus` — la modalité compte ici, contrairement au placeholder des champs
+ * (docs/WORKFLOW.md § Established UI Patterns).
+ */
+.entree:focus-visible + .pastille {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}
+
+/*
+ * ─── Variante `filtre` ───────────────────────────────────────────────────────
+ *
+ * Itération 3 de `statistiques`, désaccords nº 4 et nº 5 tranchés à la porte
+ * humaine du 2026-08-29. Deux traits, et rien d'autre : la légende est masquée
+ * VISUELLEMENT, les pilules descendent à 13 px. La variante par défaut
+ * (`formulaire`) n'est pas touchée d'une déclaration — le formulaire de créneau
+ * garde sa légende visible et ses pilules à 15 px.
+ *
+ * Ces deux règles sont posées APRÈS `.legende` et `.pastille` : à spécificité
+ * égale (une classe chacune), c'est l'ordre de source qui tranche. Les déplacer
+ * plus haut dans ce fichier les rendrait sans effet.
+ */
+
+/*
+ * Masquage par CLIP, exactement comme `.entree` plus haut — jamais `display:none`
+ * ni `visibility:hidden` : la légende doit RESTER le nom accessible du
+ * `radiogroup`, que ces deux propriétés retireraient de l'arbre d'accessibilité.
+ * Le contrôle deviendrait alors un groupe sans nom, et rien à l'écran ne le
+ * dirait.
+ *
+ * `position:absolute` la sort du flux, donc la `margin-bottom` de `.legende` ne
+ * pousse plus les segments : la rangée de filtre n'ajoute qu'une seule ligne de
+ * 44 px à la hauteur de l'écran (CA-NAV-7).
+ */
+.legendeMasquee {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	border: 0;
+	overflow: hidden;
+	white-space: nowrap;
+	clip-path: inset(50%);
+}
+
+/*
+ * 13 px — la taille des onglets voisins (`GroupeOnglets.module.css`) et celle du
+ * canonique. Deux rangées de pilules qui se touchent s'écrivent pareil ; c'est le
+ * seul écart de dessin entre les deux variantes, tout le reste (44 px, rayon
+ * pilule, gouttière, teintes) est commun.
+ */
+.pastilleFiltre {
+	font-size: var(--text-13);
+}

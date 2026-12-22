@@ -1,0 +1,37 @@
+/*
+ * Panneau « Rapport » — la rangée de période (premier enfant) puis le
+ * rapport, ou l'état « bornes corrompues » (BUG-115). Tokens uniquement --
+ * src/styles/tokens/tokens.garde.test.ts balaie ce fichier.
+ */
+
+.panneau {
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap-14);
+}
+
+/*
+ * `.indisponible`/`.intitule` reprennent la même règle que `.vue`/`.intitule`
+ * de `VueRapport.module.css` (non modifié, hors périmètre) : deux modules
+ * distincts peuvent porter la même règle tokenisée sans que l'un importe
+ * l'autre -- les classes CSS modules ne se partagent pas entre fichiers.
+ */
+.indisponible {
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap-8);
+}
+
+.intitule {
+	margin: 0;
+	font-size: var(--text-11);
+	font-weight: var(--weight-medium);
+	letter-spacing: var(--letter-spacing-micro);
+	color: var(--color-ink-muted);
+}
+
+.phraseIndisponible {
+	margin: 0;
+	font-size: var(--text-13);
+	color: var(--color-ink-muted);
+}

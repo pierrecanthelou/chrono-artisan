@@ -1,0 +1,56 @@
+/*
+ * Corps de l'écran de clôture pour une séance jamais démarrée (production-it3,
+ * KR-027). Tokens uniquement — src/styles/tokens/tokens.garde.test.ts balaie ce
+ * fichier. Aucun palier neuf : le CTA reprend trait pour trait le bouton de
+ * validation du mode `cloture` (BoutonValidationGuarde.module.css, état `.pret`),
+ * lui-même relevé sur project/Atelier Artisan.dc.html l.271.
+ */
+
+.corps {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	gap: var(--gap-14);
+	min-height: 0;
+}
+
+/* Ligne d'état vide — même registre que les textes d'invite du produit
+   (--color-ink-muted, corps de paragraphe). */
+.invite {
+	margin: 0;
+	font-family: var(--font-body);
+	font-weight: var(--weight-regular);
+	font-size: var(--text-15);
+	line-height: var(--line-height-paragraph);
+	color: var(--color-ink-muted);
+}
+
+.bouton {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: var(--size-action);
+	border: 0;
+	border-radius: var(--radius-field);
+	background: var(--color-primary);
+	color: var(--color-text-on-primary);
+	font-family: var(--font-body);
+	font-weight: var(--weight-medium);
+	font-size: var(--text-15);
+	text-align: left;
+	padding: 0 var(--inset-screen-side);
+	cursor: pointer;
+	display: flex;
+	align-items: center;
+	gap: var(--gap-10);
+}
+
+.bouton svg {
+	flex: none;
+	width: var(--text-20);
+	height: var(--text-20);
+}
+
+.bouton:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}

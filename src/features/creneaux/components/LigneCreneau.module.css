@@ -1,0 +1,135 @@
+/*
+ * LigneCreneau — ligne de la liste « Marchés / Boutiques » (CA-LST-1,
+ * CA-LST-7). Gabarit relevé sur project/Atelier Artisan.dc.html, écran
+ * « Marché / Boutique » (l.419-423) : le RENDU (écart, plancher, retrait,
+ * bordure, rayon), pas une donnée métier -- le contenu (lieu, heures, type,
+ * durée) vient de `CreneauService`/`brain/regles.ts`, jamais de ce mock.
+ * Tokens uniquement -- src/styles/tokens/tokens.garde.test.ts balaie ce
+ * fichier.
+ *
+ * Racine activée à l'itération 2 (`.claude/raffinage/creneaux-it2.plan.md`
+ * §3.D) : la racine n'est plus une `<div>` mais un `<button>`, `onOuvrir`
+ * câblé au clic (CA-LST-2) -- le nœud DOM posé en it1 est réutilisé tel quel,
+ * sans restructuration ni réécriture CSS, à `cursor: pointer` et à l'anneau
+ * de focus près (seule variation CSS de ce lot -- aucun `:hover`/`:active`
+ * nouveau, aucun précédent dans le dépôt ni au canonique, tranché au
+ * raffinage de `production` it2 et reconduit tel quel).
+ *
+ * Depuis l'itération 3 (balayage, CA-LST-3/-4), `.ligne` est rendue à
+ * l'intérieur de `brain/components/LigneBalayable`, plutôt qu'enfant direct de
+ * `.element` (`EcranCreneaux.module.css`) -- son `width: 100%` (ci-dessous)
+ * reste nécessaire tel quel : c'est lui qui porte la pleine largeur jusqu'à
+ * l'enveloppe du geste, qui ne la redéclare pas. Aucune valeur CSS ne change
+ * (précédent identique : `LigneSeance.module.css`, jamais touché à l'itération
+ * équivalente de `production`).
+ */
+
+.ligne {
+	flex: none;
+	width: 100%;
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	gap: var(--gap-10);
+	/* CA-LST-7 : plancher de 56px déclaré EXPLICITEMENT sur la racine. */
+	min-height: var(--size-row-min);
+	padding: var(--gap-10) var(--gap-14);
+	border: 1px solid var(--color-divider);
+	border-radius: var(--radius-field);
+	background: var(--color-surface);
+	color: var(--color-ink);
+	font-family: var(--font-body);
+	text-align: left;
+	cursor: pointer;
+}
+
+/* Le focus clavier est visible et contrasté — jamais supprimé (CA-A11Y-4).
+   Valeurs recopiées à l'identique de LigneSeance.module.css:94-97. */
+.ligne:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}
+
+.date {
+	flex: none;
+	/* 34px : largeur de colonne relevée au canonique (l.420), hors de
+	   l'échelle des écarts -- même précédent que `.date` de
+	   LigneSeance.module.css (production). */
+	width: 34px;
+	text-align: center;
+}
+
+.jour {
+	font-family: var(--font-heading);
+	font-weight: var(--weight-semibold);
+	font-size: var(--text-20);
+	line-height: var(--line-height-numeral);
+	color: var(--color-ink);
+}
+
+.mois {
+	font-size: var(--text-10);
+	letter-spacing: var(--letter-spacing-micro);
+	text-transform: uppercase;
+	color: var(--color-ink-muted);
+}
+
+.corps {
+	flex: 1;
+	min-width: 0;
+}
+
+.lieu {
+	margin: 0;
+	font-size: var(--text-13);
+	font-weight: var(--weight-regular);
+	color: var(--color-ink);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.heures {
+	/* 1px : écart relevé tel quel (canonique l.421), hors de l'échelle des écarts. */
+	margin: 1px 0 0;
+	font-size: var(--text-11);
+	color: var(--color-ink-muted);
+}
+
+/*
+ * Pastille de type (canonique l.422) -- fond UNIQUE (--color-tag-surface, le
+ * ternaire du canonique étant littéralement identique pour les deux types) et
+ * texte UNIQUE (--color-ink), 7,18:1 sur cet aplat.
+ *
+ * Le canonique peint pourtant le texte de Marché en #5F6E03 (l.914). Écarté sur
+ * arbitrage de l'utilisatrice (2026-08-20) : cette teinte n'encode pas une
+ * catégorie mais un ÉTAT. Le canonique emploie la MÊME paire, dans la MÊME forme
+ * de ternaire, pour le jour courant du calendrier -- l.1083,
+ * `d.today ? '#5F6E03' : '#494632'`. La porter ici donnerait l'air « actif » à la
+ * pastille la plus fréquente (Marché est le type par défaut), et elle tombait en
+ * prime à 4,26:1, sous le plancher de CA-A11Y-1.
+ *
+ * La distinction Marché / Boutique est portée par le MOT, qui la portait déjà.
+ */
+.pastille {
+	flex: none;
+	font-size: var(--text-10);
+	letter-spacing: var(--letter-spacing-micro);
+	text-transform: uppercase;
+	font-weight: var(--weight-regular);
+	/* 4px 9px : padding relevé tel quel (canonique l.422), hors de l'échelle des écarts. */
+	padding: 4px 9px;
+	border-radius: var(--radius-pill);
+	background: var(--color-tag-surface);
+	color: var(--color-ink);
+	white-space: nowrap;
+}
+
+.duree {
+	flex: none;
+	font-family: var(--font-heading);
+	font-weight: var(--weight-semibold);
+	font-size: var(--text-17);
+	font-variant-numeric: tabular-nums;
+	color: var(--color-ink);
+}

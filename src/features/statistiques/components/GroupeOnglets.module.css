@@ -1,0 +1,45 @@
+/*
+ * Rangée d'onglets internes (Rapport / Graphique / Moyennes) — canonique
+ * project/Atelier Artisan.dc.html l.318-322 (pilules `radius:999px`,
+ * `min-height:44px`, `flex:1`). Tokens uniquement --
+ * src/styles/tokens/tokens.garde.test.ts balaie ce fichier.
+ *
+ * `font-family` n'est fixée nulle part ici : héritée du body (Jost), jamais le
+ * `Cormorant Garamond` du canonique (désaccord nº 7, statistiques-it2).
+ */
+
+.tablist {
+	display: flex;
+	gap: var(--gap-6);
+}
+
+.actif,
+.inactif {
+	flex: 1;
+	box-sizing: border-box;
+	min-height: var(--size-touch-min);
+	padding: 0 var(--gap-10);
+	border-radius: var(--radius-pill);
+	font-size: var(--text-13);
+	font-weight: var(--weight-regular);
+	text-align: center;
+	cursor: pointer;
+}
+
+.actif {
+	border: 1px solid var(--color-segment-selected-surface);
+	background: var(--color-segment-selected-surface);
+	color: var(--color-text-on-ink);
+}
+
+.inactif {
+	border: 1px solid var(--color-border);
+	background: var(--color-surface);
+	color: var(--color-ink-muted);
+}
+
+.actif:focus-visible,
+.inactif:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}

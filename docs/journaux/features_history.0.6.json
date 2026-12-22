@@ -1,0 +1,105 @@
+{
+ "features": [
+  {
+   "feature": "statistiques",
+   "completed_at": "2026-09-01",
+   "goal": "L’artisane voit ou est parti son temps sur la periode qu elle choisit — rapport chiffre, histogramme empile, moyennes par reference, et les jours de fermeture qui expliquent les creux.",
+   "key_architecture_choices": [
+    "L ENVELOPPE plutot que la somme (it1) : totaliserJourMs = max(union des plages de creneau, fabrication + Autre + en cours). Un creneau de marche est une ENVELOPPE horaire, jamais un terme qui s ajoute — ce qui s y passe la VENTILE. Le champ SourcesJour.plages est REQUIS et non optionnel a defaut [] : un service cable sans creneaux rendrait un total faux EN SILENCE.",
+    "TOUT LE CALCUL VIT DANS brain/utils/, JAMAIS DANS UN HOOK NI UN .tsx, et chaque fichier neuf entre dans stryker mutate AU MEME COMMIT que sa creation (KR-043) : rapport.ts, seaux.ts, moyennes.ts, periodes.ts, joursVacances.ts. Un pourcentage calcule dans un composant serait hors mutation ET hors table doree — donc invisible aux deux seuls instruments qui voient une arithmetique fausse. Score de mutation tenu a 100 % sur les six iterations, break a 90, aucun fichier en recul.",
+    "UNE LECTURE, UN INSTANT, partout (KR-002) : chaque hook lit l horloge une seule fois et la partage entre toutes ses sources. Treize lectures pour treize barres auraient donne treize instants et un ecart d une seconde entre le graphique et le rapport — invisible a l ecran, et aucun test de forme ne l aurait vu.",
+    "LES UNIONS D ETAT SE CONSOMMENT SOUS GARANTIE DU COMPILATEUR : switch sans default a retour ReactElement | null, ou Record indexe par l union. Le TYPE DE RETOUR est le point — ReactNode admet undefined et annule TS2366, ce que BUG-117 a coute pour l apprendre. Chaque pose est prouvee par une SONDE (variante bidon, tsc doit rougir), rejouee par l integrateur et la QA.",
+    "LES VACANCES NE SONT PAS UNE CINQUIEME CATEGORIE DE TEMPS (it6) : CategorieTemps = Exclude<CategorieRapport, 'vacances'> les exclut du calcul de repartition A LA COMPILATION, et joursVacances voyage en PROP SOEUR. CA-STA-5 est donc tenu par le type, pas par un test — elles ne peuvent pas se glisser dans le total par accident."
+   ],
+   "brain_contracts_added": [
+    {
+     "type": "service",
+     "name": "SeanceService.sourcesPeriode"
+    },
+    {
+     "type": "service",
+     "name": "SeanceService.moyennesReferences"
+    },
+    {
+     "type": "registre",
+     "name": "regles.CATEGORIES_RAPPORT / LIBELLES_CATEGORIE"
+    },
+    {
+     "type": "utilitaire",
+     "name": "utils/rapport.ts"
+    },
+    {
+     "type": "utilitaire",
+     "name": "utils/periodes.ts"
+    },
+    {
+     "type": "utilitaire",
+     "name": "utils/seaux.ts"
+    },
+    {
+     "type": "utilitaire",
+     "name": "utils/moyennes.ts"
+    },
+    {
+     "type": "utilitaire",
+     "name": "utils/joursVacances.ts"
+    },
+    {
+     "type": "composant",
+     "name": "components/PastilleCategorie (prop attenuee)"
+    }
+   ],
+   "lessons_learned": [
+    "UNE VALEUR METIER QUI N EST PAS DANS LA SPEC SE TRANCHE AVEC L UTILISATRICE, JAMAIS DANS LE CODE. Quatre fois sur cette feature — semaine civile, mois et annee civils, les deux etendues du graphique, l unite de la bande Vacances — le comite a REFUSE de trancher (une fois par veto QA, une fois apres ESCALADE), la valeur a ete arbitree puis ECRITE DANS LE DOCUMENT DE CRITERES AVANT LA PREMIERE LIGNE DE CODE. La spec consolidee proposait une barre par jour sur trois mois : 91 barres de 1 px dans un cadre de 402. Une source peut avoir tort ; on la corrige, on ne la contourne pas.",
+    "LE SCORE DE MUTATION PEUT AFFICHER 100 % PENDANT QUE SA BASE FOND. Deux fois : a it3 (4 RuntimeError diagnostiques a tort « flakiness preexistante » par l integrateur) et a it6 (periodeVacances.ts tombe de 28 a 14 mutants notes). Cause commune : un appel de fonction mutee AU NIVEAU MODULE d un fichier de test, qui leve au chargement sous chaque mutant et fait classer RuntimeError au lieu de Killed — donc sortir du denominateur. SEUL LE NOMBRE DE MUTANTS PAR FICHIER le voit ; le score, jamais. C est ce garde-fou, et non le score, qui protege du faux vert.",
+    "QUAND UN LOT REND UNE PROP OBLIGATOIRE, LE FICHIER DE TEST DU COMPOSANT EST UN FICHIER DU LOT. Constate a it2, it4 et it5 — trois iterations de suite ou un test de la feature manquait a la liste du plan et a du etre touche hors perimetre. A it6 le plan l a enfin prevu : aucun debordement.",
+    "LE CONTRAT DE DESIGN DOIT DIRE LA PLACE, PAS SEULEMENT L ANATOMIE. Le § 3 de l it6 decrivait la ligne Vacances au pixel et restait muet sur sa position dans la page et sur la mise en forme du zero : quatre roles ont signe, et c est la porte humaine qui a vu que la page ouvrait sur les vacances (BUG-127) et que « Vacances 0 j » se presentait comme un compte (BUG-128). Un ORDRE DE LECTURE non asserte n est vu par aucun test.",
+    "UN ZERO EST UNE MESURE, MAIS IL N A PAS A SE PRESENTER COMME UNE QUANTITE. La regle des etats vides protege contre le VIDE ; elle ne dit rien de la MISE EN FORME du zero. Distinguer les trois etats — valeur, zero mesure, lecture echouee — vaut pour tout compteur du produit."
+   ],
+   "bugs_encountered": [
+    "BUG-106 a BUG-118 (iterations 1 a 4)",
+    "BUG-119 a BUG-125 (iteration 5)",
+    "BUG-126, BUG-127, BUG-128 (iteration 6)"
+   ]
+  },
+  {
+   "feature": "autre",
+   "completed_at": "2026-09-04",
+   "goal": "L’artisane rattrape en h:mm le temps « Autre » d une journee oubliee, et retire l ajustement pour retrouver son temps mesure.",
+   "key_architecture_choices": [
+    "UN AJUSTEMENT REMPLACE, IL N AJOUTE PAS : poser 02:35 sur un jour qui portait 20 min mesurees donne 2 h 35, jamais 2 h 55. Cle ajustement-autre/<jour>, disjointe de autre/<jour>/* — aucun intervalle chronometre n est jamais efface, et c est teste cle pour cle.",
+    "LE GEL EST BORNE A LA PART « AUTRE » : un jour ajuste cesse de suivre l horloge pour son Autre seul ; une seance de fabrication qui tourne pendant ce temps-la continue d avancer normalement.",
+    "L ENVELOPPE DE creneaux N EST PAS AMENDEE : une journee de boutique 9h-19h portant 3 h d Autre pose compte toujours DIX heures, ventilees 3 h Autre / 7 h Boutique. L ajustement ventile la journee, il ne s y ajoute pas.",
+    "UN JOUR QUE SEUL SON AJUSTEMENT FAIT EXISTER COMPTE : sans seance ni creneau il serait sorti du rapport de periode sans la moindre erreur — c est le defaut silencieux que la feature ferme (KR-074).",
+    "ChampDureeHHMM MONTE EN brain/components/ pour servir cloture ET autre sans qu aucune des deux n importe l autre ; cloture n a change ni d un pixel ni d un comportement (BlocJournees.test.tsx, diff nul).",
+    "KR-069 TENU AU RENDU, JAMAIS A L ECRITURE : une duree persistee hors bareme se replie en texte non ajustable. Jamais un Math.min, qui reparerait en silence une valeur corrompue.",
+    "AUCUN EVENEMENT AppEvents : un auditeur unique est une dette. Le service expose un verbe, il ne s abonne a rien."
+   ],
+   "brain_contracts_added": [
+    {
+     "type": "service",
+     "name": "SeanceService.ajusterAutreDuJour"
+    },
+    {
+     "type": "service",
+     "name": "SeanceService.listerJourneesAutre"
+    },
+    {
+     "type": "component",
+     "name": "ChampDureeHHMM"
+    }
+   ],
+   "lessons_learned": [
+    "UN CHIFFRE DE DOSSIER DE CADRAGE N EST RELU PAR AUCUN INSTRUMENT. Deux se sont averes faux a it2 : « quatre listes balayantes » (elles sont trois, le catalogue est exempte au doc § 5 l.105) et « 61 importateurs » (ils sont 83, la commande citee comptait le fichier lui-meme et ratait les imports internes a brain/). Le premier portait l UNIQUE arbitrage remonte a l utilisatrice. Un chiffre doit porter sa ligne de source, comme les valeurs metier le font deja.",
+    "UN PLAN PEUT SE CONTREDIRE ENTRE DEUX SECTIONS ECRITES PAR DEUX ROLES, et rien ne les recoupe : le tableau « Consomme » listait BoutonActionDangereuse que le point non negociable rendait impossible. C est l ouvrier qui a arbitre, ce qui n est pas son poste.",
+    "queryByRole('textbox') NE PROUVE RIEN sur un <input type=time> — il n a jamais ce role, donc un test d absence ecrit ainsi est vert quel que soit le code. Verse a KR-060.",
+    "COMPRIMER DE LA DOCUMENTATION POUR TENIR SOUS UN COMPTEUR EST LE SIGNAL, PAS LE REMEDE : it1 avait comprime des docblocs pour rester sous les 800 lignes ; it2 a decoupe le fichier et les a restaures. Et « trois docblocs comprimes » n en valait que deux — un fait annonce dans un plan se verifie a git, pas a la memoire.",
+    "L integrateur n a rien a fusionner en execution sequentielle sans worktree : le sauter rend un agent au budget sans perdre un seul jugement. Iteration a 12 agents pile la ou le plan en annoncait au moins 13."
+   ],
+   "bugs_encountered": [
+    "BUG-129 a BUG-135 (iteration 1, revue de PR tech-lead)",
+    "BUG-136 a BUG-139 (iteration 2, revue de PR tech-lead)"
+   ]
+  }
+ ]
+}

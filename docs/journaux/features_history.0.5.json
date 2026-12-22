@@ -1,0 +1,33 @@
+{
+ "features": [
+  {
+   "feature": "vacances",
+   "completed_at": "2026-08-27",
+   "goal": "L’artisane declare, corrige et supprime les periodes de fermeture d atelier -- exclues du temps de travail, elles existent pour que les graphiques ne montrent pas de vide.",
+   "key_architecture_choices": [
+    "Cle vacances/<id> sur l AXE IDENTIFIANT, jamais sur la date : une entite dont la date est un INTERVALLE ne peut pas vivre sous une cle de jour (KR-067). Consequence directe : corriger les dates ne deplace pas la cle, donc modifier n a besoin que d UNE ecriture -- la ou creneaux, dont le jour vit dans la cle, doit faire un couple retrait/ajout atomique.",
+    "File enSerie PRIVEE, introduite seulement a it3 et partagee par modifier et supprimer : sans elle un supprimer intercale dans le lire-modifier-ecrire de modifier RESSUSCITE la periode. Refusee a it1 et it2 sur une clause de sortie explicite, rouverte a it3 quand la clause a ete atteinte -- pas par prudence anticipee.",
+    "utils/textesPeriode.ts proprietaire UNIQUE des libelles et du gabarit de corps de dialogue : un seul corps sert les DEUX chemins de suppression (balayage et fiche), alors que le canonique en montre deux. Le dialogue decrit l action, jamais le point d entree.",
+    "EcranVacances proprietaire UNIQUE de la restitution de focus, un seul useEffect a deux conditions pour les deux chemins. Un ref pose depuis la fiche vers un noeud de la liste aurait ete un veto d encapsulation.",
+    "Compte de jours INCLUSIF des deux bornes (du 10 au 24 aout = 15 jours) et fin pouvant EGALER le debut -- contre creneaux, ou la fin doit suivre STRICTEMENT le debut. Deux features lisent le meme verbe de critere en sens oppose (KR-065) : il fallait le trancher en spec, pas en code."
+   ],
+   "brain_contracts_added": [
+    {
+     "type": "service",
+     "name": "VacancesService"
+    },
+    {
+     "type": "registry",
+     "name": "cleVacances / persistenceKeys : vacances/<id>"
+    }
+   ],
+   "lessons_learned": [
+    "Elargir l interface d un brain/Service casse en SILENCE les bouchons LOCAUX de test : le TS2322 tombe HORS du lot qui a elargi. Le § 4 d un plan doit lister les bouchons a completer, pas seulement l interface et le retour (KR-068). creneaux l avait evite en ayant un bouchon PARTAGE dans brain/tests/ -- des le 2e appelant, c est ce qu il faut poser.",
+    "Un sabotage prevu au plan qui ne rougit AUCUN test est le resultat le plus utile de l exercice, pas un succes : it3 en a trouve un (la garde activeElement===document.body), et le test discriminant qui manquait n existait nulle part. Rejouer les sabotages pour de vrai, jamais les cocher sur plan.",
+    "Une decision de NE PAS faire (ici : pas de file enSerie) doit s ecrire avec sa CLAUSE DE SORTIE, sinon elle se relit comme un interdit. Ecrite ainsi a it1, elle a pu etre rouverte proprement a it3 quand la condition est survenue -- et l en-tete du service qui promettait l inverse s est corrige dans le meme lot que le code.",
+    "Le plafond de taille de plan (25 kio) a ete depasse de 5,8 % a it3 apres neuf passes de coupe : au-dela d un certain point, couper retire une signature, ce que la meme porte interdit. Deux regles de la meme porte peuvent se contredire -- c est a l utilisatrice de trancher, pas a l orchestrateur de choisir en silence."
+   ],
+   "bugs_encountered": []
+  }
+ ]
+}

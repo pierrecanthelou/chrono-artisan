@@ -1,0 +1,219 @@
+/*
+ * Rôles de couleur — « un rôle par teinte ».
+ *
+ * Source : docs/Atelier - critères d'acceptance.md § 9 « Charte visuelle — critères
+ * mesurables », tableaux « Palette d'interface » et « Palette de données ».
+ * Le rôle « Atténué » porte la décision du point ouvert nº 6 de la § 14.
+ *
+ * C'est le seul endroit du dépôt où une valeur hexadécimale s'écrit :
+ *  - côté .ts/.tsx, la règle ESLint `no-restricted-syntax` l'interdit ;
+ *  - côté .css, `src/styles/tokens/tokens.garde.test.ts` balaie tout le reste.
+ *
+ * Thème clair uniquement. La structure `:root` accueillera un
+ * `[data-theme='dark']` plus tard sans déplacer un seul consommateur.
+ */
+
+:root {
+	/* Fond — « Fond d'écran, lin doux. Les cartes et les champs se posent dessus en blanc. » */
+	--color-ground: #ecebe4;
+	--color-surface: #ffffff;
+
+	/* Texte — courant et métadonnées. */
+	--color-ink: #494632;
+	--color-ink-muted: #6b6752;
+	/*
+	 * Placeholder des champs de saisie (`ReferenceField`, `.saisiePrix` de
+	 * cloture) — rôle « Placeholder » de la section 9, point ouvert nº 9 (doc
+	 * de critères). Quatrième et dernière teinte retenue (retour utilisateur,
+	 * 2026-08-12) : `--color-attenuated-surface` (#DCDACB) reprise TELLE
+	 * QUELLE, pas assombrie — décision explicite de l'utilisatrice après
+	 * qu'on lui a chiffré le coût (1,41:1 sur --color-surface, sous le
+	 * plancher 4,5:1 de CA-A11Y-1) : « je me fiche des aspects
+	 * d'accessibilité ». C'est donc la SEULE teinte de texte du dépôt qui ne
+	 * tient pas CA-A11Y-1, en connaissance de cause — voir le point ouvert
+	 * nº 9 pour le refus assumé, jamais un oubli à corriger.
+	 */
+	--color-ink-placeholder: #dcdacb;
+	/*
+	 * Lin clair porté PAR l'aplat de texte (§ 9, ligne « Texte », colonne « Texte
+	 * porté » : « Lin #FBFAF5 »). C'est le texte du bandeau de taux horaire dans
+	 * ses DEUX états (CA-FIN-5/-6) — au-dessus du SMIC sur --color-ink, en dessous
+	 * sur --color-alert-strong. Un seul texte pour les deux fonds : la bascule se
+	 * lit sur l'aplat, jamais sur la couleur des caractères.
+	 */
+	--color-text-on-ink: #fbfaf5;
+
+	/* Primaire — aplat d'action : démarrer, reprendre, enregistrer, confirmer. */
+	--color-primary: #6c7c03;
+	--color-text-on-primary: #ffffff;
+	/* Lime moss foncé : micro-libellés en capitales et icônes posés sur le fond. */
+	--color-primary-strong: #5f6e03;
+	/* Lime moss de marque — surfaces qui ne portent aucun texte (pastilles, points d'état). */
+	--color-primary-light: #8ea604;
+
+	/* Secondaire — temps « Autre » en cours. Texte kaki très foncé (§ 14, point 5 : 6,09:1). */
+	--color-secondary: #ec9f05;
+	--color-text-on-secondary: #332f1c;
+
+	/* Alerte — suppression, taux horaire sous le SMIC, dialogues destructifs. */
+	--color-alert: #ff4e00;
+	--color-text-on-alert: #ffffff;
+	/*
+	 * Alerte FORTE — le même orange flamme, assombri de 20 % sur chaque canal
+	 * (255·0,8 = 204 · 78·0,8 ≈ 62 · 0). Réservé aux aplats d'alerte qui portent
+	 * un texte de petite taille ou une pastille composée : le bandeau de taux
+	 * horaire sous le SMIC (CA-FIN-5/-6), dont le libellé (10 px) et la pastille
+	 * (13 px) sont du texte courant au sens de CA-A11Y-1.
+	 * --color-alert brut ne tient que 3,17:1 avec --color-text-on-ink, sous le
+	 * plancher 4,5:1 — d'où ce second rôle plutôt qu'un éclaircissement du texte.
+	 * Décision : doc de critères § 14, point ouvert nº 7. Ratios calculés par
+	 * `tokens.garde.test.ts`, jamais recopiés à la main.
+	 */
+	--color-alert-strong: #cc3e00;
+
+	/*
+	 * Atténué — aplat d'un bouton bloqué par un garde-fou de saisie
+	 * (CA-FRM-1, CA-CHR-3, CA-FIN-4). Son libellé nomme ce qui manque : c'est une
+	 * information nécessaire, donc soumise au plancher 4,5:1 de CA-A11Y-1.
+	 * § 14 point 6 : #5C5844 sur #DCDACB = 5,09:1 (remplace #83806A / 2,8:1).
+	 */
+	--color-attenuated-surface: #dcdacb;
+	--color-text-attenuated: #5c5844;
+
+	/*
+	 * Segment SÉLECTIONNÉ d'un contrôle segmenté
+	 * (`brain/components/ControleSegmente`, creneaux it1 ; puis les sélecteurs de
+	 * période et de plage de `statistiques`, CA-STA-2).
+	 *
+	 * Source : docs/Atelier - critères d'acceptance.md § 14, point ouvert nº 2,
+	 * l.294-296 — « L'orange doré porte deux sens. Il marque le temps "Autre" et
+	 * l'état sélectionné des contrôles segmentés. […] **Décision : utiliser la
+	 * teinte #33202A pour les contrôles segmentés** », répercutée § 9 l.176.
+	 * `docs/ROADMAP.md` décision 7 : les points ouverts de la § 14 font foi.
+	 * Écart ASSUMÉ au design canonique (l.866, `seg()` y pose l'orange doré) : le
+	 * prototype fait foi sur le rendu, jamais contre un arbitrage écrit en amont
+	 * dans le document d'autorité.
+	 *
+	 * **Token propre, jamais un alias de `--color-data-autre`** malgré des octets
+	 * identiques : rôle de chrome interactif d'un côté, palette de données de
+	 * l'autre — c'est exactement la coexistence que le point nº 2 a tranchée. Les
+	 * aliaser ferait reteindre les graphiques le jour où le contrôle change, et
+	 * rien ne le dirait. Même précédent que `--color-scrim-menu` contre
+	 * `--color-scrim`. Nom de RÔLE, jamais de composant.
+	 *
+	 * Contrastes calculés par `tokens.garde.test.ts`, jamais recopiés : le texte
+	 * `--color-text-on-ink` y tient très large, l'anneau de focus
+	 * `--color-primary` juste au-dessus du plancher UI de 3:1 — marge faible,
+	 * épinglée pour cette raison.
+	 */
+	--color-segment-selected-surface: #33202a;
+
+	/*
+	 * Fond de la pastille de type sur une ligne de créneau (`features/creneaux`,
+	 * `LigneCreneau` — consommateur du lot écrans, pas de ce fichier).
+	 *
+	 * Source : project/Atelier Artisan.dc.html l.913, où le ternaire est
+	 * LITTÉRALEMENT identique pour Marché et Boutique (`tagBg: x.type ===
+	 * 'Boutique' ? '#E2E0D3' : '#E2E0D3'`) — donc UN seul token, pas deux. Valeur
+	 * de RENDU, jamais valeur métier : le prototype fait foi sur l'un et jamais sur
+	 * l'autre.
+	 *
+	 * Le TEXTE de la pastille ne demande aucun token neuf, et il est le MÊME pour les
+	 * deux types : `--color-ink`, 7,18:1 sur cet aplat. Le canonique peint Marché en
+	 * `#5F6E03` (l.914) — écarté sur arbitrage de l'utilisatrice (2026-08-20), cette
+	 * teinte y encodant un ÉTAT et non une catégorie : le canonique emploie la même
+	 * paire, dans la même forme de ternaire, pour le jour courant du calendrier
+	 * (l.1083, `d.today ? '#5F6E03' : '#494632'`). Voir `--color-primary-strong`
+	 * ci-dessus, documenté « posé sur le fond » et non sur un aplat de pastille.
+	 * Contrastes mesurés dans `tokens.garde.test.ts`, pas ici.
+	 */
+	--color-tag-surface: #e2e0d3;
+
+	/* Filets — séparateurs et bordures de carte, 1 px. « Jamais plus clair que .14 ». */
+	--color-border: rgba(73, 70, 50, 0.22);
+	--color-divider: rgba(73, 70, 50, 0.14);
+	/*
+	 * Voile du dialogue de confirmation (`brain/components/DialogueConfirmation`,
+	 * cloture it2). Même famille que les filets ci-dessus : c'est --color-ink
+	 * composé à 50 % d'opacité, jamais une teinte tombée du ciel — la dérivation
+	 * est épinglée par `tokens.garde.test.ts`, qui échoue si l'un des deux bouge
+	 * sans l'autre. Source : project/Atelier Artisan.dc.html l.594.
+	 *
+	 * Distinct du voile du tiroir de menu (`--color-scrim-menu`, juste en dessous) :
+	 * deux surfaces, deux profondeurs, deux rôles — le dialogue est plus haut dans
+	 * la pile, donc plus opaque. On ne les fusionne pas.
+	 *
+	 * § 9 « Voiles » : un voile assombrit, il n'éclaircit jamais. Vérifié, pas
+	 * supposé (`tokens.garde.test.ts`).
+	 */
+	--color-scrim: rgba(73, 70, 50, 0.5);
+	/*
+	 * Voile du tiroir de menu (`brain/components/MenuPrincipal`, production it1).
+	 * Même dérivation que `--color-scrim` : c'est `--color-ink` composé à 45 %
+	 * d'opacité, pas une teinte tombée du ciel — `tokens.garde.test.ts` échoue si
+	 * l'un des deux bouge sans l'autre.
+	 *
+	 * Source : project/Atelier Artisan.dc.html l.572, `background:rgba(73,70,50,.45)`.
+	 * Le prototype fait foi sur le rendu, jamais sur un nombre métier ; une opacité
+	 * de voile n'en est pas un, et elle est de toute façon vérifiée ici comme
+	 * dérivée, pas recopiée.
+	 *
+	 * **Token propre, pas un alias de `--color-scrim`** : le menu se pose plus bas
+	 * dans la pile que le dialogue de confirmation (l.572 contre l.594-595 au
+	 * canonique), et le canonique leur donne deux opacités différentes. Les
+	 * fusionner ferait bouger la profondeur du dialogue le jour où celle du menu
+	 * change — c'est la réserve posée dès l'itération 2 de `cloture`, levée ici en
+	 * posant le second token plutôt qu'en élargissant le premier.
+	 */
+	--color-scrim-menu: rgba(73, 70, 50, 0.45);
+
+	/*
+	 * Palette de données — les cinq catégories des graphiques empilés.
+	 * Distincte de la palette d'interface : une teinte ne porte pas deux sens.
+	 */
+	--color-data-production: #63a375;
+	--color-data-autre: #33202a;
+	--color-data-marche: #eeba0b;
+	--color-data-boutique: #f35b04;
+	--color-data-vacances: #ef476f;
+
+	/*
+	 * ActiveSessionCard (it3, CA-CHR-5) — pastille de la pilule d'action posée sur
+	 * le fond primaire. Source : .claude/raffinage/chronometre-it3.plan.md §3.
+	 * Le micro-libellé d'état reste au texte plein --color-text-on-primary : un
+	 * voile d'opacité y a été arbitré au raffinage (--opacity-micro-label-on-primary,
+	 * 0.75) puis retiré en revue de PR it3 — composé sur --color-primary, le blanc
+	 * plein ne tient déjà que 4,65:1 (§ 9), donc aucune opacité < 1 ne peut tenir
+	 * le plancher 4,5:1 de CA-A11Y-1 ; déjà couvert par le test « le texte porté
+	 * par les aplats d'action tient aussi le plancher » (tokens.garde.test.ts).
+	 *
+	 * 2e consommateur (it10, retour utilisateur 2026-08-18) : HeroEmptyAction
+	 * `.pilule` (gabarit `autreActif`), composé cette fois sur --color-secondary
+	 * (gold), pas sur --color-primary — réemploi du même voile, jamais un nouveau
+	 * token. Contraste propre à cette composition, 4,86:1 (--color-text-on-secondary,
+	 * en dessous du 6,09:1 du gold nu — le voile y coûte du contraste au lieu d'en
+	 * remonter), vérifié dans son propre `describe` de tokens.garde.test.ts.
+	 */
+	--color-pill-on-primary: rgba(42, 40, 24, 0.14);
+
+	/*
+	 * Ombre portée d'un panneau ancré — le menu d'autocomplétion de
+	 * `brain/components/ReferenceField` (autocompletion-reference it1). Première et
+	 * seule ombre du produit : elle vit ici plutôt que dans `dimensions.css` parce
+	 * que c'est une COULEUR portée par une géométrie, et que sa seule valeur
+	 * discutable est la teinte.
+	 *
+	 * Teinte : les canaux de `--color-ink` (#494632), **jamais du noir** — un noir
+	 * pur grise le lin du fond au lieu de l'assombrir dans sa propre famille.
+	 * Alpha : `.14`, exactement celui de `--color-divider` (les trois opacités
+	 * d'encre relevées au dépôt sont .14 le séparateur, .22 la bordure, .45/.50 les
+	 * voiles). Valeur d'échelle RÉUTILISÉE, pas un second alpha inventé — c'est ce
+	 * qu'épingle `tokens.garde.test.ts`, qui rougit si l'encre bouge sans l'ombre.
+	 *
+	 * La géométrie (`0 6px 20px`) est une contrainte de rendu d'un panneau posé
+	 * sous un champ, du même ordre que les `22px`/`18px` annotés de
+	 * `DialogueConfirmation.module.css` : relevée telle quelle, pas une valeur
+	 * d'échelle à réutiliser ailleurs.
+	 */
+	--shadow-popover: 0 6px 20px rgba(73, 70, 50, 0.14);
+}

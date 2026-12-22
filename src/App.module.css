@@ -1,0 +1,40 @@
+/*
+ * Racine de composition — enveloppe de l'écran courant, posée par le lot
+ * `ecran-production` (.claude/raffinage/production-it1.plan.md §5 lot 2,
+ * désaccord §8-4) pour porter l'`aria-hidden` du fond pendant que
+ * `MenuPrincipal` est ouvert par-dessus.
+ *
+ * Depuis `creneaux` it1, ces deux classes sont consommées par
+ * `src/CompositionEcrans.tsx` et non plus par `App.tsx`, qui n'en porte plus
+ * aucune — le nom du fichier est un reliquat de son premier consommateur.
+ * Aucune déclaration n'a bougé à l'extraction : c'est ce que garde la trace
+ * « somme des `className={styles.` à 2, pas 3 » du plan §5 lot 3.
+ *
+ * `position: relative` depuis l'itération 2 (`.claude/raffinage/
+ * production-it2.plan.md` §3.B) : c'est le référentiel de positionnement de
+ * chaque `.coucheEcran` ci-dessous — une par entrée de `Router.pile()`, sommet
+ * visible, couches du dessous masquées (`visibility: hidden`, posé en `style`
+ * inline par `CompositionEcrans.tsx` — une valeur véritablement dynamique) mais
+ * jamais démontées tant qu'elles restent dans la pile (CA-NAV-6, KR-026).
+ *
+ * `height: 100%` reste nécessaire : `#racine` (index.html) et `.ecran`
+ * (CoquilleEcran.module.css) sont tous deux `height: 100%`, et un `<div>`
+ * intercalaire sans hauteur explicite romprait cette chaîne — l'écran perdrait
+ * sa hauteur de cadre (CA-NAV-7/§9, chaque écran tient sur une hauteur).
+ */
+.enveloppeEcran {
+	position: relative;
+	height: 100%;
+}
+
+/*
+ * Une couche par entrée de `Router.pile()` — remplit `.enveloppeEcran` par
+ * positionnement absolu, jamais par une hauteur recopiée : `inset: 0` reprend
+ * exactement la taille du référentiel positionné juste au-dessus, ce qui garde
+ * la chaîne `height: 100%` intacte sans la répéter ici (production-it2.plan.md
+ * §3.B).
+ */
+.coucheEcran {
+	position: absolute;
+	inset: 0;
+}

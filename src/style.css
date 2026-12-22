@@ -1,0 +1,31 @@
+/*
+ * Feuille globale — reset minimal + montage de la couche de tokens.
+ *
+ * Aucune valeur littérale ici non plus : `tokens.garde.test.ts` balaie ce fichier
+ * comme tout le reste de `src/**\/*.css` hors `src/styles/tokens/`.
+ */
+
+@import './styles/tokens/index.css';
+
+*,
+*::before,
+*::after {
+	box-sizing: border-box;
+}
+
+html,
+body {
+	height: 100%;
+}
+
+body {
+	margin: 0;
+	background: var(--color-ground);
+	color: var(--color-ink);
+	font-family: var(--font-body);
+	-webkit-font-smoothing: antialiased;
+}
+
+#racine {
+	height: 100%;
+}

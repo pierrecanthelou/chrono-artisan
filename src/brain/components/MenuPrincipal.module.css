@@ -1,0 +1,187 @@
+/*
+ * Tiroir de menu. Valeurs relevées sur project/Atelier Artisan.dc.html,
+ * bloc `<sc-if value="{{ menuOpen }}">` (l.571-590).
+ *
+ * Aucune valeur littérale de couleur : tout vient de src/styles/tokens/*.css, et
+ * src/styles/tokens/tokens.garde.test.ts balaie ce fichier.
+ *
+ * Les littéraux hors des échelles fermées de la § 9 (largeur du tiroir, retraits
+ * de 18 px du canonique, plans z) sont annotés un par un — même précédent que
+ * `DialogueConfirmation.module.css` : une contrainte de mise en page relevée telle
+ * quelle, pas une valeur d'échelle à réutiliser ailleurs.
+ */
+
+/*
+ * `fixed` et non l'`absolute` du canonique : le prototype se posait dans le cadre
+ * du simulateur, le produit se pose dans la fenêtre. `#racine` ne porte aucun
+ * `position`, donc un `absolute` retomberait sur le bloc conteneur initial —
+ * c'est-à-dire au même endroit, mais par accident plutôt que par contrat.
+ */
+.voile {
+	position: fixed;
+	inset: 0;
+	/* Plan 45 au canonique (l.572) : au-dessus de l'écran, sous le tiroir. */
+	z-index: 45;
+	background: var(--color-scrim-menu);
+}
+
+.tiroir {
+	position: fixed;
+	top: 0;
+	right: 0;
+	bottom: 0;
+	/* 284px : largeur relevée au canonique (l.573), hors de l'échelle des tailles. */
+	width: 284px;
+	/* Plan 46 au canonique (l.573) : juste au-dessus de son propre voile. */
+	z-index: 46;
+	display: flex;
+	flex-direction: column;
+	background: var(--color-surface);
+	border-left: 1px solid var(--color-border);
+	color: var(--color-ink);
+	font-family: var(--font-body);
+}
+
+.enTete {
+	flex: none;
+	display: flex;
+	align-items: center;
+	gap: var(--gap-10);
+	/* Le canonique pose `58px 18px 14px` (l.574) : le haut dégage la barre d'état
+	   du téléphone comme `--inset-screen-top` sur la coquille, les côtés sont le
+	   retrait de 18px du tiroir. */
+	padding: 58px 18px 14px;
+	border-bottom: 1px solid var(--color-divider);
+}
+
+/* Micro-libellé en capitales espacées — plancher 10px de CA-A11Y-6. */
+.marque {
+	flex: 1;
+	min-width: 0;
+	font-size: var(--text-10);
+	font-weight: var(--weight-regular);
+	letter-spacing: var(--letter-spacing-micro);
+	text-transform: uppercase;
+	color: var(--color-ink-muted);
+}
+
+.fermer {
+	flex: none;
+	display: grid;
+	place-items: center;
+	box-sizing: border-box;
+	/* Plancher tactile de CA-A11Y-2 — 44px, sans exception. */
+	width: var(--size-touch-min);
+	height: var(--size-touch-min);
+	padding: 0;
+	background: transparent;
+	border: 0;
+	color: var(--color-ink);
+	cursor: pointer;
+	/* Compense l'espace optique du glyphe pour aligner la croix sur le retrait. */
+	margin-right: calc(-1 * var(--gap-12));
+}
+
+.fermer svg {
+	width: var(--text-20);
+	height: var(--text-20);
+	stroke-width: var(--stroke-icon);
+}
+
+.liste {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.element,
+.elementDetache {
+	display: flex;
+}
+
+/*
+ * La dernière entrée est poussée en bas du tiroir : `margin-top: auto` fait le
+ * travail de l'espaceur `flex:1` du canonique (l.585) sans poser un nœud vide, et
+ * le filet supérieur remplace celui que le canonique met sur le bouton (l.587).
+ * `padding-bottom` reprend le dégagement de 26px sous le tiroir (l.586).
+ */
+.elementDetache {
+	margin-top: auto;
+	border-top: 1px solid var(--color-divider);
+	padding-bottom: 26px;
+}
+
+/*
+ * Une seule règle pour les six entrées, actives comme inertes : le canonique ne
+ * donne aucun style de désactivation, et l'inertie de cette itération est
+ * structurelle — elle se lit au comportement, pas à la teinte (contrat de design
+ * § 3.F). `cursor: default` est la seule différence admise, et elle vaut ici pour
+ * TOUTES les entrées : distinguer le curseur des unes de celui des autres ferait
+ * exactement la distinction visuelle qu'on vient d'écarter.
+ */
+.entree {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	align-items: center;
+	gap: var(--gap-14);
+	box-sizing: border-box;
+	/* Surface composée : 76px, au-dessus du plancher tactile (CA-CHR-2). */
+	min-height: var(--size-menu-entry);
+	/* 18px : retrait du tiroir, hors de l'échelle des écarts (canonique l.579). */
+	padding: 0 18px;
+	background: transparent;
+	border: 0;
+	border-bottom: 1px solid var(--color-divider);
+	color: var(--color-ink);
+	font-family: var(--font-body);
+	font-weight: var(--weight-semibold);
+	font-size: var(--text-15);
+	text-align: left;
+	cursor: default;
+}
+
+/* L'entrée détachée porte déjà un filet au-dessus : un second en dessous
+   dessinerait un trait au ras du bas du tiroir. */
+.elementDetache .entree {
+	border-bottom: 0;
+}
+
+.icone {
+	flex: none;
+	/* 21px au canonique (l.579) : hors de l'échelle des tailles de texte, qui ne
+	   décrit que des glyphes typographiques. */
+	width: 21px;
+	height: 21px;
+	stroke-width: var(--stroke-icon);
+}
+
+.libelle {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+/* Chevron décoratif — atténué par l'opacité du canonique (l.579), jamais par une
+   teinte de plus : ce n'est pas un rôle de couleur, c'est un affaiblissement. */
+.chevron {
+	flex: none;
+	/* 19px au canonique (l.579), même raison que l'icône de tête de ligne. */
+	width: 19px;
+	height: 19px;
+	stroke-width: var(--stroke-icon);
+	opacity: 0.35;
+}
+
+/* Le focus clavier est visible et contrasté — jamais supprimé (CA-A11Y-4). */
+.entree:focus-visible,
+.fermer:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: -2px;
+}

@@ -1,0 +1,82 @@
+/*
+ * ChampDureeHHMM — règles reprises À L'IDENTIQUE de
+ * `features/cloture/components/BlocJournees.module.css` (`.champDuree`,
+ * `.dureeHorsBareme`, `.mentionHorsBareme`) lors de l'extraction en primitive
+ * `brain/` (itération 1 de `autre`, plan §5 lot 2) : « rendu inchangé » pour
+ * `cloture` est non négociable, donc aucune valeur ne bouge — même tokens,
+ * mêmes propriétés. `--size-touch-min` (44px) et `--radius-inner` (14px)
+ * restent le gabarit du champ, pas `--size-input`/`--radius-field` du contrat
+ * §3 : ces derniers décrivent l'écran neuf du lot 3, qui n'existe pas encore
+ * et n'a donc pas ici la main sur le rendu de `cloture`.
+ *
+ * `.champAttenue` est neuf : barème atténué de CA-AUT-6 (§3, « Motif de refus »
+ * du plan), consommé par l'écran du lot 3. Aucun appelant de ce lot ne le
+ * déclenche — `BlocJournees` ne passe jamais `desactive`.
+ */
+
+.champDuree {
+	box-sizing: border-box;
+	min-height: var(--size-touch-min);
+	/* `auto` et non une largeur figée : la roulette native se dimensionne seule
+	   selon la plateforme, et une largeur en dur la ferait rogner sur iOS. */
+	width: auto;
+	padding: 0 var(--gap-10);
+	font-family: var(--font-heading);
+	font-weight: var(--weight-semibold);
+	font-size: var(--text-17);
+	font-variant-numeric: tabular-nums;
+	color: var(--color-ink);
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-inner);
+}
+
+.champDuree:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}
+
+/*
+ * Repli hors barème — une durée que `HH:MM` ne représente pas (plus de 23:59,
+ * ou négative). Même typographie de nombre que `.champDuree` : c'est la même
+ * donnée, elle a seulement cessé d'être éditable. Pas de bordure ni d'aplat :
+ * l'absence de contour est ce qui dit « ceci ne se tape pas ».
+ */
+.dureeHorsBareme {
+	display: flex;
+	align-items: baseline;
+	gap: var(--gap-6);
+	min-height: var(--size-touch-min);
+	padding: 0 var(--gap-10);
+	font-family: var(--font-heading);
+	font-weight: var(--weight-semibold);
+	font-size: var(--text-17);
+	font-variant-numeric: tabular-nums;
+	color: var(--color-ink);
+}
+
+.mentionHorsBareme {
+	font-family: var(--font-body);
+	font-weight: var(--weight-regular);
+	font-size: var(--text-10);
+	letter-spacing: var(--letter-spacing-micro);
+	text-transform: uppercase;
+	color: var(--color-ink-muted);
+}
+
+/*
+ * Barème atténué du refus CA-AUT-6 (plan §3, « Motif de refus ») — jamais
+ * l'alerte : cette branche n'est pas une destruction, c'est un garde-fou.
+ */
+.champAttenue {
+	display: flex;
+	align-items: center;
+	min-height: var(--size-touch-min);
+	padding: 0 var(--gap-10);
+	font-family: var(--font-body);
+	font-weight: var(--weight-regular);
+	font-size: var(--text-13);
+	color: var(--color-text-attenuated);
+	background: var(--color-attenuated-surface);
+	border-radius: var(--radius-inner);
+}

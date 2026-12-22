@@ -1,0 +1,77 @@
+{
+	"_comment": "Archive par temps de bug_history.json — scindée le 2026-08-24 au franchissement du plafond (15 kio) provoqué par les deux constats de chronometre it14. Contient BUG-084 -> BUG-089 (chronometre it12 et it13), tranche close : les deux itérations sont livrées et leurs revues (.claude/raffinage/chronometre-it12.revue.md, -it13.revue.md) portent le détail. Lecture NON obligatoire : bug_history.json reste la seule lecture mandatée, celle-ci est une référence historique.",
+	"bugs": [
+		{
+			"id": "BUG-084",
+			"date": "2026-08-23",
+			"feature": "chronometre",
+			"discovered_at": "iteration-12",
+			"symptom": "Porte qualite ROUGE a l integration : src/tests/App.test.tsx echouait sur expect(screen.queryByText('vache')).not.toBeInTheDocument() -- found <span class=\"nomCreationCompact\">vache</span>. L'ouvrier avait rendu son lot vert : il n'avait joue que jest src/features/chronometre (13 suites), jamais la suite entiere.",
+			"root_cause": "Cette assertion encodait le contrat d'AVANT it12 : zone d'action a un seul occupant, la seance absorbee disparaissait de l'ecran. CA-CHR-2 amende l'abroge -- « vache », passee en pause, est desormais legitimement le 2e occupant de la zone. Le code etait juste, le test etait perime. La cause de fond est le DECOUPAGE : le plan a confie a un lot deux composants partages (ActiveSessionCard, EcranAccueil) exerces par une suite d'integration racine, sans mettre cette suite dans son perimetre, et sa definition de fini bornait la non-regression aux « tests existants de chronometre » alors que le changement, lui, ne s'y bornait pas. La regression etait STRUCTURELLEMENT invisible pour l'ouvrier.",
+			"fix": "src/tests/App.test.tsx -- l'assertion d'absence est remplacee par deux assertions sur les noms accessibles complets : findByRole('button', {name: /^Pause · mouton, en cours(, \\d+ sur \\d+)?$/}) et getByRole('button', {name: /^Reprendre vache, en pause(, \\d+ sur \\d+)?$/}). Perimetre elargi d'UN fichier par decision d'orchestrateur, trace en ecart n°3 de la revue.",
+			"mitigation": "Le remplacement est un RENFORCEMENT verifie par la QA mode B : l'ancienne assertion prouvait qu'un texte apparait ou non, la nouvelle prouve l'ETAT de chaque occupant -- une assertion d'absence remplacee par rien aurait ete le vrai danger. Regle posee en RETOUR-COMITE : tout lot qui touche un composant partage doit exiger la suite ENTIERE dans sa definition de fini et nommer les suites d'integration qui l'exercent. Ne pas se fier a un lot vert sur son propre dossier.",
+			"regression_test": "src/tests/App.test.tsx -- describe « App — demarrer une seance depuis la fiche d un modele (catalogue-it7, CA-CAT-8, CA-NAV-6, KR-042) » › it « tap Demarrer sur la fiche d un modele actif ... (criteres 2/3) »",
+			"severity": "major"
+		},
+		{
+			"id": "BUG-085",
+			"date": "2026-08-23",
+			"feature": "chronometre",
+			"discovered_at": "iteration-12",
+			"symptom": "Le test EcranAccueil.test.tsx « deux activations rapides sur deux sous-aplats ne lancent qu une ecriture » promettait par son nom de couvrir le critere #8 « au clic ET au clavier ». Il enchainait deux fireEvent.keyDown(..., {key:'Enter'}) puis deux fireEvent.click. En jsdom, fireEvent.keyDown ne declenche AUCUN click sur un <button> : la moitie clavier ne prouvait rien, seuls les deux clics exercaient la garde. Test vert, couverture annoncee deux fois superieure a la couverture reelle.",
+			"root_cause": "Transposition d'un idiome de navigateur reel (Entree active un bouton) dans jsdom, ou l'evenement clavier n'a pas cette consequence. Etabli par SABORDAGE CONTROLE et non par lecture : les deux gardes (useBasculesSeance.basculer et ActiveSessionCard.handleClick) retirees, la version clavier restait VERTE -- preuve qu'elle ne mesurait rien. userEvent.keyboard, lui, serialise ses appels en interne (chaque touche attend son cycle), donc deux appels sans await ne reproduisent jamais une course « avant resolution » ; fireEvent.click est reellement synchrone (gardes retirees -> 2 appels au lieu de 1, le test echoue bien).",
+			"fix": "src/features/chronometre/tests/EcranAccueil.test.tsx -- test SCINDE plutot que maquille : le chemin clic garde la preuve de la garde anti-double-ecriture ; un nouveau test « une Entree sur un sous-aplat de la zone declenche bien basculer (chemin clavier) » prouve seulement l'ATTEIGNABILITE de basculer par Entree (sabordage inverse verifie : 0 appel au lieu de 1), avec un docblock qui dit explicitement ce qu'il ne prouve pas.",
+			"mitigation": "Le critere #8 est porte en ecart assume dans la revue : prouve au clic, non prouvable au clavier avec l'outillage du depot. Le verrou enAttenteBascule protege bien les deux modalites en usage reel -- c'est l'instrument qui manque, pas la garde. Regle generalisee en RETOUR-COMITE : un test qui n'echoue pas quand on retire ce qu'il protege n'est pas un test ; sabordage controle obligatoire avant de compter une garde couverte.",
+			"regression_test": "src/features/chronometre/tests/EcranAccueil.test.tsx -- « deux activations rapides au clic sur deux sous-aplats ne lancent qu une ecriture » et « une Entree sur un sous-aplat de la zone declenche bien basculer (chemin clavier) »",
+			"severity": "minor"
+		},
+		{
+			"id": "BUG-086",
+			"date": "2026-08-23",
+			"feature": "chronometre",
+			"discovered_at": "iteration-12",
+			"symptom": "Si listerSeances() rejette AU MONTAGE, la zone d'action de l'Accueil est rendue VIDE alors qu'un chronometre tourne : un aplat de 196 px sans carte, sans reference, sans pilule Pause, au-dessus de « Terminer la seance ». courante est pourtant non nulle, donc EcranAccueil entre bien en branche B et CarteSeanceActive rend une .zoneOccupants sans occupant.",
+			"root_cause": "La garde de non-effacement `nonTerminees ?? precedent.nonTerminees` protege le 2e chargement, jamais le 1er : au montage `precedent.nonTerminees` vaut [] (etat initial), donc le repli sur « la valeur precedente » est un repli sur du vide. Le commentaire du code declarait pourtant ce mode de panne ecarte (« son rejet ne doit pas faire disparaitre la carte »). Aucun test ne le voyait : celui de la garde amorcait d'abord une valeur, celui d'epinglage utilisait `async () => []` — une liste vide MESUREE — et non un rejet. listerSeances() est la lecture la plus large de l'ecran (2 keys() + N get()), sa surface d'echec est reelle.",
+			"fix": "src/features/chronometre/hooks/useSeanceCourante.ts -- fonction repliNonTerminees(nonTerminees, precedent, courante) : lecture reussie -> sa valeur ; sinon le precedent s'il n'est pas vide ; sinon assemblerNonTerminees([], courante), qui synthetise l'entree de courante seule. Appliquee aux DEUX points d'ecriture de charger().",
+			"mitigation": "Invariant pose : la zone n'est jamais vide tant que courante est demarre/pause, quelle que soit l'issue de la lecture large. Trouve par la revue de PR tech-lead, apres que la QA mode B eut compte le critere #7 VERIFIE -- un test de garde qui amorce une valeur avant de la tester ne teste que le regime etabli, jamais l'amorcage. A generaliser : toute garde de non-effacement se teste AUSSI au premier chargement.",
+			"regression_test": "src/features/chronometre/tests/useSeanceCourante.test.tsx -- « listerSeances rejette au montage : la carte de courante est quand meme rendue ». Sabordage controle : repli naif restaure -> rouge (Received: []), correctif restaure -> vert.",
+			"severity": "major"
+		},
+		{
+			"id": "BUG-087",
+			"date": "2026-08-23",
+			"feature": "chronometre",
+			"discovered_at": "iteration-12",
+			"symptom": "La feature FABRIQUAIT un ResumeSeance -- type de brain/ -- avec dernierJour: null et totalFabricationMs: 0 comme valeurs de repli, et l'exposait dans ResultatUseSeanceCourante.nonTerminees, champ public du hook.",
+			"root_cause": "Le docblock du contrat (SeanceService.ts:204-213) dit de ces deux champs que null signifie « jamais travaillee » et que 0 « est une valeur mesuree, non une absence ». Les replis leur faisaient dire exactement le contraire. Consequence nulle a cette iteration -- CarteSeanceActive ne lit que id/reference/statut -- mais un futur lecteur aurait lu un temps de travail FAUX sans qu'aucun instrument ne le signale, sur un produit dont toute la promesse est un nombre.",
+			"fix": "Nouveau type OccupantZone = {id, reference, statut} exporte par useSeanceCourante.ts. assemblerNonTerminees et repliNonTerminees ne connaissent plus ResumeSeance ; le mapping se fait une seule fois dans charger(), juste apres la lecture brute. CarteSeanceActive consomme OccupantZone. Les deux champs inventes ont disparu de tout ce que la zone expose.",
+			"mitigation": "Regle : ne jamais fabriquer une instance d'un type de brain/ pour combler une lecture manquante -- typer sur ce que le consommateur lit reellement. Ce n'est pas une abstraction a un seul appelant, c'est la suppression de champs inventes.",
+			"regression_test": "src/features/chronometre/tests/useSeanceCourante.test.tsx -- les deux tests d'epinglage d'assemblerNonTerminees, reecrits sur la forme {id, reference, statut} : la forme du type EST l'assertion.",
+			"severity": "minor"
+		},
+		{
+			"id": "BUG-088",
+			"date": "2026-08-23",
+			"feature": "chronometre",
+			"discovered_at": "iteration-12",
+			"symptom": "gesteEnCoursRef (restitution de focus de CarteSeanceActive) restait arme indefiniment apres une reprise d'occupant : reprendre B pendant que A tourne fait passer courante de A a B SANS changer courante.statut (demarre -> demarre), donc l'effet ne rejouait pas et ne desarmait pas le ref. Un changement ulterieur d'origine externe aurait declenche une restitution de focus qu'aucun geste n'avait demandee (bornee par la garde activeElement === body : genant, non dangereux).",
+			"root_cause": "handleBasculerSeance arme le ref pour TOUT occupant depuis it12, mais les dependances de l'effet sont restees [autreEnCours, courante.statut], ecrites quand la zone n'avait qu'un seul occupant et que tout geste changeait forcement le statut. L'invariant « effet de restitution inchange » (veto n°15 du plan) etait tenu a la lettre -- c'est le fait qu'il soit inchange qui creait le trou.",
+			"fix": "src/features/chronometre/components/CarteSeanceActive.tsx -- courante.id ajoute aux dependances, avec un commentaire documentant la lecture du veto : il interdit de changer le MECANISME de restitution ou d'aller chercher le DOM d'un autre composant, pas d'ajouter une dependance. Le corps est inchange et deja garde deux fois.",
+			"mitigation": "Ecart assume au veto n°15, decide et motive par l'orchestrateur : le tenir a la lettre revenait a livrer le bug. Lecon : un invariant « ne pas toucher a X » doit nommer ce qu'il protege, sinon il fige aussi ce qui doit suivre le changement de perimetre.",
+			"regression_test": "Aucun (une dependance manquante ne se teste pas directement : le symptome demande une sequence focus + changement externe qu'aucun harnais du depot ne produit) -- la sonde est la relecture des dependances a chaque geste nouvellement arme.",
+			"severity": "minor"
+		},
+		{
+			"id": "BUG-089",
+			"date": "2026-08-23",
+			"feature": "chronometre",
+			"discovered_at": "iteration-12",
+			"symptom": "Les deux branches de rendu compact d'ActiveSessionCard.tsx (attenteAutre et densite compacte) etaient identiques au caractere pres hors composition de classe : meme <button>, memes aria-*, memes deux <span>. Toute evolution future de la ligne compacte aurait du etre faite deux fois, et la seconde oubliee.",
+			"root_cause": "La densite compacte d'it12 a ete ecrite a cote de la ligne compacte d'it10 plutot qu'avec elle, parce que le plan reservait a it13 la fusion de leurs CLASSES CSS (desaccord #10). La reserve portait sur le CSS ; elle a ete appliquee au JSX par contagion.",
+			"fix": "src/features/chronometre/components/ActiveSessionCard.tsx -- une seule branche (etat === 'attenteAutre' || densite === 'compacte'), la composition de classe portant seule la difference. Fichier de 243 a 222 lignes. La fusion CSS reste a it13.",
+			"mitigation": "Distinguer ce qu'un report couvre : reporter la fusion de deux CLASSES n'autorise pas a dupliquer le MARQUAGE qui les porte. Verifie par les tests : ActiveSessionCard.test.tsx 10/10 sans une ligne de changement — zero changement de rendu.",
+			"regression_test": "src/features/chronometre/tests/ActiveSessionCard.test.tsx (suite existante, 10/10 inchangee) + CarteSeanceActive.zone.test.tsx « Autre en cours conserve le rendu it11, aucune division »",
+			"severity": "minor"
+		}
+	]
+}

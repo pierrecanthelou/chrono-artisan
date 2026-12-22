@@ -1,0 +1,90 @@
+/*
+ * LigneJourAutre — motif de ligne EMPRUNTÉ à l'écran « Marché / Boutique »
+ * (project/Atelier Artisan.dc.html l.409-431 : plancher 56px, fond --color-surface,
+ * rayon --radius-field) croisé avec le contrôle h:mm de `BlocJournees.module.css`
+ * (feature `cloture`, CA-FIN-7) — aucun `data-screen-label` « Autre » au
+ * canonique, écart assumé (plan §3). Tokens uniquement —
+ * src/styles/tokens/tokens.garde.test.ts balaie ce fichier.
+ *
+ * Contrairement à `BlocJournees.module.css` (`.ligne` bordée, sans fond dédié
+ * hors surface), le plan §3 fixe explicitement `--size-row-min` (56px, plancher
+ * DÉCLARÉ CA-LST-7) et `--radius-field` (16px) — repris du motif « Marché /
+ * Boutique », jamais de `.ligne` de `cloture`.
+ *
+ * `.pastilleAjuste` — mêmes valeurs que `BlocCumulJour.module.css` (feature
+ * `chronometre`) : fond `--color-secondary`, texte `--color-text-on-secondary`,
+ * rayon `--radius-pill` (999px, contrat de design §3), aucune animation.
+ *
+ * `.boutonRetirer` (it2, lot 2, plan §3) — icône seule, cible `--size-touch-min`
+ * (44px), fond transparent au repos, icône `--color-alert-strong` — JAMAIS
+ * `--color-alert` brut (KR-016/020, contraste insuffisant). Aucun hover-reveal :
+ * toujours visible dès que la ligne est ajustée, produit mobile d'abord. L'état
+ * atténué (`aria-disabled`, « Autre » en cours ce jour) reprend TEL QUEL le
+ * barème du refus CA-AUT-6 (`ChampDureeHHMM.module.css` `.champAttenue`) :
+ * `--color-attenuated-surface` / `--color-text-attenuated`.
+ */
+
+.ligne {
+	display: flex;
+	align-items: center;
+	gap: var(--gap-8);
+	box-sizing: border-box;
+	min-height: var(--size-row-min);
+	background: var(--color-surface);
+	border-radius: var(--radius-field);
+	padding: var(--gap-6) var(--gap-14);
+}
+
+.labelJour {
+	flex: 1;
+	min-width: 0;
+	font-family: var(--font-body);
+	font-weight: var(--weight-regular);
+	font-size: var(--text-13);
+	color: var(--color-ink);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.pastilleAjuste {
+	flex: none;
+	font-size: var(--text-10);
+	letter-spacing: var(--letter-spacing-micro);
+	text-transform: uppercase;
+	font-weight: var(--weight-regular);
+	padding: 4px 9px;
+	border-radius: var(--radius-pill);
+	background: var(--color-secondary);
+	color: var(--color-text-on-secondary);
+	white-space: nowrap;
+}
+
+.boutonRetirer {
+	flex: none;
+	box-sizing: border-box;
+	width: var(--size-touch-min);
+	height: var(--size-touch-min);
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	background: transparent;
+	border: none;
+	border-radius: var(--radius-inner);
+	color: var(--color-alert-strong);
+	font-family: var(--font-heading);
+	font-weight: var(--weight-semibold);
+	font-size: var(--text-17);
+	cursor: pointer;
+}
+
+.boutonRetirer:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}
+
+.boutonRetirer[aria-disabled='true'] {
+	background: var(--color-attenuated-surface);
+	color: var(--color-text-attenuated);
+	cursor: default;
+}

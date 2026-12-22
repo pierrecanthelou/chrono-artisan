@@ -1,0 +1,65 @@
+{
+	"_comment": "Archive par temps de bug_history.json — scindée le 2026-08-23 au franchissement du plafond (15 kio) provoqué par les deux constats de chronometre it12. Contient BUG-079 -> BUG-083 (autocompletion-reference it1 a it3), tranche close : la feature est livrée 3/3. Lecture NON obligatoire : bug_history.json reste la seule lecture mandatée, celle-ci est une référence historique.",
+	"bugs": [
+		{
+			"id": "BUG-079",
+			"date": "2026-08-21",
+			"feature": "autocompletion-reference",
+			"discovered_at": "iteration-1",
+			"symptom": "Porte qualite GLOBALE rouge a l'integration : 1 suite / 2 tests en echec dans src/tests/App.test.tsx — « Unable to find role=\"textbox\" and name \"Référence de la création\" ». Les portes locales des deux lots (src/brain, src/features/chronometre) etaient vertes : seule la suite complete le voyait.",
+			"root_cause": "Des que la prop propositions est fournie, ReferenceField rend le champ avec role=\"combobox\" au lieu de textbox — pattern ARIA correct pour une autocompletion, et comportement VOULU par le contrat. Mais le plan d'iteration (§ 5) ne recense que les fichiers de production et les tests de feature : il n'a pas de case pour le test d'integration global qui traverse l'ecran modifie. src/tests/App.test.tsx interrogeait encore le role textbox sur le champ de l'Accueil et n'appartenait a aucun lot.",
+			"fix": "src/tests/App.test.tsx attribue au lot B par decision d'orchestration (propriete toujours disjointe, aucun autre lot ne le nommait). Trois requetes de l'Accueil passees a combobox (l. 111, 515, 525) ; la l. 767 laissee en textbox car elle vise le champ de Nouvelle seance, hors perimetre de l'iteration. Aucune assertion affaiblie, aucun test neutralise — verifie par la QA en mode B.",
+			"mitigation": "Regle de decoupage posee pour it2, qui rejouera exactement ce cas sur Nouvelle seance : tout lot qui change un ROLE ARIA, un LIBELLE ACCESSIBLE ou un texte interroge par les tests d'une primitive brain/ declare aussi, dans sa liste de fichiers, les fichiers qui l'interrogent — tests d'integration globaux compris. Un releve rg sur getByRole + le libelle, au raffinage, vaut une passe d'integration rouge. Consignee dans specification.json (resolved_decisions) et dans le RETOUR-COMITE de la revue d'iteration.",
+			"regression_test": "Aucun test dedie — le defaut n'est pas dans le code livre mais dans la liste de fichiers du plan ; le regresser demanderait de tester un plan, pas un programme. La suite complete (src/tests/App.test.tsx, 86/86 suites) est l'instrument qui l'a leve et qui le relevera : c'est precisement la porte locale par lot qui ne pouvait pas le voir.",
+			"severity": "minor"
+		},
+		{
+			"id": "BUG-080",
+			"date": "2026-08-21",
+			"feature": "autocompletion-reference",
+			"discovered_at": "iteration-1",
+			"symptom": "Selectionner une pastille de raccourci sur l'Accueil ouvrait le menu d'autocompletion PAR-DESSUS la rangee de pastilles, sans aucune frappe, avec l'unique option correspondant au libelle qu'on venait de choisir. Pire : l'<input> n'ayant jamais recu le focus dans ce geste, handleBlur ne se declenchait pas — taper ailleurs a l'ecran ne fermait rien. Les seules sorties etaient retaper dans le champ, choisir l'option, ou soumettre. Le panneau (position: fixed, --z-popover: 50) restant pose sur la rangee, changer d'avis de pastille faisait atterrir le tap sur une option.",
+			"root_cause": "La regle d'ouverture du § 4 du plan etait ecrite sur un ETAT (« value non vide ») la ou un menu est une chose EVENEMENTIELLE. Le loquet etait NEGATIF — congedie, pose par la selection, Escape et le blur, leve par handleChange. Or ShortcutPill.onSelectionner et onChange passent par LE MEME SETTER chez l'appelant : vue de l'interieur, la primitive ne peut pas distinguer qui a ecrit sa value. Elle lisait donc « il y a une valeur » comme « elle est en train de taper ». Le plan n'a pas eu tort de ce qu'il voulait, il a eu tort de ce que la primitive peut observer.",
+			"fix": "Loquet inverse dans la primitive, SANS prop ajoutee ni couplage nouveau : ouvertParFrappe (positif), pose par le seul handleChange, leve par la selection, Escape et le blur. menuOuvert = propositions !== undefined && nonVide && ouvertParFrappe. Toute ecriture de value venue de l'appelant laisse desormais le menu ferme PAR CONSTRUCTION — la pastille, mais aussi tout champ pre-rempli et toute valeur conservee au retour de navigation (App.test.tsx:515-526 prouve que ce dernier cas existe deja). Le contrat d'ouverture est remonte en quatrieme invariant public dans la docstring d'en-tete de ReferenceField.tsx.",
+			"mitigation": "Regle transposable inscrite dans specification.json (resolved_decisions), a relire avant d'ecrire le § 4 d'it2 : une regle d'ouverture ecrite sur value decrit un ETAT, ecrite sur handleChange elle decrit un EVENEMENT. Une primitive ne peut jamais distinguer ses deux ecrivains. Les trois parades alternatives ont ete examinees et rejetees : exposer au caller un moyen de congedier sort l'etat d'interaction de la primitive et le duplique a chaque appelant ; remonter les pastilles dans la primitive fait exploser son perimetre ; faire disparaitre la rangee quand le menu s'ouvre met deux composants d'accord sur un etat qu'aucun des deux ne possede.",
+			"regression_test": "src/brain/tests/ReferenceField.test.tsx — « une valeur ecrite par l appelant n ouvre pas le menu, seule la frappe l ouvre » : monte value vide, rerender avec une valeur non vide (ce que fait exactement un ShortcutPill), asserte queryByRole('listbox') nul et aria-expanded=\"false\", puis frappe et asserte le listbox present. C'est aussi la preuve que les 14 preambules de frappe ajoutes aux tests preexistants sont portants : si le menu s'ouvrait sans frappe, ce test rougirait.",
+			"severity": "major"
+		},
+		{
+			"id": "BUG-081",
+			"date": "2026-08-21",
+			"feature": "autocompletion-reference",
+			"discovered_at": "iteration-1",
+			"symptom": "Dans useReferencesFrequentes, une lecture du catalogue qui resout APRES le demontage du composant appelait setEtat sur un composant mort. React 18 l'avale en silence : aucun test ne rougissait, aucune porte ne le voyait.",
+			"root_cause": "Le compteur de generation pose pour refermer KR-038 (deux lectures concurrentes ne peuvent plus s'ecraser) a REMPLACE le garde de demontage monteRef au lieu de l'absorber : rien n'incrementait generationRef au demontage, donc une lecture en vol passait le test generationRef.current !== generation et ecrivait. Le meme trou valait au changement de modeleService ou de limite : la lecture en vol restait valide alors que ses dependances avaient change.",
+			"fix": "src/features/chronometre/hooks/useReferencesFrequentes.ts : le useEffect retourne un cleanup () => { generationRef.current += 1 } — un seul mecanisme pour les deux roles, concurrence et demontage/dependances changees.",
+			"mitigation": "Lecon a porter en revue : quand un garde est remplace par un mecanisme plus general, verifier que le nouveau couvre TOUS les cas de l'ancien, pas seulement celui qu'on voulait ameliorer. Un garde retire sans successeur laisse un defaut que React 18 rend invisible — donc que la porte ne peut pas voir.",
+			"regression_test": "src/features/chronometre/tests/useReferencesFrequentes.test.tsx — « le demontage avance la generation, intention non assertable ». Ce test ne peut PAS rougir : RTL fige result.current apres unmount() et React 18 avale silencieusement un setEtat sur composant demonte, donc ses deux assertions passent avec ou sans le cleanup. Il documente l'intention, jamais une preuve — la garantie reelle est invisible aux instruments de ce depot (revue de PR, m8).",
+			"severity": "minor"
+		},
+		{
+			"id": "BUG-082",
+			"date": "2026-08-21",
+			"feature": "autocompletion-reference",
+			"discovered_at": "iteration-1",
+			"symptom": "Le champ portait le patron ARIA 1.2 du combobox (role, aria-expanded, aria-controls, aria-activedescendant) mais pas aria-autocomplete=\"list\" : un lecteur d'ecran ne pouvait pas savoir que la liste SE RESSERRE a la frappe plutot qu'elle ne propose un catalogue fixe — c'est-a-dire le comportement meme decrit par CA-CAT-4.",
+			"root_cause": "Le § 4 du plan enumerait les attributs ARIA a poser et a omis celui-la. Aucun instrument du depot ne mesure la completude d'un patron ARIA ; seule une relecture d'architecte l'a vu.",
+			"fix": "src/brain/components/ReferenceField.tsx : aria-autocomplete={propositions === undefined ? undefined : 'list'}, pose juste apres role. La branche « propositions absente » ne bouge pas — le test KR-034 epingle toujours la meme liste d'attributs et passe tel quel.",
+			"mitigation": "Aucune parade automatique : la completude d'un patron ARIA n'est pas greppable. L'attribut entre dans la liste epinglee du test de la branche « fournie », ou il fait pendant a l'attribut list refuse deux lignes plus haut — de sorte qu'un retrait futur rougirait.",
+			"regression_test": "src/brain/tests/ReferenceField.test.tsx — « ne rend ni attribut list ni balise datalist, le listbox est le role ARIA de l app » : l'attribut y est epingle sur la branche fournie.",
+			"severity": "minor"
+		},
+		{
+			"id": "BUG-083",
+			"date": "2026-08-23",
+			"feature": "autocompletion-reference",
+			"discovered_at": "iteration-3",
+			"symptom": "Deux assertions du test reecrit « a zero correspondance le menu annonce et la rangee garde ses pastilles » cherchaient les pastilles par screen.getByRole('button', {name}) AU DOCUMENT NU, au lieu de within('.rangeeSuggestions'). Le menu est portale sur body et rend LES MEMES LIBELLES que la rangee : une requete non ancree fond les deux ensembles. Aucun faux vert actif — a zero correspondance le panneau ne rend que des role=option — mais le test serait devenu aveugle a une bascule ratee le jour ou le panneau rendrait ses options autrement, SANS QU'UNE SEULE LIGNE NE CHANGE.",
+			"root_cause": "Le comite avait erige l'ancrage en VETO tech-lead (plan § 8 nº 12) et en case de definition de fini (§ 10), precisement contre ce mode de panne (KR-060, deja materialise en BUG-080). L'ouvrier a ancre les tests qu'il ecrivait a neuf et a manque ceux qu'il REECRIVAIT depuis un test existant — la forme screen.* y etait deja et n'a pas ete relue comme une regression. Aucun instrument ne voit un ancrage manquant : jest est vert des deux cotes, et c'est ce qui rend la regle non automatisable.",
+			"fix": "src/features/production/tests/EcranNouvelleSeance.test.tsx — les deux assertions passent par within(rangeeAvant), la variable que le test tenait deja pour son toBe(rangeeAvant), avec le typage <HTMLElement> et la garde de nullite requis par within().",
+			"mitigation": "Aucune regle de lint possible : distinguer une assertion de rangee d'une assertion de CTA demande la semantique, pas l'AST. La parade est la verification QA en mode B, qui a trouve celle-ci en grepant screen.(get|query|find)* sur l'ensemble du fichier — c'est la passe qui l'a vue apres trois comptes rendus verts. A rejouer identiquement sur toute iteration touchant un ecran dont le menu est portale. Sept assertions de pastilles restent non ancrees dans les tests CONSERVES : sans danger, mais pour une raison STRUCTURELLE et non parce qu aucun d eux ne tape — elles interrogent role=button quand PanneauPropositions rend role=option. Condition de reouverture : la primitive change l element ou le role de ses options. La regle d ancrage reste INCONDITIONNELLE (KR-061) — c est cette nuance-la qui fait sauter l ancrage quand on la met dans la regle.",
+			"regression_test": "Aucun (une assertion mal ancree ne se teste pas : le test EST l'instrument) — la sonde est le grep de la QA mode B sur src/features/production/tests/EcranNouvelleSeance.test.tsx, decrite dans .claude/raffinage/autocompletion-reference-it3.revue.md § Ecarts assumes.",
+			"severity": "minor"
+		}
+	]
+}

@@ -1,0 +1,50 @@
+/*
+ * PaireBoutonsPas — valeurs relevées sur project/Atelier Artisan.dc.html,
+ * boutons −/+ répétés sur la grille Objets (l.237/239) et les lignes de
+ * journées (l.278/279) de l'écran « Terminer la séance » — mêmes tokens dans
+ * les deux, tokens uniquement — src/styles/tokens/tokens.garde.test.ts balaie
+ * ce fichier.
+ *
+ * Bordure `--color-primary` (retour utilisateur 2026-08-16, écart assumé
+ * retiré de la fidélité au rendu canonique, qui posait un contour neutre) :
+ * même vert doux que le CTA secondaire d'Archiver/Reprendre
+ * (`BoutonActionDangereuse.tonPrimaire`), pour que les boutons +/− se
+ * détachent du fond blanc de leur conteneur (`.ajusteur`, `.ligne`) au lieu de
+ * ne s'y distinguer que par un filet neutre à peine visible. Le glyphe garde
+ * `--color-primary-strong` (déjà vert, plus foncé) — deux nuances de la même
+ * famille, jamais un contour d'une couleur et un texte d'une autre.
+ */
+
+.bouton {
+	box-sizing: border-box;
+	width: var(--size-touch-min);
+	height: var(--size-touch-min);
+	border: 1px solid var(--color-primary);
+	border-radius: var(--radius-inner);
+	background: var(--color-surface);
+	cursor: pointer;
+	font-family: var(--font-body);
+	font-weight: var(--weight-regular);
+	font-size: var(--text-20);
+	color: var(--color-primary-strong);
+}
+
+.bouton:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}
+
+/*
+ * Ordre visuel fixe, sans effet sur l'ordre du DOM ni de tabulation (toujours
+ * minus puis plus) : un consommateur qui interpose un élément entre les deux
+ * boutons (AjusteurPas, `.valeur { order: 2 }`) les sandwiche sans avoir à
+ * réordonner le DOM. Sans interposition (BlocJournees), les deux restent
+ * simplement adjacents.
+ */
+.boutonMoins {
+	order: 1;
+}
+
+.boutonPlus {
+	order: 3;
+}

@@ -1,0 +1,97 @@
+/*
+ * LigneSeance — ligne de la liste Production (CA-LST-1, CA-LST-2, CA-LST-7).
+ * Valeurs relevées sur project/Atelier Artisan.dc.html, écran Production
+ * (l.397-401) : le gabarit de ligne (écart, plancher, retrait, bordure, rayon)
+ * est du RENDU, pas une donnée métier — le contenu (référence, sous-texte,
+ * durée) vient lui de `SeanceService`/`brain/regles.ts`, jamais de ce mock.
+ * Tokens uniquement — src/styles/tokens/tokens.garde.test.ts balaie ce fichier.
+ *
+ * Racine activée à l'itération 2 (`.claude/raffinage/production-it2.plan.md`
+ * §3.A) : `cursor: pointer` remplace `cursor: default`, seule variation CSS de
+ * ce lot — aucun `:hover`/`:active` nouveau (aucun précédent dans le dépôt ni au
+ * canonique, tranché au raffinage).
+ */
+
+.ligne {
+	flex: none;
+	width: 100%;
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	gap: var(--gap-10);
+	/* CA-LST-7 : plancher de 56px déclaré EXPLICITEMENT sur la racine, jamais
+	   laissé au contenu — testé en le retirant (LigneSeance.test.tsx). */
+	min-height: var(--size-row-min);
+	padding: var(--gap-10) var(--gap-14);
+	border: 1px solid var(--color-divider);
+	border-radius: var(--radius-field);
+	background: var(--color-surface);
+	color: var(--color-ink);
+	font-family: var(--font-body);
+	text-align: left;
+	cursor: pointer;
+}
+
+.date {
+	flex: none;
+	/* 34px : largeur de colonne relevée au canonique (l.397), hors de l'échelle
+	   des écarts — même précédent que le tiroir de menu (MenuPrincipal.module.css,
+	   « valeur de mise en page relevée telle quelle, pas une valeur d'échelle à
+	   réutiliser ailleurs »). */
+	width: 34px;
+	text-align: center;
+}
+
+.jour {
+	font-family: var(--font-heading);
+	font-weight: var(--weight-semibold);
+	font-size: var(--text-20);
+	line-height: var(--line-height-numeral);
+	color: var(--color-ink);
+}
+
+.mois {
+	font-size: var(--text-10);
+	letter-spacing: var(--letter-spacing-micro);
+	text-transform: uppercase;
+	color: var(--color-ink-muted);
+}
+
+.corps {
+	flex: 1;
+	min-width: 0;
+}
+
+.reference {
+	margin: 0;
+	font-size: var(--text-13);
+	font-weight: var(--weight-regular);
+	color: var(--color-ink);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.sousTexte {
+	/* 1px : écart relevé tel quel (canonique l.398), hors de l'échelle des écarts. */
+	margin: 1px 0 0;
+	font-size: var(--text-11);
+	color: var(--color-ink-muted);
+}
+
+.duree {
+	flex: none;
+	font-family: var(--font-heading);
+	font-weight: var(--weight-semibold);
+	font-size: var(--text-17);
+	font-variant-numeric: tabular-nums;
+	color: var(--color-ink);
+}
+
+/* Le focus clavier est visible et contrasté — jamais supprimé (CA-A11Y-4).
+   Inchangé depuis it1 : Entrée/Espace déclenchent désormais onOuvrir nativement
+   sur ce même `<button>` focalisé (CA-LST-2). */
+.ligne:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}

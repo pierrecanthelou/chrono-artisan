@@ -1,0 +1,34 @@
+# Tour 1 — `tech-lead` — `autre` it1
+
+**RISQUE** — La substitution s'écrit aux **sites de construction** (`cumulDuJourImpl`, `sourcesPeriodeImpl`) au lieu du **calcul**. Deux sites, deux rédactions, et KR-070 dit que l'écart ne se voit pas : un total faux reste plausible. C'est exactement la duplication de source de vérité que je bloque.
+
+**OBJECTION 1** — **KR-074 est cité, aucun CA ne le couvre.** Les six critères du § 2 ne disent nulle part qu'un jour ne portant qu'un ajustement compte dans la période ; la QA de CA-AUT-2 présuppose un créneau, donc un jour déjà construit par `keys()`. Sans critère, la 4ᵉ énumération de `sourcesPeriodeImpl` n'est tenue par rien. Demande : un **CA-AUT-7**, ou une ligne de QA sur CA-AUT-3.
+
+**OBJECTION 2** — La QA de CA-AUT-4 (« horloge +5 min, cumul inchangé ») est **fausse si une séance tourne** : le cumul doit alors continuer de bouger (CA-CHR-1). Écrite ainsi, elle se code en **gel du cumul entier**. Ajouter « aucun chronomètre de séance en cours » à la QA.
+
+**PROPOSITION**
+
+1. `categorie` **descend** dans `SourcesJour.intervalleEnCours` ; l'override d'`intervalleEnCours` de `SourcesJourVentilables` **disparaît** (assignabilité conservée). KR-076 s'écrit **une fois**, dans `autreDuJourMs`, appelée par `totaliserJourMs` **et** `ventilerJourMs` — deux appelants réels, tous deux dans `mutate`. Coût : 1 ligne dans `cumulDuJourImpl` (projeter `actif.cible`).
+2. Refus CA-AUT-6 **exposé en donnée** (`autreEnCours` + résultat discriminé), **jamais une levée** : `src/` n'a aucun `ErrorBoundary` (BUG-100) et CA-FRM-1 veut un bouton atténué **avant** le geste.
+3. § 5 : liste **sans borne**, confirmée — aucune valeur à décider.
+4. Le libellé « ajusté » de l'Accueil et celui de l'écran sont **deux textes distincts**, chacun dans son fichier. S'il n'en faut qu'un, il est exporté par L1 depuis `brain/regles.ts`. **Jamais un import `chronometre` → `autre`.**
+
+**Tension 1** — `cloture` n'est **pas** une 3ᵉ feature : c'est une **extraction pure** vers `brain/components/`, donc du lot contrat (L2). Restent `autre` + `chronometre`, deux features : le signal de coupe tire. **Pas de veto** — le couplage EST l'entrée (décision 4) — mais je les tiens dans **un seul lot**, ce qui supprime aussi le risque de libellé recopié. Si le comité élargit le périmètre, l'itération se coupe.
+
+**Tension 2** — tranchée en Proposition 1 : dans `temps.ts`, **jamais chez les appelants**. `regles.ts` n'importe que `utils/heures` → aucun cycle.
+
+**VERDICT** — **recevable sous réserve** (objections 1 et 2 tenues).
+
+---
+
+## ANNEXE — § lots
+
+Ordre : **L1 ∥ L2** (aucun fichier ni signature commune), puis **L3**.
+
+| Lot | Titre | `contrat` ? | Fichiers (N)euf / (R)epris | Signature exposée ou consommée |
+|---|---|---|---|---|
+| **L1** | Substitution du temps « Autre » — calcul, clés, service, route | **oui** | (R) `src/brain/persistenceKeys.ts` · `src/brain/utils/temps.ts` · `src/brain/utils/rapport.ts` · `src/brain/seance/contrats.ts` · `src/brain/seance/lectures.ts` · `src/brain/seance/periode.ts` · `src/brain/SeanceService.ts` · `src/routes.ts` · `stryker.config.json` · les fixtures `src/brain/tests/*.test.ts` que le champ requis rougit — (N) `src/brain/seance/ajustementAutre.ts` · `src/brain/tests/ajustementAutre.test.ts` | **Expose** — `PREFIXE_AJUSTEMENT_AUTRE = 'ajustement-autre/'` · `cleAjustementAutre(jour: JourISO): string` (lève sur jour mal formé, garde de `cleAutre`) · `type AjustementAutre = { readonly jour: JourISO; readonly dureeMs: number }` (le jour est **dans la valeur**, comme `EntreeJournee.jour`) · `SourcesJour` += `readonly autreImposeMs: number \| null` (**requis**) et `intervalleEnCours: { readonly debut: number; readonly categorie: CategorieTemps } \| null` · `SourcesJourVentilables = Omit<SourcesJour,'plages'> & { readonly plages: readonly PlageCategorisee[] }` · `autreDuJourMs(sources: SourcesJour, instant: number): number` (= `autreImposeMs ?? Σ autresClos + en-cours « autre » du jour` — **site unique de KR-076**) · `totaliserJourMs` / `ventilerJourMs` / `agregerPeriode` **signatures inchangées** · `type JourneeAutre = { jour: JourISO; mesureMs: number; ajusteMs: number \| null; totalAutreMs: number; autreEnCours: boolean }` · `CumulJour` += `readonly autreAjuste: boolean` · `SeanceService.listerJourneesAutre(): Promise<readonly JourneeAutre[]>` (antichronologique, **sans borne**) · `SeanceService.definirAjustementAutre(jour: JourISO, dureeMs: number): Promise<{ ok: true } \| { ok: false; motif: 'autre-en-cours' }>` · `SeanceService.retirerAjustementAutre(jour: JourISO): Promise<void>` (livré + testé, sans interface) · `ROUTE_AUTRE` dans `src/routes.ts`. Écritures via `enSerie`. `sourcesPeriodeImpl` : **4ᵉ énumération** `keys(PREFIXE_AJUSTEMENT_AUTRE)` qui **crée** le jour absent (KR-074) ; `chrono/intervalle-actif` reste lu **en dernier**. `mutate` += `rapport.ts` (KR-043/064). |
+| **L2** | `ChampDureeHHMM` monte en `brain/components/` | **oui** | (N) `src/brain/components/ChampDureeHHMM.tsx` · `src/brain/components/ChampDureeHHMM.module.css` · `src/brain/tests/ChampDureeHHMM.test.tsx` — (R) `src/brain/components/index.ts` · `src/features/cloture/components/BlocJournees.tsx` · `src/features/cloture/components/BlocJournees.module.css` · `src/features/cloture/tests/BlocJournees.test.tsx` | **Expose** — `ChampDureeHHMM({ dureeMs, ariaLabel, onChanger }: { dureeMs: number; ariaLabel: string; onChanger: (dureeMs: number) => void }): JSX.Element` — porte `type="time"`, `step={PAS_SECONDES}`, `max={DUREE_MAX_HHMM}`, la garde `estDureeRepresentableEnHHMM` **avant** rendu (KR-069, jamais `Math.min`), le repli « hors barème » et la garde silencieuse du champ vidé. `BlocJournees` **perd son `<input>`** et l'appelle : comportement et tests existants **inchangés**. |
+| **L3** | L'écran des journées « Autre », atteignable depuis l'Accueil | non | (N) `src/features/autre/index.ts` · `.../components/EcranAutre.tsx` (+ `.module.css`) · `.../components/LigneJourneeAutre.tsx` (+ `.module.css`) · `.../hooks/useJourneesAutre.ts` · `.../tests/EcranAutre.test.tsx` · `.../tests/useJourneesAutre.test.tsx` — (R) `src/CompositionEcrans.tsx` · `src/features/chronometre/components/BlocCumulJour.tsx` (+ `.module.css`) · `src/features/chronometre/components/EcranAccueil.tsx` · `src/features/chronometre/tests/BlocCumulJour.test.tsx` | **Consomme** L1 (`listerJourneesAutre`, `definirAjustementAutre`, `CumulJour.autreAjuste`, `ROUTE_AUTRE`) et L2 (`ChampDureeHHMM`). Ne construit **aucune** `SourcesJour`, ne lit **aucune** clé, ne recalcule **aucun** total. Bloc date + cumul de l'Accueil rendu actionnable (clic **et** clavier, CA-LST-2) ; pastille d'état sur `--color-secondary`. **Aucun import `chronometre` ↔ `autre`** : les deux vivent dans ce lot, jamais dans deux. |
+
+Fichiers lus : `temps.ts`, `rapport.ts`, `lectures.ts`, `periode.ts`, `BlocJournees.tsx` (+ `Grep` sur `contrats.ts`, `persistenceKeys.ts`, `regles.ts`).

@@ -1,0 +1,112 @@
+{
+	"bugs": [
+		{
+			"id": "BUG-050",
+			"date": "2026-08-13",
+			"feature": "chronometre",
+			"discovered_at": "iteration-7",
+			"symptom": "La garde de generation censee proteger le .catch() de l'effet de montage de useSeanceCourante.charger() contre une resolution hors ordre (KR-038) n'etait exercee par aucun test -- les 72 tests de chronometre restaient tous verts apres neutralisation manuelle de cette garde (mutation appliquee par la QA mode B).",
+			"root_cause": "Le plan citait la garde de generation comme contrainte non negociable pour les DEUX points d'ecriture (corps de charger() et .catch() de montage) ; le code livrait bien les deux, mais un seul avait un test dedie a la premiere livraison du lot. Trouve par la QA en verification mode B (contexte neuf, mutation manuelle), avant presentation utilisateur.",
+			"fix": "Nouveau test useSeanceCourante.test.tsx : reproduit le scenario exact (chargement de montage en vol, un geste plus recent ecrit un etat, puis le chargement de montage rejette en retard) et prouve que l'etat plus recent n'est pas efface.",
+			"mitigation": "Verification par mutation manuelle (neutraliser la garde, confirmer que seul le nouveau test rougit, retirer) systematisee pour toute garde a deux points d'ecriture -- portee en RETOUR-COMITE de chronometre-it7.revue.md.",
+			"regression_test": "useSeanceCourante.test.tsx -- 'un montage qui rejette apres un geste plus recent n efface pas l etat qu il a deja pose'",
+			"severity": "minor"
+		},
+		{
+			"id": "BUG-051",
+			"date": "2026-08-13",
+			"feature": "chronometre",
+			"discovered_at": "iteration-7",
+			"symptom": "Le critere 'ecran masque, zero rafraichissement periodique' n'etait prouve que sur un montage direct a actif=false -- le seul chemin reellement atteint en production (l'Accueil, monte une fois avec actif=true a la base de la pile, masque ensuite par un ecran pousse par-dessus) n'etait exerce par aucun test. Le mutant qui retire actif des dependances de l'effet du minuteur survivait aux 10 tests du lot.",
+			"root_cause": "Les tests 'masque' montaient directement avec actif=false plutot que de simuler la transition reelle (rerender de true vers false sur un composant deja monte) -- un oubli de topologie de montage, pas un defaut du code lui-meme (la garde etait deja correcte). Trouve par le tech-lead en revue de PR (lecture du code + mutation cible), avant presentation utilisateur.",
+			"fix": "Nouveau test useRafraichirPeriodiquement.test.tsx : rerender actif=true -> false sur un composant deja monte, minuteur deja arme, confirme son arret. Jumeau composant dans EcranAccueil.rafraichissement.test.tsx (auSommet true -> false).",
+			"mitigation": "Pour tout hook pilote par une prop booleenne d'activation, tester la TRANSITION sur un composant deja monte, pas seulement les deux valeurs statiques au montage.",
+			"regression_test": "useRafraichirPeriodiquement.test.tsx -- 'actif passe de true a false sur un composant deja monte : le minuteur deja arme s arrete'",
+			"severity": "major"
+		},
+		{
+			"id": "BUG-052",
+			"date": "2026-08-13",
+			"feature": "chronometre",
+			"discovered_at": "iteration-8",
+			"symptom": "Le describe 'SeanceService -- exclusivite des seances en pause (CA-CHR-9)' n'assertait que les statuts, l'intervalle actif et le pointeur -- jamais le registre journee/ (le temps de travail reellement credite). Un bug qui crediterait le temps absorbe a la mauvaise seance (id de la seance qui demarre au lieu de l'id de la seance absorbee) aurait laisse toutes les assertions existantes vertes.",
+			"root_cause": "Le plan (chronometre-it8.plan.md) n'exigeait explicitement que la cardinalite des statuts et l'exclusivite de l'intervalle actif -- la donnee produit reellement en jeu (le temps credite par journee) n'a ete nommee ni dans les criteres ni dans les tests nommes du plan. Trouve par le tech-lead en revue de PR (lecture du code contre bascules.ts/demarrage.ts), avant presentation utilisateur.",
+			"fix": "Ajout, en fin de chaque it du describe CA-CHR-9, de l'etat exact du grand livre : EntreeJournee pour chaque seance passee en pause (duree creditee, jour de la borne de debut), aucune entree pour la seance encore en cours, cardinalite de keys(PREFIXE_JOURNEE).",
+			"mitigation": "Toute non-regression sur une bascule qui verse du temps de travail doit asserter le registre journee/, pas seulement le statut de la seance -- le statut peut etre juste pendant que le temps est credite au mauvais id.",
+			"regression_test": "demarrageSeance.test.ts -- 'CA-CHR-9 -- pause de A, demarrage de B puis C : chaque precedente reste en pause octet pour octet, une seule en cours' et 'CA-CHR-9 -- extension a 4 seances : 3 pauses simultanees sans interference'",
+			"severity": "major"
+		},
+		{
+			"id": "BUG-053",
+			"date": "2026-08-13",
+			"feature": "catalogue",
+			"discovered_at": "iteration-3",
+			"symptom": "Les 7 entrées textes_exacts ajoutées/corrigées dans specification.json (dialogue_supprimer_titre, dialogue_archiver_titre, dialogue_supprimer_corps, dialogue_archiver_corps, dialogue_supprimer_cta, dialogue_archiver_cta, titre_formulaire_vue) avaient perdu tous leurs accents et apostrophes français (« n a jamais ete fabriquee » au lieu de « n'a jamais été fabriquée »), alors que le texte réellement livré dans FicheModele.tsx était correct.",
+			"root_cause": "L'orchestrateur a écrit ces 7 valeurs via un script node -e passé en ligne de commande Bash sans vérifier l'encodage transmis par le shell — les caractères accentués UTF-8 ont été silencieusement remplacés par leur équivalent ASCII le plus proche. Une divergence entre la documentation (specification.json, censée être la copie exacte) et le code livré, jamais entre l'utilisatrice et l'écran.",
+			"fix": "Réécriture des 7 clés via un script .cjs écrit avec le tool Write (préserve l'UTF-8), relu et affiché en sortie pour confirmation visuelle avant écriture définitive.",
+			"mitigation": "Toute écriture de texte français dans un fichier via un outil shell doit passer par un fichier écrit avec le tool Write (encodage garanti), jamais par une chaîne inline dans une commande Bash — même node -e avec guillemets doubles a été affecté.",
+			"regression_test": "Aucun (texte de documentation, pas de logique) — vérifié manuellement par relecture de la valeur écrite (node -e affichant la chaîne) après correction ; QA mode B l'a signalé en confrontant specification.json au code source réel.",
+			"severity": "minor"
+		},
+		{
+			"id": "BUG-054",
+			"date": "2026-08-13",
+			"feature": "catalogue",
+			"discovered_at": "iteration-3",
+			"symptom": "ESPACE_INSECABLE, dans src/features/catalogue/utils/texteMontant.ts (extrait tel quel de LigneCatalogue.tsx, it1) et dans son jumeau src/features/cloture/components/FormulaireSeance.tsx, contient un espace ASCII normal (U+0020) et non un espace insécable (U+00A0) malgré son nom et le contrat de design qui revendique l'insécable (catalogue-it1.plan.md §3).",
+			"root_cause": "Defaut deja present sur main avant cette iteration (introduit en it1 de catalogue, jumele dans cloture) — l'extraction de texteMontant.ts au raffinage it3 (revue tech-lead) l'a copie fidelement, sans le corriger ni l'aggraver.",
+			"fix": "Aucun dans cette iteration — trouve par la revue tech-lead de catalogue-it3, hors perimetre du lot (deux sites, dont un dans cloture, a corriger ensemble pour ne pas diverger).",
+			"mitigation": "A traiter en une passe coordonnee qui corrige les deux constantes ET les assertions de test qui epinglent deja la chaine avec un espace ASCII ('28,00 €' etc.) — sinon la correction casse les tests existants sans qu'ils disent pourquoi.",
+			"regression_test": "Aucun (pas encore corrige) — a ecrire avec le correctif.",
+			"severity": "minor"
+		},
+		{
+			"id": "BUG-055",
+			"date": "2026-08-14",
+			"feature": "production",
+			"discovered_at": "iteration-5",
+			"symptom": "Après une reprise réussie depuis Production (bouton « Reprendre », statut pause/termine -> demarre), le focus perdu (le bouton « Reprendre » qui l'avait se démonte) retombait sur <body> et n'y restituait jamais — perte de position clavier pour l'utilisatrice au clavier/lecteur d'écran.",
+			"root_cause": "EcranProduction.tsx ne portait aucun effet de restitution de focus pour ce cas : la restitution existante (idSeanceSupprimeeRef) ne couvre que la ligne qui DISPARAÎT (suppression), pas une ligne qui RESTE affichée mais dont un bouton enfant se démonte (reprise).",
+			"fix": "Nouvel effet keyed sur [seances, ecran.presentation] (idSeanceRepriseRef) : si le focus est retombé sur <body> après une reprise, replie sur le bouton d'ouverture (.zoneOuverture) de LA MÊME ligne, avec repli sur la sortie d'en-tête si la ligne a par ailleurs disparu.",
+			"mitigation": "Toute future affordance de ligne qui peut démonter SON PROPRE bouton (sans faire disparaître la ligne) doit prévoir sa propre restitution de focus — le patron « idSeanceSupprimeeRef » (ligne disparue) et « idSeanceRepriseRef » (bouton enfant disparu, ligne intacte) sont deux cas distincts, pas interchangeables.",
+			"regression_test": "Probée au moment du correctif (retrait/restauration, rouge confirmé) dans src/features/production/tests/EcranProduction.test.tsx. SUPERSEDÉ le même jour (retour utilisateur direct, avant commit) : le bouton « Reprendre » qui démontait a été retiré de la ligne Production (déplacé vers l'écran de détail) — le patron de restitution qu'il exigeait (idSeanceRepriseRef) n'a plus d'appelant, retiré avec lui.",
+			"severity": "major"
+		},
+		{
+			"id": "BUG-056",
+			"date": "2026-08-14",
+			"feature": "production",
+			"discovered_at": "iteration-5",
+			"symptom": "Le correctif de BUG-055 (focus posé programmatiquement sur .zoneOuverture) révélait la ligne par effet de bord (bouton « Suppr. » visible) et faisait avaler le PREMIER clic suivant sur cette même ligne par LigneBalayable — reproduit dans un test d'intégration (src/tests/App.test.tsx) qui cliquait la ligne juste après une reprise pour rouvrir la clôture : router.ecranCourant().id restait 'production' au lieu de passer à 'cloture'.",
+			"root_cause": "brain/components/LigneBalayable.tsx (handleFocus) révèle la ligne pour TOUT focus entrant qui n'est pas restitué par son propre mécanisme interne (restitutionFocusRef, privé, réservé à son geste Escape) — un focus programmatique posé depuis un composant appelant (EcranProduction) n'a aucun moyen de se faire reconnaître comme une restitution légitime. La ligne révélée consomme alors le clic suivant (LigneBalayable.handlePointerUp : clicConsommeRef = franchi || revele), même en l'absence de tout geste de balayage réel — userEvent.click() dispatche aussi un pointerdown/pointerup synthétique.",
+			"fix": "EcranProduction.tsx appelle setIdLigneRevelee(null) dans le MÊME tick que boutonCible.focus() (React 18 regroupe les deux appels du même setter dans le même effet, seul le dernier compte) — neutralise la révélation accidentelle sans jamais l'exposer à l'écran ni la laisser survivre au-delà du rendu suivant.",
+			"mitigation": "Toute restitution de focus programmatique ciblant un élément à l'intérieur de LigneBalayable doit neutraliser explicitement idLigneRevelee dans le même tick — LigneBalayable n'expose aucune API pour un focus « silencieux » venu de l'extérieur (restitutionFocusRef reste privé par contrat, brain-it4 désaccord 2/3). Si un 3e appelant rencontre ce même besoin, la primitive elle-même devra exposer ce contrat plutôt que de laisser chaque appelant réinventer la neutralisation.",
+			"regression_test": "Probé au moment du correctif (retrait/restauration, rouge confirmé) dans src/features/production/tests/EcranProduction.test.tsx et src/tests/App.test.tsx. SUPERSEDÉ le même jour (retour utilisateur direct, avant commit) : l'affordance « Reprendre » a été déplacée de la ligne Production vers l'écran de détail de la séance (BUG-056 concernait le code de la ligne, retiré) — la leçon (KR-039) reste valide et RECONFIRMÉE ailleurs, voir BUG-057.",
+			"severity": "major"
+		},
+		{
+			"id": "BUG-057",
+			"date": "2026-08-14",
+			"feature": "production",
+			"discovered_at": "iteration-5",
+			"symptom": "Après un retour utilisateur direct (l'affordance « Reprendre » déplacée de la ligne Production vers l'écran de détail de la séance, BUG-055/BUG-056 retirés avec le code qui les portait), un nouveau test bout-en-bout (ouvrir une ligne, reprendre depuis son détail, revenir sur Production, rouvrir la MÊME ligne) échouait : le second clic sur la ligne ne naviguait plus vers la clôture, `router.ecranCourant().id` restait 'production'.",
+			"root_cause": "Le mécanisme de restitution de focus AU RETOUR d'un écran poussé (`idLigneOuverteRef`/`attenteRestitutionRef`, EcranProduction.tsx, en place depuis l'itération 2 — KR-026) pose `focus()` sur le bouton de la ligne rouverte, à l'intérieur de `LigneBalayable`, sans neutraliser `idLigneRevelee` — même défaut que BUG-056 (KR-039), mais dans un chemin de code PRÉ-EXISTANT depuis it2, jamais exercé par un test qui rouvrait la même ligne juste après un retour. Le second clic (ouvrir → reprendre → retour → rouvrir) est exactement le parcours que le nouveau positionnement de « Reprendre » rend courant, et c'est ce parcours qui l'a révélé.",
+			"fix": "Le même correctif que BUG-056 (`setIdLigneRevelee(null)` dans le même tick que `boutonCible.focus()`), posé au site de restitution « au retour » plutôt qu'au site (retiré) de la reprise depuis la liste.",
+			"mitigation": "KR-039 s'applique à TOUT site de `EcranProduction.tsx` qui pose `focus()` sur un élément à l'intérieur de `LigneBalayable`, pas seulement à un site neuf — un correctif ponctuel sur un seul site ne suffit pas si le composant en gagne un second plus tard. Grep `boutonCible.focus()`/`.focus()` dans ce fichier avant toute future modification qui touche la restitution de focus.",
+			"regression_test": "src/tests/App.test.tsx — « reprendre une seance terminee depuis son detail, ajouter du temps, re-cloturer sans toucher aux champs conserve 12/28 » (le second clic sur la ligne, après retour, est ce qui distingue ce test des parcours déjà couverts). Probé (retrait/restauration du correctif, rouge confirmé).",
+			"severity": "major"
+		},
+		{
+			"id": "BUG-058",
+			"date": "2026-08-16",
+			"feature": "cloture",
+			"discovered_at": "regression",
+			"symptom": "L'anneau de focus clavier du champ Objets (`AjusteurPas.module.css`, `.valeur:focus-visible { outline: 2px solid var(--color-primary); outline-offset: 2px }`) était entièrement invisible depuis que `.valeur` est devenue un `<input>` saisissable (0.1.21, retour utilisateur 2026-08-16 précédent) — un `outline-offset` de 2px dépasse le filet de 1px de `.ajusteur`, clippé par son `overflow: hidden`.",
+			"root_cause": "`overflow: hidden` posé sur `.ajusteur` à l'origine (itération 1) pour clipper l'angle droit des boutons −/+ flush contre l'angle arrondi de la boîte — jamais reconsidéré quand `.valeur` est passée de `<span>` à `<input>` à l'itération 5, alors qu'un champ interactif porte un anneau de focus que le `<span>` qu'il remplaçait n'avait jamais eu. Trouvé en revue de PR tech-lead d'un lot sans rapport (pied d'écran fixe/CTA vert/blanc tournant) qui retirait la même règle pour une autre raison.",
+			"fix": "`overflow: hidden` retiré de `.ajusteur` (`AjusteurPas.module.css`) — un `padding` horizontal ajouté au même lot écarte déjà les boutons du bord arrondi, rendant le clipping inutile pour sa raison d'être d'origine ET la régression avec.",
+			"mitigation": "Un `overflow: hidden` posé pour clipper un angle droit contre un bord arrondi doit être réexaminé au jour où le contenu interposé gagne un état interactif (focus, sélection) — l'anneau déborde presque toujours du filet qu'un simple padding aurait suffi à respecter.",
+			"regression_test": "AjusteurPas.test.tsx — '.ajusteur ne porte aucune regle overflow (BUG-058, non-regression)' (lecture du module CSS, même patron que CoquilleEcran.test.tsx et BoutonActionDangereuse.test.tsx).",
+			"severity": "minor"
+		}
+	]
+}

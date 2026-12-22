@@ -1,0 +1,31 @@
+/*
+ * Base partagée des quatre teintes de catégorie de TEMPS DE TRAVAIL — consommée
+ * par `composes` depuis `VueRapport.module.css` (barre de répartition du
+ * rapport) et `Histogramme.module.css` (pans de barre ET pastille de légende du
+ * graphique, CA-STA-4 : la légende est identique d'une vue à l'autre). Tokens
+ * uniquement -- src/styles/tokens/tokens.garde.test.ts balaie ce fichier.
+ *
+ * Quatre classes, pas cinq : la bande Vacances est l'it6, et `CategorieTemps`
+ * exclut `vacances` au type (`src/brain/regles.ts`) -- une cinquième classe ici
+ * serait du style mort.
+ *
+ * Un seul fichier de vérité pour ces quatre teintes : les deux vues qui les
+ * composent ne les redéfinissent plus chacune de leur côté, et une reteinte ne se
+ * fait donc plus qu'à un seul endroit.
+ */
+
+.production {
+	background: var(--color-data-production);
+}
+
+.autre {
+	background: var(--color-data-autre);
+}
+
+.marche {
+	background: var(--color-data-marche);
+}
+
+.boutique {
+	background: var(--color-data-boutique);
+}

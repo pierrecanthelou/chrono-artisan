@@ -1,0 +1,31 @@
+/*
+ * État vide partagé des vues Graphique et Moyennes (CA-STA-1, contrat de design
+ * § 3, lignes « Vide Graphique » / « Vide Moyennes ») — carte habitée, jamais un
+ * panneau blanc, et **sans bouton** (les deux vues n'ont rien à créer ici : leur
+ * contenu se déduit des séances déjà terminées). Tokens uniquement --
+ * src/styles/tokens/tokens.garde.test.ts balaie ce fichier.
+ */
+
+.carte {
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap-8);
+	padding: var(--gap-14);
+	background: var(--color-surface);
+	border-radius: var(--radius-field);
+	text-align: center;
+}
+
+.titre {
+	margin: 0;
+	font-size: var(--text-13);
+	font-weight: var(--weight-medium);
+	color: var(--color-ink-muted);
+}
+
+.note {
+	margin: 0;
+	font-size: var(--text-11);
+	color: var(--color-ink-muted);
+}

@@ -1,0 +1,48 @@
+/*
+ * Écran « Temps « Autre » » — zone de liste, même patron que
+ * `EcranCreneaux.module.css` (feature `creneaux`) : `CoquilleEcran.module.css`
+ * pose déjà `.contenu{flex:1;min-height:0;padding:0 20px 20px}` et
+ * `.enTete{flex:none}`, jamais touché par ce lot — c'est ce qui tient l'écran en
+ * une hauteur (CA-NAV-8) sans qu'un pixel de marge ne soit répété ici. Tokens
+ * uniquement — src/styles/tokens/tokens.garde.test.ts balaie ce fichier.
+ *
+ * `.ligneVide` (CA-LST-6, plan §3) — même hauteur qu'une vraie ligne
+ * (`LigneJourAutre.module.css` `.ligne`), NON désactivée : simple `<div>`
+ * texte, jamais une ligne au barème atténué de CA-AUT-6 (les deux motifs
+ * « vide » et « refusé » ne partagent aucun style).
+ */
+
+.liste {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap-6);
+	margin: 0;
+	padding: 2px 0 0;
+	list-style: none;
+}
+
+.element {
+	display: flex;
+}
+
+.element > * {
+	width: 100%;
+}
+
+.ligneVide {
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	min-height: var(--size-row-min);
+	background: var(--color-surface);
+	border-radius: var(--radius-field);
+	padding: var(--gap-6) var(--gap-14);
+	font-family: var(--font-body);
+	font-weight: var(--weight-regular);
+	font-size: var(--text-13);
+	line-height: var(--line-height-paragraph);
+	color: var(--color-ink-muted);
+}

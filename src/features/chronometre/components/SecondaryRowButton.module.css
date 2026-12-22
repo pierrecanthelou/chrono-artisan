@@ -1,0 +1,68 @@
+/*
+ * SecondaryRowButton — bouton-rangée secondaire de l'Accueil (« Autre »,
+ * itération 5, CA-CHR-6/7/8).
+ *
+ * Valeurs relevées sur project/Atelier Artisan.dc.html (écran Accueil, l.218,
+ * `subBg`/`subFg`/`subBorder`) — tokens uniquement, `tokens.garde.test.ts`
+ * balaie ce fichier. `--size-secondary-button` (68px) et `--inset-screen-side`
+ * (20px, axe horizontal du padding) sont déjà posés dans dimensions.css : ce
+ * bouton existait déjà dans le budget de hauteur de l'Accueil depuis it2/it4,
+ * ce lot ne fait que le poser dans le DOM.
+ *
+ * `.toneGoldActive` (l.190, `otherBg`/`otherFg`/`otherBorder`) retirée à
+ * l'itération 10 (.claude/raffinage/chronometre-it10.plan.md §5) : le
+ * slot-swap avec `HeroEmptyAction` a fait perdre à ce tone son dernier
+ * appelant, `.toneNeutral` reste seule et désormais inconditionnelle.
+ */
+
+.bouton {
+	min-height: var(--size-secondary-button);
+	width: 100%;
+	min-width: 0;
+	box-sizing: border-box;
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-button);
+	font-family: var(--font-body);
+	font-weight: var(--weight-medium);
+	font-size: var(--text-15);
+	text-align: left;
+	padding: 0 var(--inset-screen-side);
+	cursor: pointer;
+	display: flex;
+	align-items: center;
+	gap: var(--gap-12);
+}
+
+/* Icône jamais compressée par le libellé — remplace un style en ligne sur une
+   valeur statique (revue de PR it5). */
+.icone {
+	flex: none;
+}
+
+/* Un nom de création est de longueur libre (`ReferenceField` n'impose aucun
+   `maxLength`) : sans troncature, un libellé long déborde et se fait couper par
+   `.ecran { overflow: hidden }` plutôt que de rester lisible — même parade que
+   `.pilule` d'ActiveSessionCard (revue de PR it5). */
+.libelle {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.bouton:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}
+
+.toneNeutral {
+	background: var(--color-surface);
+	color: var(--color-ink);
+	border-color: var(--color-border);
+}
+
+/* N'affecte que le texte/icône (`currentColor`), jamais le fond ni la bordure
+   (`.toneNeutral`) — le bouton reste identifiable dans son tone d'origine. */
+.inerte {
+	color: var(--color-text-attenuated);
+}

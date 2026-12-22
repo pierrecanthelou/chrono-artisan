@@ -1,0 +1,53 @@
+{
+	"_comment": "Archive par temps de bug_history.json — scindée le 2026-08-11 (production, itération 3, 2e franchissement du plafond de budget de contexte, docs/WORKFLOW.md § Budget de contexte). Contient BUG-032 à BUG-034 (production itération 1) et BUG-035 (production itération 2). Lecture non obligatoire à chaque session — bug_history.json reste la seule lecture mandatée, celle-ci est une référence historique.",
+	"bugs": [
+		{
+			"id": "BUG-032",
+			"date": "2026-08-10",
+			"feature": "production",
+			"discovered_at": "iteration-1",
+			"symptom": "Le premier regression_test de BUG-029 (\"la restauration ne leve pas et ne cible pas un noeud detache\") ne pouvait JAMAIS echouer, avec ou sans le correctif : `.focus()` sur un noeud detache est un no-op silencieux en jsdom comme dans un navigateur reel (jsdom/living/helpers/focusing.js verifie isConnected en interne), donc `.not.toThrow()` et une assertion sur document.activeElement passent quel que soit le code de MenuPrincipal.tsx. Meme famille que BUG-024 (test vert pour une raison differente de celle qu'il affirme), plus grave ici : aucune autre couverture n'existait pour cette garde.",
+			"root_cause": "Test ecrit en simulant l'ABSENCE d'effet observable (pas d'erreur, pas de focus errant) plutot qu'en espionnant l'APPEL lui-meme -- la seule chose que la garde `isConnected` change reellement. Trouve par le tech-lead en revue de PR (2e passage), qui a lu le code source de jsdom pour le prouver plutot que de le supposer.",
+			"fix": "src/brain/tests/MenuPrincipal.test.tsx : `jest.spyOn(declencheur, 'focus')` pose avant le demontage ; l'assertion devient `expect(espionFocus).not.toHaveBeenCalled()` -- rouge sans la garde (le code appelle `.focus()` inconditionnellement), vert avec (la garde empeche l'appel).",
+			"mitigation": "La garde `isConnected` de MenuPrincipal.tsx est desormais reellement verrouillee -- un retrait accidentel du garde-fou fait rougir ce test.",
+			"regression_test": "src/brain/tests/MenuPrincipal.test.tsx - \"si le declencheur a ete demonte avant la fermeture (navigation), la restauration ne l appelle pas (KR isConnected)\"",
+			"severity": "major"
+		},
+		{
+			"id": "BUG-033",
+			"date": "2026-08-10",
+			"feature": "production",
+			"discovered_at": "iteration-1",
+			"symptom": "La mitigation de BUG-029 affirmait « la tabulation reste au moins previsible (elle ne remonte pas au <body>) » -- faux : avec COMME sans la garde isConnected, le focus reste au meme endroit (`.focus()` sur noeud detache etant deja un no-op partout). Un journal append-only qui affirme un comportement inexistant devient un precedent errone pour les revues suivantes.",
+			"root_cause": "Redaction du texte de mitigation avant la verification fine du comportement jsdom -- corrige dans la meme passe que BUG-032, par le meme constat du tech-lead.",
+			"fix": "bug_history.json : mitigation de BUG-029 reformulee -- garde d'intention defensive, pas un changement de comportement observable ; la position finale du focus n'est pas traitee par cette iteration.",
+			"mitigation": "Documentation seule, aucun changement de comportement de production.",
+			"regression_test": "Aucun (defaut de documentation).",
+			"severity": "minor"
+		},
+		{
+			"id": "BUG-034",
+			"date": "2026-08-10",
+			"feature": "production",
+			"discovered_at": "iteration-1",
+			"symptom": "L'en-tete de la nouvelle archive bug_history.0.2.json affirmait contenir des bugs des « iterations 1 et 5 » de cloture, alors que les cinq entrees archivees (BUG-017 a BUG-021) couvrent en realite les iterations 1 a 3 (discovered_at verifie un par un) -- aucune n'est de l'iteration 5.",
+			"root_cause": "En-tete redige par extrapolation depuis bug_history.json plutot que releve champ par champ sur les entrees reellement deplacees. Trouve par le tech-lead en revue de PR (2e passage).",
+			"fix": "bug_history.0.2.json : en-tete corrige en « iterations 1 a 3 ».",
+			"mitigation": "Documentation seule, aucun changement de comportement.",
+			"regression_test": "Aucun (defaut de documentation).",
+			"severity": "minor"
+		},
+		{
+			"id": "BUG-035",
+			"date": "2026-08-11",
+			"feature": "production",
+			"discovered_at": "iteration-2",
+			"symptom": "Critere #6 du plan (etiquete niveau bout-en-bout, lots 1+2) n'etait verifie qu'au niveau composant : EcranAccueil.test.tsx simule auSommet a la main, sans jamais passer par le vrai Router/App. Aucun test n'ouvrait reellement la cloture depuis une ligne de Production pour la MEME seance que la carte active de l'Accueil, ni ne verifiait que l'Accueil survit (meme noeud DOM) a un aller-retour a travers trois couches empilees (Accueil sous Production sous Cloture) -- exactement le chemin que le mecanisme de pile (KR-026) est cense garantir.",
+			"root_cause": "Le lot 2 a couvert les scenarios Production-seule (liste, focus, suppression) et le lot 1 a couvert useSeanceCourante en isolation, mais aucun des deux n'a recompose le chemin cross-feature complet -- chacun a teste son propre perimetre, personne n'a rejoue l'assemblage. Trouve par QA mode B, avant presentation utilisateur.",
+			"fix": "src/tests/App.test.tsx : nouveau test 'carte Accueil cloturee depuis Production disparait sans remontage' -- cree une seance active, capture le noeud de region Accueil AVANT navigation, va sur Production via le menu, clique la ligne de cette meme seance, la cloture, revient (deux pop), verifie que la carte a disparu ET que la region Accueil est le MEME noeud DOM qu'au premier rendu.",
+			"mitigation": "Le critere #6 est desormais verifie au niveau annonce par le plan (bout-en-bout), pas seulement au niveau composant.",
+			"regression_test": "src/tests/App.test.tsx - \"carte Accueil clôturée depuis Production disparaît sans remontage (CA-NAV-6, corollaire KR-026, critère #6)\"",
+			"severity": "major"
+		}
+	]
+}

@@ -1,0 +1,71 @@
+/*
+ * Bouton d'action dangereuse — valeurs relevées sur
+ * project/Atelier Artisan.dc.html l.283-288 (écran « Terminer la séance »,
+ * zone basse du corps défilable), tokens uniquement :
+ * src/styles/tokens/tokens.garde.test.ts balaie ce fichier.
+ *
+ * Déplacé tel quel depuis features/cloture/components/BlocActionsSeance.module.css
+ * à la promotion du composant (itération 3 de `catalogue`) — aucune règle n'a
+ * changé, seuls les deux sélecteurs de ton ont été renommés d'après la prop qui
+ * les choisit (`.archiver` → `.tonPrimaire`, `.supprimer` → `.tonDestructif`).
+ * L'empilement des boutons, lui, reste chez l'appelant : cette primitive n'en
+ * dessine qu'un.
+ */
+
+.bouton {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: var(--size-input);
+	border-radius: var(--radius-field);
+	background: var(--color-surface);
+	font-family: var(--font-body);
+	font-weight: var(--weight-medium);
+	font-size: var(--text-15);
+	text-align: left;
+	padding: 0 var(--inset-screen-side);
+	cursor: pointer;
+	display: flex;
+	align-items: center;
+	gap: var(--gap-10);
+}
+
+.bouton svg {
+	flex: none;
+	width: var(--text-20);
+	height: var(--text-20);
+	stroke-width: var(--stroke-icon);
+}
+
+.bouton:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}
+
+/*
+ * Réversible : rien n'est perdu (archiver une séance la laisse comptée dans les
+ * rapports et les moyennes, CA-FIN-8). Contour vert doux, jamais l'aplat
+ * primaire — ce n'est pas le CTA de l'écran.
+ *
+ * `--color-primary`, pas `--color-border` : retour utilisateur 2026-08-16,
+ * écart assumé retiré de la fidélité au rendu canonique (contour neutre au
+ * canonique). Aligne le bouton de ligne sur le CTA déjà vert de son propre
+ * dialogue (`DialogueConfirmation.confirmerPrimaire`, `background:
+ * var(--color-primary)`) — les deux annonçaient jusqu'ici deux registres
+ * différents pour la même action. Contraste épinglé par
+ * `tokens.garde.test.ts` (« le CTA secondaire vert tient le plancher 4,5:1 »),
+ * même doctrine que `.tonDestructif` ci-dessous.
+ */
+.tonPrimaire {
+	border: 1px solid var(--color-primary);
+	color: var(--color-primary);
+}
+
+/* Irréversible : même token que le CTA destructif de DialogueConfirmation
+   (KR-020 étendu au bouton de ligne, cloture-it5.plan.md §3/§8 désaccord 6) —
+   jamais --color-alert brut, sous le plancher 4,5:1 de CA-A11Y-1. Contraste
+   épinglé par tokens.garde.test.ts (« le bouton de ligne Supprimer tient le
+   plancher 4,5:1 sur --color-surface »). */
+.tonDestructif {
+	border: 1px solid var(--color-alert-strong);
+	color: var(--color-alert-strong);
+}

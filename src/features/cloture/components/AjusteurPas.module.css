@@ -1,0 +1,71 @@
+/*
+ * Stepper −/+ (AjusteurPas) — valeurs relevées sur project/Atelier Artisan.dc.html,
+ * grille Objets de l'écran « Terminer la séance » (l.236-240), tokens
+ * uniquement — src/styles/tokens/tokens.garde.test.ts balaie ce fichier.
+ *
+ * Itération 3 : les boutons (`.bouton`) vivent désormais dans
+ * PaireBoutonsPas.module.css (cloture-it3.plan.md §3.C) — seule la boîte
+ * fusionnée (`.ajusteur`) et la valeur affichée (`.valeur`) restent ici.
+ *
+ * Retour utilisateur (2026-08-16) : hauteur alignée sur `ChampMontant`
+ * (`--size-input`, 52px) — le canonique lui-même écarte les deux sur la même
+ * ligne « Objets/Prix » (44px le stepper l.237/239, 52px le prix l.246,
+ * `grid-template-columns: 1fr 1fr`). Écart assumé au canonique, pas un bug
+ * d'implémentation — voir AjusteurPas.tsx. Les boutons `PaireBoutonsPas`
+ * restent à 44px (`--size-touch-min`, seconde consommatrice `BlocJournees`,
+ * inchangée) ; `align-items: center` les recentre dans la boîte rehaussée
+ * plutôt que de les étirer.
+ *
+ * Second écart assumé, même date : un « blanc tournant » horizontal autour
+ * des boutons −/+ (`padding` + `gap`) — au canonique comme jusqu'ici, les deux
+ * boutons touchaient directement les bords de la boîte et la valeur centrale,
+ * sans le moindre espace. `overflow: hidden` disparaît avec eux : il ne
+ * servait qu'à clipper l'angle droit d'un bouton flush contre l'angle
+ * arrondi de la boîte — inutile dès que le padding les en écarte, et il
+ * clippait au passage l'anneau de focus de `.valeur:focus-visible`
+ * (`outline-offset: 2px`, plus large que la marge de 1px alors disponible),
+ * régression d'accessibilité non intentionnelle que ce retrait corrige aussi.
+ * Vertical INCHANGÉ : un padding vertical ferait déborder la boîte au-delà
+ * des 52px alignés sur ChampMontant ci-dessus.
+ */
+
+.ajusteur {
+	display: flex;
+	/* Centre les boutons PaireBoutonsPas (hauteur fixe --size-touch-min, hors
+	   du stretch par défaut) dans la boîte rehaussée par .valeur ci-dessous. */
+	align-items: center;
+	gap: var(--gap-6);
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-inner);
+	padding: 0 var(--gap-6);
+}
+
+.valeur {
+	/* Sandwichée entre les deux boutons de PaireBoutonsPas (order: 1 / 3) par
+	   l'ordre visuel CSS, jamais par l'ordre du DOM (elle est rendue APRÈS eux) —
+	   voir PaireBoutonsPas.module.css. Devenue un <input> (retour utilisateur
+	   2026-08-16, saisie directe) : centrage par text-align, plus par grid.
+	   `min-height` + `align-self: stretch` reproduisent exactement le mécanisme
+	   de ChampMontant.saisie/.boite (min-height sur le champ, la boîte suit) —
+	   même hauteur totale des deux boîtes de la ligne Objets/Prix, pixel pour
+	   pixel, jamais un nombre rapproché à l'oeil. */
+	order: 2;
+	flex: 1;
+	align-self: stretch;
+	min-width: 0;
+	min-height: var(--size-input);
+	border: 0;
+	background: transparent;
+	text-align: center;
+	font-family: var(--font-heading);
+	font-weight: var(--weight-semibold);
+	font-size: var(--text-26);
+	font-variant-numeric: tabular-nums;
+	color: var(--color-ink);
+}
+
+.valeur:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}

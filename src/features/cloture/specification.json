@@ -1,0 +1,377 @@
+{
+	"feature": "cloture",
+	"created_at": "2026-08-08",
+	"status": "done",
+	"plan": {
+		"goal": "Permettre à l’artisane de clôturer une séance de fabrication et de savoir immédiatement si la création la paie au-dessus du SMIC de référence.",
+		"design_contract": {
+			"reference_canonique": "project/Atelier Artisan.dc.html — data-screen-label=\"Terminer la séance\" (l.226-292) pour l'écran ; l.182-190 pour le 3e bouton d'Accueil (« Terminer la séance », déjà dessiné, jamais construit par chronometre — it3/it5 l'ont explicitement laissé hors DOM) ; l.1218-1222 pour les dialogues de confirmation Archiver/Supprimer. Logique de rendu lue l.1068-1145 (couleurs conditionnelles, libellés) — jamais comme source de valeur métier. Contrat de design complet : .claude/raffinage/cloture-cadrage/tour1-ux.md.",
+			"tokens_nouveaux": {
+				"--color-text-on-ink": "#FBFAF5 — sourcé docs/Atelier - critères d'acceptance.md § 9, tableau « Texte » (« aplat de donnée neutre — rentabilité au-dessus du SMIC »). Porté par le bandeau de taux dans ses DEUX états (au-dessus et en dessous du SMIC) : le canonique assigne la même teinte de texte aux deux fonds (--color-ink et --color-alert), l.1109."
+			},
+			"tokens_reutilises": [
+				"--color-ground #ECEBE4",
+				"--color-surface #FFFFFF",
+				"--color-ink #494632",
+				"--color-ink-muted #6B6752",
+				"--color-primary #6C7C03",
+				"--color-text-on-primary #FFFFFF",
+				"--color-primary-strong #5F6E03",
+				"--color-alert #FF4E00",
+				"--color-text-on-alert #FFFFFF",
+				"--color-attenuated-surface #DCDACB",
+				"--color-text-attenuated #5C5844",
+				"--color-border rgba(73,70,50,.22)",
+				"--color-divider rgba(73,70,50,.14)",
+				"--color-pill-on-primary rgba(42,40,24,.14)",
+				"--radius-inner 14px",
+				"--radius-field 16px",
+				"--radius-button 18px",
+				"--size-touch-min 44px",
+				"--size-input 52px",
+				"--size-action 56px",
+				"--size-secondary-button 68px",
+				"--gap-6 6px",
+				"--gap-10 10px",
+				"--text-10 / --text-11 / --text-15 / --text-20 / --text-26 / --text-44",
+				"--stroke-icon 1.8px"
+			],
+			"primitives": {
+				"brain/components/CoquilleEcran (enTete?, onSortir?)": "it1 — enTete: ReactNode, miroir de debutEnTete mais rendu en présentation NON-racine, à la place du <h1> dérivé de la route : le titre de cet écran est dynamique (la référence de la séance), pas un texte de route statique. ecran.titre reste le nom accessible (aria-label). onSortir?: () => void câble enfin l'affordance de sortie sur router.retour() — première fois qu'un vrai retour existe depuis l'it1 de chronometre (jusqu'ici aria-disabled partout) ; absent → comportement inerte inchangé.",
+				"brain/components/CoquilleEcran (piedEcran?)": "it5, retour utilisateur 2026-08-16 — pied fixe, dernier enfant de la section, hors du flux défilant de .contenu, séparé par border-top. Voir resolved_decisions.",
+				"brain/components/DialogueConfirmation": "it2 — nouveau, Radix. Premier vrai consommateur du dialogue de confirmation admis par le socle technique (docs/ROADMAP.md décision 6, CA-TEC-2 aucun style importé) : confirmer « Terminer ». Réutilisé tel quel par modifier() (it4) et archiver()/supprimer() (it5) — jamais réimporté ailleurs pour un autre besoin de dialogue, point d'audit unique.",
+				"features/cloture/components/AjusteurPas": "it1 — stepper −/+, deux boutons 44×44 (--size-touch-min), --radius-inner, boîte fusionnée pour Objets. it3 : ses boutons sont extraits vers features/cloture/components/PaireBoutonsPas (partagé, clamp post-calcul, KR-022), consommé aussi par BlocJournees (journées de travail) — jamais par un stepper « Temps Autre », resté hors périmètre it3 (aucun CA ne le nomme). Les deux restent feature-local, jamais promus tant qu'aucune autre feature ne les emploie. Retour utilisateur (2026-08-16, hors comité, autorisation écrite) : la valeur devient un <input> saisissable au clavier (tampon local saisieEnCours, entier ≥ plancher seul propagé) et la boîte gagne min-height:--size-input (54px, id requis pour un <label htmlFor> externe) — aligne sur ChampMontant, écart assumé au canonique .dc.html qui écarte lui-même 44px/52px sur cette ligne (l.237/239 vs l.246). Voir commentaires AjusteurPas.tsx/.module.css.",
+				"features/cloture/components/BoutonValidationGuarde": "it1 (garde minimal, sans message nommé) → it2 (motif CA-FRM-1 complet : bouton atténué, libellé qui nomme le premier manque, champ fautif signalé après tentative). Feature-local par défaut (précédent chronometre) ; promotion vers brain/components/ au premier VRAI second consommateur (créneau, feature 6) — l'isolation ESLint force cette promotion, elle ne peut pas être oubliée."
+			},
+			"textes_exacts": {
+				"titre_ecran": "référence de la séance (dynamique, jamais un texte de route statique)",
+				"souscroche_depuis_carte": "Terminer la séance",
+				"souscroche_depuis_liste": "Éditer la séance",
+				"bouton_accueil": "Terminer la séance",
+				"libelle_objets": "Objets",
+				"libelle_prix": "Prix / objet",
+				"libelle_bandeau_taux": "Ce que rapporte 1 objet par heure",
+				"libelle_journees": "Journées de travail",
+				"libelle_fabrication": "Fabrication",
+				"libelle_autre": "Temps « Autre »",
+				"cta_premiere_cloture_depuis_carte": "Enregistrer et terminer",
+				"cta_depuis_liste_pas_encore_terminee": "Terminer",
+				"cta_edition_deja_terminee": "Enregistrer",
+				"garde_prix_vide": "Renseigne un prix de vente",
+				"garde_prix_invalide": "Le prix doit être supérieur à 0",
+				"dialogue_terminer_titre": "Terminer la séance ?",
+				"dialogue_terminer_corps": "Le chronomètre s'arrête et la rentabilité est calculée. La séance reste modifiable ensuite.",
+				"dialogue_terminer_cta": "Terminer",
+				"dialogue_terminer_filiation": "Aucun texte n'était câblé côté rendu — le handler canonique `askFinishOld` (l.1219) est orphelin, jamais invoqué par le prototype qui fonctionne (`confirmFinish` ne montre aucun dialogue, `confirmYes` ne traite pas `act==='finish'`), et seul dialogue à s'adresser à la 2e personne sur les 8 dialogues du fichier — faute de registre s'il avait été repris verbatim. Proposition UX nouvelle : contenu factuel repris de l'orphelin, registre impersonnel aligné sur Archiver/Supprimer.",
+				"dialogue_archiver_titre": "Archiver cette séance ?",
+				"dialogue_archiver_corps": "« {reference} » disparaît de la liste des séances terminées mais reste comptée dans les rapports et les moyennes.",
+				"dialogue_archiver_corps_filiation": "Écart assumé it5 : le plan §3 citait ce texte comme déjà figé sans interpolation ('Elle disparaît…') ; corrigé pour nommer la référence — exigé par le critère #3 et le test nommé « les deux dialogues nomment la reference de la seance » (§7) — en remplaçant uniquement le pronom d'ouverture par la référence citée, reste du texte inchangé mot pour mot.",
+				"dialogue_archiver_cta": "Archiver",
+				"dialogue_supprimer_titre": "Supprimer définitivement ?",
+				"dialogue_supprimer_corps": "« {reference} » disparaît, avec les journées de travail rattachées. Le temps « Autre » lié reste compté dans les statistiques.",
+				"dialogue_supprimer_corps_filiation": "Nomme la référence (CA-FIN-9), dément la perte que le texte canonique affirmait à tort (KR-014). Fixé au raffinage de l'itération 5 (cloture-it5.plan.md §3), remplace « À ADAPTER ».",
+				"dialogue_supprimer_cta": "Supprimer",
+				"dialogue_annuler": "Annuler",
+				"bouton_archiver": "Archiver",
+				"bouton_supprimer": "Supprimer"
+			},
+			"etats_vides": "Aucun champ n'est visuellement vide : prix → placeholder « 28 » (exemple, jamais vide) ; quantité → toujours préremplie (1 à la première clôture, valeur existante à l'édition) ; journées → au moins l'entrée du jour courant, même à « 0 min », jamais une section absente.",
+			"accessibilite": "Bouton de validation bloqué : aria-disabled=\"true\" + gestionnaire no-op, jamais disabled (annonçable au lecteur d'écran). Champ prix en erreur (it2) : aria-invalid=\"true\" + message associé par aria-describedby, pas seulement la bordure --color-alert. Tous les AjusteurPas, CTA, boutons Archiver/Supprimer et contrôles de dialogue ≥ 44×44.",
+			"annexe_complete": ".claude/raffinage/cloture-cadrage/tour1-ux.md"
+		},
+		"acceptance_criteria": [
+			"CA-FIN-1 — la clôture se fait depuis la carte de séance active (it1) ou depuis une séance déjà terminée ouverte par identifiant explicite (it4, prouvé structurellement — aucune liste Production réelle n'existe encore, même motif que le Router de chronometre) ; les deux chemins aboutissent au même écran, prérempli avec les données de la bonne séance",
+			"CA-FIN-2 — quantité ajustée par pas de 1, plancher à 1, appuyer 10× sur « − » laisse la valeur à 1 (it1) ; saisissable aussi directement au clavier, entier < plancher jamais retenu (retour utilisateur 2026-08-16)",
+			"CA-FIN-3 — prix unitaire obligatoire et strictement positif ; vide, 0 et négatif refusés, virgule décimale acceptée (it1)",
+			"CA-FIN-4 — bouton d'enregistrement atténué tant que la saisie est incomplète, nomme précisément ce qui manque (pas un « Enregistrer » grisé muet), champ fautif signalé après tentative (it2)",
+			"CA-FIN-5 — indicateur de taux horaire réel (prix × quantité ÷ heures de fabrication) comparé au SMIC de référence en pourcentage, recalcul immédiat à chaque frappe (it1)",
+			"CA-FIN-6 — couleur du bandeau : kaki foncé (--color-ink) au-dessus du seuil, orange flamme (--color-alert) en dessous, jamais le lime des actions ; l'information ne repose pas sur la couleur seule (it1)",
+			"CA-FIN-7 — temps de chaque journée de la séance ajustable à la hausse comme à la baisse avant enregistrement, total et indicateur recalculés à chaque ajustement (it3)",
+			"CA-FIN-8 — Archiver et Supprimer n'apparaissent que sur une séance ouverte depuis une liste, absents pendant une séance active (it5)",
+			"CA-FIN-9 — toute suppression passe par une confirmation nommant l'élément concerné, annulation l'option la moins engageante (it5)",
+			"CA-FRM-1 — motif unique de garde-fou (bouton atténué, libellé qui nomme le premier manque, champ fautif signalé après tentative, aucune navigation tant que la saisie est invalide) — première pose du motif dans le produit, réutilisé par créneau et période (it2)",
+			"CA-FRM-2 — le libellé du bouton distingue création et modification : « Terminer »/« Enregistrer et terminer » contre « Enregistrer » (it4)",
+			"CA-FIN-10 — une séance non terminée (nouveau, démarré, pause) se renomme depuis l'écran Terminer la séance, derrière la confirmation commune ; temps enregistré, chronomètre et statut inchangés ; terminée ou archivée : aucun renommage, mode édition compris. Nom vide refusé selon CA-FRM-1 (it6)"
+		],
+		"brain_contracts": [
+			{
+				"type": "service",
+				"name": "SeanceService",
+				"direction": "emits",
+				"notes": "Split mécanique préalable (lot contrat, seul et en premier de l'it1, comportement inchangé, aucun test modifié) : les cinq écritures existantes (creerEtDemarrer/pauser/reprendre/demarrerAutre/arreterAutre) + leurs 3 auxiliaires privés (preparerPause/fermerAutre/franchir) migrent vers src/brain/seance/bascules.ts ; SeanceService.ts garde types/fabrique/file sérialisante (passée en paramètre)/lectures pures. Motif : SeanceService.ts a déjà franchi le bloqueur de fusion de 800 lignes (821, dette explicitement transférée par chronometre it6 à la première itération de production/cloture qui le touche). Gagne ensuite : detailSeance(idSeance) [it1 — {seance, journees triées par jour croissant, totalFabricationMs}, balayage de keys(PREFIXE_JOURNEE) filtré sur le DERNIER SEGMENT de la clé après le dernier '/', jamais une sous-chaîne (KR-012), O(n) accepté sans index séance-premier tant que le volume reste local/mono-utilisatrice] ; terminer(idSeance, {quantite, prixUnitaire, ajustementsMs?}) [it1, transaction atomique unique : journee/<jour>/<idSeance> (flush + ajustements) → seance/<id> (statut termine via TRANSITIONS) → remove(chrono/seance-courante) → remove(chrono/intervalle-actif) UNIQUEMENT s'il vise {type:'seance',idSeance} — jamais un intervalle {type:'autre'} actif, KR-011] ; modifier(idSeance, {quantite, prixUnitaire, ajustementsMs?}) [it4, édition d'une séance déjà termine, aucune transition d'état] ; archiver(idSeance) [it5, transition termine→archive] ; supprimer(idSeance) [it5, cascade qui efface seance/<id> et ses journee/<jour>/<idSeance> mais ÉPARGNE les entrées autre/<jour>/<id> liées — remet seulement idSeanceLiee à null, spec consolidée §1.4 « comptent dans les statistiques […] dans tous les cas », KR-014]."
+			},
+			{
+				"type": "service",
+				"name": "brain/utils/rentabilite.ts",
+				"direction": "emits",
+				"notes": "Nouveau, it1. Pur, aucune horloge. tauxHoraireParObjet(dureeFabricationMs, quantite, prixUnitaire): number|null — rend null (jamais Infinity) si durée ou quantité ≤ 0. pourcentageDuSmic(tauxEurParHeure, smicRefEurParHeure): number. Entre dans stryker.config.json → mutate dès it1 (docs/WORKFLOW.md § Score de mutation le nomme explicitement : « le rapport unitaire… la comparaison au SMIC de référence »), break posé sur la mesure, jamais un chiffre rond."
+			},
+			{
+				"type": "service",
+				"name": "brain/regles.ts",
+				"direction": "emits",
+				"notes": "Gagne SMIC_REFERENCE_DEFAUT_EUR_PAR_HEURE = 9.4 (registre de données, table dorée regles.golden.test.ts). Sourcé project/uploads/specifications-consolidees-app-artisan (1).md § 1.5 ET docs/Atelier - critères d'acceptance.md § 1 (les deux documents complétés au cadrage, 2026-08-08 — la valeur n'existait auparavant que dans CLAUDE.md, hors ordre d'autorité produit formel, KR-013). Remplacé sans changement de contrat quand reglages (feature 3) le rendra réglable et persisté — rentabilite.ts reçoit toujours le SMIC en paramètre, jamais en lecture ambiante."
+			},
+			{
+				"type": "service",
+				"name": "src/App.tsx",
+				"direction": "emits",
+				"notes": "Nouvelle racine de composition, it1. S'abonne à router.souscrire(), rend EcranAccueil ou l'écran de clôture selon ecranCourant().id. Porte idSeance et origine ('carte'|'liste') ciblés en état local React — PAS un contrat brain/, Router reste sans paramètre (un paramètre opaque en ferait un porteur de donnée métier non typée). Remplace le rendu statique actuel de main.tsx, qui garde la seule fabrique de l'horloge réelle (KR-002). Le chemin « depuis une liste » (CA-FIN-1, it4) se prouve en instanciant l'écran avec origine='liste' et un idSeance qui n'est pas seanceCourante()."
+			},
+			{
+				"type": "service",
+				"name": "src/routes.ts",
+				"direction": "emits",
+				"notes": "Nouvelle route 'cloture' (presentation: 'push', flèche de retour — le canonique l.229 montre une flèche, jamais une croix), it1."
+			},
+			{
+				"type": "service",
+				"name": "SeanceService.renommer",
+				"direction": "emits",
+				"notes": "it6 — renommer(idSeance, reference) : écrit seance/<id>.reference seule, ne lit ni n'écrit aucune clé chrono/* ni journee/* (journées indexées par idSeance, persistenceKeys.ts:258). Statuts admis lus dans le registre regles.ts, jamais une garde recopiée ; lève hors nouveau|demarre|pause et sur un nom vide après trim. Événement : aucun abonné aux événements de séance hors brancherCatalogueSurCloture (statut seul) — besoin d'un AppEvents à trancher au raffinage."
+			}
+		],
+		"walking_skeleton": "Depuis la carte de séance active de l'Accueil, l’artisane tape sur « Terminer la séance » (bouton déjà dessiné par le canonique, jamais construit par chronometre) — l'écran de clôture s'ouvre (push, App.tsx nouvelle racine de composition, CoquilleEcran.onSortir enfin câblé), préchargé via SeanceService.detailSeance. Elle saisit une quantité (plancher 1) et un prix (garde minimal, pas encore le motif nommé), voit le bandeau de taux horaire se recalculer en direct face au SMIC de référence (brain/utils/rentabilite.ts, pur, entre dans le score de mutation), puis enregistre : SeanceService.terminer écrit atomiquement la journée flushée, le statut 'termine' et efface les pointeurs de séance courante — sans jamais toucher un intervalle 'Autre' actif. La carte disparaît de l'Accueil. Emporte le split mécanique de SeanceService.ts (821 lignes, dette de chronometre it6) en lot contrat.",
+		"n": 6,
+		"iterations": [
+			{
+				"id": 1,
+				"goal": "Depuis sa carte active, l’artisane clôture sa séance et connaît aussitôt sa rentabilité face au SMIC de référence. Plan et lots : .claude/raffinage/cloture-it1.plan.md, revue .claude/raffinage/cloture-it1.revue.md.",
+				"status": "done"
+			},
+			{
+				"id": 2,
+				"goal": "L’artisane ne peut clôturer qu'après une saisie complète que le bouton nomme (CA-FRM-1/CA-FIN-4, portée partielle : un seul champ — le prix — invalidable cette itération), confirmée avant d'être définitive (spec §1.7, CLAUDE.md § Dangerous Actions) dans brain/components/DialogueConfirmation (Radix, premier et seul consommateur, KR-016). Plan et lots : .claude/raffinage/cloture-it2.plan.md, revue .claude/raffinage/cloture-it2.revue.md.",
+				"status": "done"
+			},
+			{
+				"id": 3,
+				"goal": "L’artisane corrige le temps de fabrication de chaque journée de sa séance avant d'enregistrer, par pas de 5 minutes (spec consolidée §1.2, doc critères CA-FIN-7), plancher à 0 — la carte « Fabrication » et le taux horaire affichés se recalculent immédiatement (CA-FIN-7). Plan et lots : .claude/raffinage/cloture-it3.plan.md, revue .claude/raffinage/cloture-it3.revue.md.",
+				"status": "done"
+			},
+			{
+				"id": 4,
+				"goal": "L’artisane rouvre une séance déjà terminée (id explicite injecté, structurel — CA-FIN-1 moitié liste) pour la modifier ; confirmation nommée avant écriture ; le bouton distingue clôturer (« Enregistrer et terminer ») d'éditer (« Enregistrer »), CA-FRM-2. Plan et lots : .claude/raffinage/cloture-it4.plan.md, revue .claude/raffinage/cloture-it4.revue.md.",
+				"status": "done"
+			},
+			{
+				"id": 5,
+				"goal": "Une séance terminée ouverte depuis une liste peut être archivée ou supprimée, chacune derrière une confirmation qui la nomme (CA-FIN-8, CA-FIN-9) — le dialogue de suppression nomme la référence et dément la perte du temps « Autre » lié (KR-014), et le CTA destructif de DialogueConfirmation, jamais rendu jusqu'ici, tient enfin le contraste minimal (KR-020, CA-A11Y-1). Plan et lots : .claude/raffinage/cloture-it5.plan.md, revue .claude/raffinage/cloture-it5.revue.md.",
+				"status": "done"
+			},
+			{
+				"id": 6,
+				"goal": "Raffiné 2026-11-19 (CA-FIN-10, § 14 point 32, décision 24 du roadmap ; plan .claude/raffinage/cloture-it6.plan.md). À la fin, l’artisane peut renommer une séance non terminée depuis l'en-tête de l'écran Terminer la séance.",
+				"status": "done"
+			}
+		],
+		"known_risks": [
+			"KR-011 — flush non atomique de l'intervalle actif au terminer : terminer() doit flusher l'intervalle actif SEULEMENT s'il vise cette séance ({type:'seance',idSeance}), et ne JAMAIS toucher chrono/intervalle-actif s'il vise {type:'autre'} — même famille que KR-003/KR-010, un défaut ici perd ou double du temps compté au moment précis où l’artisane lit un chiffre décisionnel. Mitigation : un seul ecrireAtomiquement, ordre journee→seance→remove(seance-courante)→remove(intervalle-actif conditionnel) ; non-régression dédiée dans SeanceService.test.ts.",
+			"KR-012 — somme du temps de fabrication d'une séance : l'axe de clé journee/<jour>/<idSeance> est jour-premier, sans index séance-premier. Un filtre par sous-chaîne (includes(idSeance)) ferait compter le temps d'une séance dont l'identifiant est contenu dans un autre. Mitigation : filtrer sur le DERNIER SEGMENT de la clé après le dernier '/', jamais une recherche de sous-chaîne ; O(n) accepté sans index tant que le volume reste local/mono-utilisatrice.",
+			"KR-013 — SMIC de référence par défaut (9,4 €/h) absent des deux documents d'autorité produit au moment du cadrage — seul CLAUDE.md § Domain rules le portait. Mitigation : valeur écrite dans project/uploads/specifications-consolidees-app-artisan (1).md § 1.5 ET docs/Atelier - critères d'acceptance.md § 1 (2026-08-08, avant tout code) ; la table dorée regles.golden.test.ts cite la spec consolidée § 1.5 comme source.",
+			"KR-014 — suppression en cascade (CA-FIN-9) : la cascade efface la séance et ses entrées de journée de fabrication, mais NE DOIT PAS effacer les entrées « Autre » qui la référencent (idSeanceLiee) — elles comptent dans les statistiques de la période « dans tous les cas » (spec consolidée §1.4). Mitigation : la cascade remet idSeanceLiee à null sur ces entrées plutôt que de les effacer ; non-régression dédiée (une suppression naïve qui efface tout est le défaut le plus tentant).",
+			"KR-015 — SeanceService.ts a franchi le bloqueur de fusion de 800 lignes (821, dette transférée par chronometre it6 à la première itération de production/cloture qui le touche). Mitigation : split mécanique en lot contrat, premier de l'it1, comportement inchangé (aucun test modifié) ; périmètre gelé : les 5 écritures + 3 auxiliaires privés migrent vers brain/seance/bascules.ts, la fabrique/file sérialisante/lectures pures restent dans SeanceService.ts.",
+			"KR-016 — brain/components/DialogueConfirmation (Radix) est le premier vrai consommateur du dialogue de confirmation admis par le socle technique (docs/ROADMAP.md décision 6) — poser toute autre bibliothèque de style/dialogue en parallèle romprait CA-TEC-2 (aucun style importé). Mitigation : point d'audit unique en brain/components/, jamais réimporté ailleurs pour un autre besoin de dialogue.",
+			"KR-017 — un bouton gardé par aria-disabled reste un élément DOM cliquable : fireEvent.click/userEvent.click en RTL déclenche l'événement quel que soit l'attribut ARIA. Un test qui ne vérifie que la présentation (bon token, bon texte) ne prouve pas la non-soumission. Mitigation : tout bouton aria-disabled a un test dédié qui clique dessus et vérifie qu'aucune action n'est déclenchée (ex. EcranCloture.test.tsx, 4 cas de prix invalide) — motif à réappliquer partout où le produit pose ce pattern (déjà chronometre : HeroEmptyAction, SecondaryRowButton).",
+			"KR-018 — Router.ecranCourant() fabrique un objet neuf à chaque appel : un useSyncExternalStore(router.souscrire, () => router.ecranCourant()) boucle à l'infini (React exige un instantané stable). Mitigation : projeter un primitif stable dans le sélecteur (ex. () => router.ecranCourant().id), puis recalculer l'écran complet en ligne au rendu — posé dans src/App.tsx, seul abonné au Router.",
+			"KR-021 — ajustementsMs sur le jour du flush de l'intervalle en cours : l'ajustement REMPLACE le cumul du jour (qui inclut déjà le flush affiché à l'écran), jamais additionné — additionner double-compterait le temps de l'intervalle en cours. Mitigation : appliquerAjustementsJournees (pur, brain/utils/temps.ts) traite chaque ajustement comme une valeur absolue, jamais un delta ; non-régression dédiée SeanceService.test.ts. Raffinage cloture it3, .claude/raffinage/cloture-it3.plan.md §4/§8 désaccord 4.",
+			"KR-022 — un stepper au pas > 1 dont le clamp est un refus pré-calcul (valeur <= plancher) plutôt qu'un clamp post-calcul peut produire une valeur hors plancher/négative dès que le pas dépasse l'écart restant (anodin au pas de 1, réel au pas de 5 min sur une durée). Mitigation : PaireBoutonsPas (features/cloture/components/, partagé) applique Math.max(plancher, valeur-pas) / Math.min(plafond, valeur+pas) systématiquement, consommé par AjusteurPas et BlocJournees. Raffinage cloture it3, .claude/raffinage/cloture-it3.plan.md §3.C/§8 désaccord 5.",
+			"KR-023 — SeanceService.modifier() (édition d'une séance déjà terminée) pourrait, par le même réflexe que terminer(), flusher ou effacer un intervalle chrono/intervalle-actif d'une autre nature ({type:'autre'}) en cours pendant l'édition — perte de temps chronométré en silence, famille KR-011. Mitigation : modifierImpl ne lit ni n'écrit aucune clé chrono/*, aucune horloge appelée ; non-régression dédiée SeanceService.test.ts (« modifier n'altère pas un intervalle {type:autre} actif », clés lues assertées, pas seulement écrites). Raffinage cloture it4, .claude/raffinage/cloture-it4.plan.md §5 lot 1.",
+			"KR-080 — renommer une séance déjà terminée déplacerait ses chiffres d'une création à l'autre (moyennes par référence, moyennes.ts:137) et laisserait au catalogue un modèle mal nommé : la jointure séance↔modèle se fait par nom (KR-030). Mitigation : renommer() n'admet que nouveau|demarre|pause, lus dans regles.ts ; test par statut refusé (termine, archive) asserté sur l'absence d'écriture."
+		]
+	},
+	"implementation": {
+		"iterations_log": [
+			{
+				"id": 1,
+				"label": "squelette",
+				"completed_at": "2026-08-08",
+				"architecture_choices": [
+					"Split mécanique de SeanceService.ts (821→640 lignes) vers brain/seance/bascules.ts, aucun test existant modifié (KR-015).",
+					"detailSeance rend un instantané incluant l'écoulé de l'intervalle en cours (jamais versé côté persistance) — invariant totalFabricationMs === Σ journees testé.",
+					"Sommation extraite en fonction pure totaliserFabricationSeanceMs dans brain/utils/temps.ts pour rester dans le score de mutation, SeanceService.ts hors périmètre muté.",
+					"Câblage du 3e bouton d'Accueil (chronometre) regroupé dans le lot contrat — signature onTerminerSeance consommée par le lot 2 sans pouvoir la questionner.",
+					"atteintLeSmic (comparaison CA-FIN-6) relocalisée dans brain/utils/rentabilite.ts suite à la revue PR tech-lead — un composant React était hors du périmètre muté que docs/WORKFLOW.md nomme explicitement pour cette comparaison. KR-019 (code-knowledge.json) : EcranAccueil.tsx franchit le signal 400 lignes (441), extraction différée à la prochaine itération qui le touche."
+				],
+				"deviations_from_plan": [
+					"pourcentageDuSmic rend 0 (jamais une levée d'exception) quand le SMIC de référence est ≤0/non-fini — le plan final signé (§4) ne portait qu'une signature number sans clause d'exception ; branche inatteignable en it1, à re-décider explicitement au cadrage de reglages (CA-SET-1).",
+					"terminer() valide sa propre saisie côté service (quantite<1, prixUnitaire<0 lèvent) et n'est pas idempotent — défense en profondeur non explicitement prévue au plan, jugée conforme par la QA mode B.",
+					"Revue PR tech-lead (architecture) : atteintLeSmic (comparaison CA-FIN-6) deplacee de EcranCloture.tsx vers brain/utils/rentabilite.ts -- BUG-017 (bug_history.json), majeur. Trois autres corrections mineures : BUG-018 (reference pendante App.tsx), BUG-019 (commentaires perimes main.tsx->App.tsx)."
+				],
+				"test_coverage": {
+					"unit": "329/329 tests, 27 suites",
+					"mutation": "100% (rentabilite.ts 40 killed, temps.ts 25, frequences.ts 18), 0 survivant, break=90",
+					"e2e": "App.test.tsx couvre le parcours carte -> saisie -> enregistrement -> retour"
+				}
+			},
+			{
+				"id": 2,
+				"label": "garde-nomme-et-confirmation",
+				"completed_at": "2026-08-08",
+				"architecture_choices": [
+					"brain/components/DialogueConfirmation (Radix Dialog) pose la premiere et seule derogation ESLint no-restricted-imports sur @radix-ui/* (KR-016), auditee par eslint-rules.test.ts -- 1er ajout npm depuis le socle technique.",
+					"Signature figee sans etat d'ouverture interne : l'appelant possede ouvert/le verrou anti-double-soumission (KR-009), le composant ne fait qu'afficher et notifier onConfirmer/onAnnuler.",
+					"Focus initial du dialogue toujours sur Annuler, uniforme sur les deux ton (pas de branche conditionnelle) -- desaccord 8 du plan : le risque d'activation accidentelle par relachement de touche apres changement de focus synchrone s'applique aux deux tons.",
+					"BoutonValidationGuarde : pret/libelle remplaces par manque: string|null (source unique de l'etat) + onTentativeBloquee, motifBlocage() a deux branches exclusives dans EcranCloture.tsx (pas de table ordonnee -- un seul champ observable cette iteration).",
+					"KR-009 (verrou anti-double-soumission) relocalise du CTA principal vers le CTA de confirmation du dialogue -- le test existant est remplace, pas duplique. KR-017 reste scope a BoutonValidationGuarde (le CTA du dialogue n'est jamais aria-disabled)."
+				],
+				"deviations_from_plan": [
+					"Restauration du focus a la fermeture du dialogue : l'hypothese du lot 1 (comportement automatique de Radix via FocusScope) etait fausse -- vrai seulement si Dialog.Trigger est rendu, ce que DialogueConfirmation ne fait jamais par contrat. Le lot 2 avait initialement comble le trou cote EcranCloture.tsx (useEffect + deux refs), mais la clause appartient au contrat §3.A, pas a un consommateur : revue PR tech-lead (architecture), finding majeur -- BUG-020 (bug_history.json) -- corrige avant commit -- la restauration vit desormais dans DialogueConfirmation.tsx (onOpenAutoFocus capture le declencheur, onCloseAutoFocus le restaure), prouvee au niveau contrat par deux tests dedies dans DialogueConfirmation.test.tsx (fermeture par Annuler, fermeture par Echap). EcranCloture.tsx n'a plus aucune connaissance du mecanisme de focus de Radix.",
+					"line-height du corps du dialogue : 1,6 (token existant) et non 1,55 du canonique (l.598) -- le doc de criteres §9 impose 1,6 minimum sur tout paragraphe et prime.",
+					"QA mode B a trouve, apres l'essaim : (1) les 3 fichiers neufs du lot 1 n'etaient pas passes par Prettier -- corrige ; (2) le CTA ton='destructif' de DialogueConfirmation est a 3,31:1, sous CA-A11Y-1 -- aucun consommateur avant it5, capture durablement (KR-020, open_questions, doc de criteres §14 point 8) plutot que tranche a l'aveugle."
+				],
+				"test_coverage": {
+					"unit": "368/368 tests, 28 suites (366 a la sortie de l'essaim/QA mode B, +2 tests de contrat ajoutes en revue PR pour BUG-020)",
+					"mutation": "non declenche -- aucun fichier de src/brain/ calcul touche (DialogueConfirmation est presentationnel), conforme au plan",
+					"e2e": "App.test.tsx etendu : le parcours bout-en-bout passe desormais par le dialogue de confirmation avant l'ecriture"
+				}
+			},
+			{
+				"id": 3,
+				"label": "journees-ajustables",
+				"completed_at": "2026-08-09",
+				"architecture_choices": [
+					"appliquerAjustementsJournees (brain/utils/temps.ts, pur) traite chaque ajustement comme une valeur ABSOLUE qui remplace le cumul de son jour, jamais un delta -- elimine le double comptage avec le flush de l'intervalle en cours (KR-021). Jour absent des journees existantes : cree, sortie triee par jour croissant.",
+					"SaisieCloture.ajustementsMs? optionnel -- absent/vide reproduit exactement le comportement it1/it2 (aucun test existant modifie). exigerSaisieValide etendue : leve sur duree negative/non finie ou sur deux ajustements portant le meme jour.",
+					"PaireBoutonsPas (nouveau, features/cloture/components/, partage) extrait le clamp post-calcul (Math.max(plancher, valeur-pas)) hors de AjusteurPas -- corrige KR-022 (l'ancien refus pre-calcul pouvait laisser une valeur hors plancher au pas de 5 min). Consomme par AjusteurPas (Objets) et BlocJournees (journees).",
+					"Carte Fabrication reduite a une seule donnee (« Par unite » exclu, aucun CA ne le nomme) -- veto PM au raffinage, ratifie UX/Tech Lead. Bloc/stepper « Temps Autre » du canonique egalement hors DOM (contrat brain/ absent).",
+					".corps (EcranCloture.module.css) gagne overflow-y:auto pour ne pas clipper une seance a plusieurs journees (CA-NAV-7/CA-NAV-8) -- non verifiable par jest/jsdom, note comme tel plutot que compte comme couvert."
+				],
+				"deviations_from_plan": [
+					"QA mode B (post-essaim) a trouve 7 ecarts mineurs, tous corriges avant revue utilisateur : libelle_fabrication manquant de design_contract.textes_exacts (corrige) ; CHANGELOG.md et iterations_log sans entree it3 (corriges, cette entree) ; carte Fabrication a 14px du bandeau au lieu de 10px specifies -- corrige par margin-top: calc(var(--gap-10) - var(--gap-14)) sur .carteFabrication, qui reduit l'ecart uniforme de .corps a la valeur exacte du contrat ; note obsolete de la primitive AjusteurPas (mentionnait un stepper Temps Autre jamais construit) corrigee ; code-knowledge.json au-dessus de son plafond (12 754 o, deja au-dessus avant cette iteration) -- compacte a 10 232 o, sens inchange, aucune entree perdue ; PAS_JOURNEE_MS reste une constante privee non exportee, epinglee uniquement par des tests composant/bout-en-bout (pas un test unitaire important la constante) -- accepte comme suffisant, meme precedent que QUANTITE_PAS (it1) jamais teste isolement non plus.",
+					"EcranCloture.tsx passe de 357 a 433 lignes, franchit le signal de decoupe 400 (pas le bloqueur 800) -- extraction differee a la prochaine iteration qui touche ce fichier, meme doctrine que KR-019/KR-015. Revue PR tech-lead (architecture) : APPROVE, 2 findings mineurs corriges avant presentation utilisateur -- BUG-022 (bug_history.json, PaireBoutonsPas appelait onChange sans changement de valeur au plancher/plafond, aurait gele silencieusement le flush KR-021 sur un clic sans effet visible) et une doc perimee dans AjusteurPas.tsx (corrigee dans le meme geste que BUG-022, pas une entree separee)."
+				],
+				"test_coverage": {
+					"unit": "395/395 tests, 30 suites",
+					"mutation": "temps.ts 100% (30 tues, +5 vs it1 -- appliquerAjustementsJournees), rentabilite.ts 100% (40), frequences.ts 100% (18), 0 survivant, 0 RuntimeError, break=90 (plafond, aucun fichier en recul)",
+					"e2e": "App.test.tsx etendu : parcours carte -> saisie -> ajustement de journee (+5 min) -> dialogue -> confirmation -> totalFabricationMs coherent"
+				}
+			},
+			{
+				"id": 4,
+				"label": "edition-seance-terminee",
+				"completed_at": "2026-08-10",
+				"architecture_choices": [
+					"SeanceService.modifier() implemente dans brain/seance/bascules.ts (modifierImpl), delegue via enSerie comme les six autres ecritures -- ne touche aucune cle chrono/*, n'appelle jamais l'horloge, une seule transaction journee(s)->seance, un journee:maj par entree ecrite, aucune transition d'etat (KR-023).",
+					"Mode edition/cloture derive de detail.seance.statut === 'termine', jamais un flag origine explicite -- source de verite unique (raffinage desaccord 2).",
+					"EcranCloture.tsx scinde en coquille (94 lignes) + nouveau FormulaireSeance.tsx (463 lignes, preremplissage par initialiseurs paresseux, aucun useEffect de recopie) -- rattrape la dette de decoupe actee en it3 (KR-019/KR-015).",
+					"exigerSaisieValide (brain/seance/bascules.ts) gagne un parametre verbe: 'terminer'|'modifier' pour nommer correctement la bascule qui refuse dans ses messages d'erreur -- ecart assume au plan, meme principe que le desaccord 11 (un message qui ne nomme pas le bon verbe egare le lecteur)."
+				],
+				"deviations_from_plan": [
+					"FormulaireSeance.tsx atteint 463 lignes (estimation du plan : ~330) -- signal de decoupe (400) franchi, pas le bloqueur (800) ; le volume de commentaires de tracabilite (CA-XXX, KR-NNN) conserve en migrant le corps existant explique l'ecart. Extraction d'un hook useFormulaireSeance differee a la prochaine iteration qui touche ce fichier, meme doctrine que KR-015/KR-019.",
+					"exigerSaisieValide gagne le parametre verbe (voir ci-dessus) -- non prevu par le plan qui la donnait \"reutilisee telle quelle\".",
+					"QA mode B (post-essaim) : le cas prix entier sans zero force (28 -> « 28 ») annonce au plan §3/§8 desaccord 5 n'a pas de test dedie (seul 28.5 -> « 28,5 » est teste) -- fonctionnellement sur (String() ne force jamais de zero), mais non prouve par un test. Note plutot que corrige en silence.",
+					"KR-023 initialement absent de code-knowledge.json et de plan.known_risks (trouve par QA mode B, reference orpheline dans les commentaires/tests) -- corrige dans le meme lot que cette entree."
+				],
+				"test_coverage": {
+					"unit": "421/421 tests, 31 suites",
+					"mutation": "non declenche -- aucun fichier du perimetre mute (stryker.config.json -> mutate) touche (bascules.ts/SeanceService.ts hors perimetre), conforme au plan §10",
+					"e2e": "EcranCloture.test.tsx couvre la derivation du mode (termine -> edition, tout autre statut -> cloture) et la non-regression du chemin cloture ; FormulaireSeance.test.tsx couvre le mode edition (preremplissage, textes, appel de modifier(), double-soumission, bouton bloque)"
+				}
+			},
+			{
+				"id": 5,
+				"label": "archiver-supprimer",
+				"completed_at": "2026-08-10",
+				"architecture_choices": [
+					"archiverImpl/supprimerImpl dans brain/seance/retrait.ts (bascules.ts proche de 800 l., KR-015) ; idSeanceDeLaCleJournee remontee dans persistenceKeys.ts (KR-012).",
+					"supprimer() accepte termine OU archive, une transaction : delestage des Autre lies (KR-014) -> journees -> seance en dernier ; archiver() emet seance:statut-change, aucun nouvel AppEvents.",
+					"BlocActionsSeance (mode edition seul) : Archiver ton primaire, Supprimer ton destructif ; navigation immediate apres resolution (KR-024) ; useFormulaireSeance extrait (KR-019).",
+					"CTA destructif et bouton Supprimer sur --color-alert-strong (4,93:1), KR-020 clos.",
+					"Detail : .claude/raffinage/cloture-it5.revue.md."
+				],
+				"deviations_from_plan": [
+					"4 ecarts (DialogueConfirmation.test.tsx hors liste, corps archiver nommant la reference, retrait.ts en CRLF, BUG-023) et 7 mineurs tech-lead (BUG-024) : .claude/raffinage/cloture-it5.revue.md."
+				],
+				"test_coverage": {
+					"unit": "458/458 tests, 32 suites (+37)",
+					"mutation": "non declenche -- aucun fichier de mutate touche",
+					"e2e": "EcranCloture.test.tsx : actions en mode edition seul, navigation apres archiver/supprimer"
+				}
+			},
+			{
+				"id": 6,
+				"label": "renommer-seance",
+				"completed_at": "2026-11-19",
+				"architecture_choices": [
+					"RENOMMABLE_PAR_STATUT (Record<StatutSeance, boolean>) dans brain/regles.ts, epingle par la table doree (CA-FIN-10 l.100, § 14 pt 32 l.557) ; sonde pause:false -> 2 rouges.",
+					"SeanceService.renommer(idSeance, reference) via enSerie ; renommerImpl (brain/seance/renommage.ts) : trim, rejet vide/inconnue/non renommable, une lecture, une ecriture atomique de seance/<id> -- ni bus, ni horloge, ni chrono/*, ni journee/*.",
+					"EnTeteSeance (cloture) : crayon <button> frere du bloc texte (KR-062), monte seulement si RENOMMABLE_PAR_STATUT[statut] (visibilite par statut, KR-024) ; useRenommerSeance : verrou useRef pose avant l await (KR-009), gardes sur les deux Annuler ; DialogueConfirmation ton primaire.",
+					"Apres resolution : onRenommee = rafraichir de useDetailSeance, le titre est relu depuis le service (source unique).",
+					"Detail : .claude/raffinage/cloture-it6.revue.md."
+				],
+				"deviations_from_plan": [
+					"Ecarts assumes (a) corps du dialogue sans overflow-wrap (DialogueConfirmation hors perimetre), (b) rangee a 56 px impose par BoutonValidationGuarde, tenue en edition ~+82 px, (c) focus apres Echap rendu au declencheur, (d) pas de :active -- revue § Ecarts.",
+					"Tech-lead APPROVE au 2e passage : BUG-170 (gardes Annuler non testees, cas T10 ajoute et sonde) et BUG-171 (commentaire inexact) corriges ; docstring perimee useDetailSeance.ts:17-19 reportee a sa prochaine ouverture."
+				],
+				"test_coverage": {
+					"unit": "2091/2091 tests, 131 suites (+38 : L1 19, L2 19)",
+					"mutation": "sans objet -- aucun fichier de la tranche dans mutate",
+					"e2e": "EcranCloture.test.tsx T12/T13 ; Accueil/Production et hauteur d en-tete a la porte humaine (KR-060)"
+				}
+			}
+		],
+		"resolved_decisions": [
+			"RETOUR UTILISATRICE 2026-08-28 (hors iteration, 0.3.14) : CA-FIN-7 AMENDE — l'ajustement du temps d'une journee passe des boutons -/+ par pas de 5 minutes a un <input type=\"time\"> (roulette h:mm native, comme les heures de creneau). La saisie est ABSOLUE, elle porte la duree totale du jour : c'est ce que le service ecrivait deja (KR-021), le geste dit enfin la donnee. PAS_JOURNEE_MS et PLANCHER_JOURNEE_MS supprimes ; BlocJournees perd `pas` et `plancher`. Borne 23:59 STRUCTURELLE et reelle (KR-069). Detail : doc de criteres § 14 point 23.",
+			"Cadrage (2026-08-08) : CA-FIN-1→9 reste intégralement dans cloture, aucune réassignation à production — docs/ROADMAP.md §2 les assigne explicitement ici ; le chemin « depuis une liste » se prouve structurellement (idSeance/origine injectés), même précédent que le Router de chronometre (push/modale prouvés sur table fictive).",
+			"Cadrage : itération 1 (squelette) a un enregistrement réellement fonctionnel (CA-FIN-1 carte/2/3/5/6) avec un garde minimal sur le prix — jamais un CTA absent ni un CTA « prêt » qui ne ferait rien. Le motif nommé (CA-FIN-4/CA-FRM-1) et la confirmation (spec §1.7) arrivent à l'it2, même écart d'une itération que CA-CHR-2/CA-CHR-3 dans chronometre.",
+			"Cadrage : itérations 4 (édition depuis liste, CA-FRM-2) et 5 (archiver/supprimer, CA-FIN-8/9) restées séparées malgré le partage du flag origine — deux actions utilisateur distinctes, chacune démontrable en une phrase sans « et ».",
+			"Cadrage : CoquilleEcran gagne enTete?: ReactNode (miroir de debutEnTete, rendu en présentation non-racine à la place du <h1> de route) plutôt qu'un simple sousTitre?: string — le titre de cet écran est lui-même dynamique (référence de la séance), pas seulement son sous-titre. ecran.titre reste le nom accessible (aria-label).",
+			"Cadrage : SeanceService.ts split mécaniquement en lot contrat, seul et premier de l'it1 (821 lignes, bloqueur de fusion déjà franchi, dette transférée par chronometre it6) — comportement inchangé, aucun test modifié comme critère de recette.",
+			"Cadrage : suppression d'une séance (CA-FIN-9) n'efface jamais les entrées « Autre » liées (spec §1.4, « comptent […] dans tous les cas ») — remet seulement idSeanceLiee à null. Correction de la proposition initiale (qui prévoyait une cascade totale).",
+			"Cadrage : terminer() ne touche chrono/intervalle-actif que s'il vise la séance en cours de clôture — jamais un intervalle {type:'autre'} actif.",
+			"Cadrage : SMIC de référence par défaut (9,4 €/h) écrit dans project/uploads/specifications-consolidees-app-artisan (1).md §1.5 ET docs/Atelier - critères d'acceptance.md §1 (2026-08-08) — décision utilisateur explicite (les deux documents, pas un seul) après blocage unanime PM/Tech Lead/QA sur la traçabilité.",
+			"Cadrage : libellés d'écran « Objets »/« Prix / objet » conservés verbatim (sourcés CA-FIN-2 lui-même) — la décision roadmap Objet→Création ne porte que sur l'identité de la création, jamais sur le nom générique d'une unité fabriquée.",
+			"Cadrage : brain/components/DialogueConfirmation (Radix) créé dès l'it2 (premier consommateur réel : confirmer « Terminer », découverte de comité — CLAUDE.md § Dangerous Actions liste « finish » et « edit » au même titre que « delete »/« archive », le prototype n'en montre pourtant aucun) — réutilisé it4/it5, jamais un second point d'import Radix.",
+			"Cadrage : aucun nouvel événement AppEvents — seance:statut-change (apres:'termine') suffit, aucun consommateur avant catalogue (feature 5) qui posera le sien avec son propre besoin.",
+			"Cadrage : brain/utils/rentabilite.ts (pur, sans horloge) entre dans stryker.config.json → mutate dès l'it1 qui l'écrit, break posé sur la mesure — rejoint temps.ts et frequences.ts au périmètre muté.",
+			"Raffinage it1 (2026-08-08) : lot contrat regroupe brain/ + le câblage EcranAccueil.onTerminerSeance (chronometre) — signature que le lot 2 (App.tsx, écran cloture) consomme sans pouvoir la questionner, pas un lot séparé. Voir .claude/raffinage/cloture-it1.plan.md §5/§8.",
+			"Raffinage it1 : detailSeance doit inclure l'écoulé de l'intervalle en cours, pas seulement les journées déjà versées — invariant testé totalFabricationMs === Σ journees. Un instantané de ce que la persistance écrirait à l'instant lu, jamais un ticker. Voir plan §4/§8 désaccord 3.",
+			"Raffinage it1 : CoquilleEcran gagne enTeteTitre?: ReactNode (pas enTete?/sousTitre? esquissés au cadrage) — désambiguïsé de debutEnTete? déjà existant (racine). Voir plan §4/§8 désaccord 4.",
+			"Raffinage it1 : contraste insuffisant du bandeau de taux sous le SMIC (libellé 10px, pastille 13px < 4,5:1 sur --color-alert) — nouveau token --color-alert-strong réservé à ce seul aplat, opacity:.8 retirée du libellé, point ouvert nº 7 ajouté à docs/Atelier - critères d'acceptance.md §14. Voir plan §3/§8 désaccord 5.",
+			"Raffinage it1 : score de mutation — thresholds.break reste 90 (seuil global de stryker.config.json, déjà au plafond depuis temps.ts, ne se recalcule pas par fichier ajouté). La sommation Σjournees de detailSeance est extraite en fonction pure totaliserFabricationSeanceMs dans brain/utils/temps.ts (déjà à 100%, mutate) plutôt que laissée brute dans SeanceService.ts, qui reste hors périmètre muté. Voir plan §8 désaccords 6-7.",
+			"Raffinage it1 : CA-FIN-1 et CA-FIN-6 couverts en portée partielle cette itération (chemin carte seulement ; texte + couleur conditionnelle testés, simulation de déficience chromatique hors instrument) — jamais marqués « fait » sans ce qualificatif. Voir plan §6/§7/§8 désaccords 9-10.",
+			"Raffinage it2 (2026-08-08) : texte du dialogue « Terminer » composé à neuf (titre « Terminer la séance ? », corps « Le chronomètre s'arrête et la rentabilité est calculée. La séance reste modifiable ensuite. », CTA « Terminer ») — jamais le texte canonique askFinishOld (l.1219), orphelin (jamais câblé par confirmYes/confirmFinish dans le prototype vivant) et seul dialogue à la 2e personne sur 8 dans le fichier. Veto UX. Voir plan cloture-it2 §3/§8 désaccord 3.",
+			"Raffinage it2 : focus initial de brain/components/DialogueConfirmation toujours sur « Annuler », uniforme, sans branche conditionnelle à ton — le risque d'activation accidentelle (relâchement de touche après changement de focus synchrone) s'applique aux deux tons et affaiblirait la garantie même d'une confirmation. Réévaluable à it5 sur besoin documenté. Voir plan cloture-it2 §8 désaccord 8.",
+			"Raffinage it2 : garde nommé (CA-FRM-1/CA-FIN-4) et confirmation (spec §1.7) restent une seule itération et un seul lot feature (tous deux réécrivent EcranCloture.tsx) — DialogueConfirmation reste un lot contrat séparé, sans consommateur. Voir plan cloture-it2 §5/§8 désaccord 1.",
+			"Raffinage it2 : KR-009 (verrou anti-double-soumission) relocalisé du CTA principal vers le CTA de confirmation du dialogue — le test EcranCloture.test.tsx existant est remplacé, pas dupliqué. KR-017 reste scopé à BoutonValidationGuarde (le CTA du dialogue n'est jamais aria-disabled). Voir plan cloture-it2 §8 désaccord 9.",
+			"Raffinage it3 (2026-08-09) : pas d'ajustement du temps de journée = 5 minutes, tranché avec l'utilisateur avant le comité (absent des deux docs d'autorité jusque-là, seul le prototype le portait) — écrit dans project/uploads/specifications-consolidees-app-artisan (1).md §1.2 et docs/Atelier - critères d'acceptance.md §4 (CA-FIN-7), même précédent que KR-013 (SMIC).",
+			"Raffinage it3 : « Par unité » (temps de fabrication ÷ quantité) exclu de l'écran de clôture — aucun CA-XXX-n ne le nomme, seul « par unité » de la spec est la moyenne multi-séances par référence (spec consolidée §1.5), affichée ailleurs (Statistiques). Veto PM, ratifié UX/Tech Lead. Voir plan cloture-it3 §2/§8 désaccord 1.",
+			"Raffinage it3 : bloc/stepper « Temps «Autre» » du canonique (l.265-269) exclu — aucun CA ne le couvre, l'exposer exigerait un nouveau contrat brain/ (temps Autre lié à la séance, absent de detailSeance). Hors DOM, ni construit ni grisé, même motif qu'Archiver/Supprimer. Voir plan cloture-it3 §2/§8 désaccord 2.",
+			"Raffinage it3 : ajustementsMs de SaisieCloture porte des valeurs ABSOLUES par jour (jamais un delta) — remplace le cumul du jour, y compris le jour du flush de l'intervalle en cours (élimine le double comptage, KR-021). Plancher 0 gardé côté UI (clamp) et côté contrat (exigerSaisieValide lève). Jour absent des ajustementsMs : créé. Voir plan cloture-it3 §4/§8 désaccord 4.",
+			"Raffinage it3 : AjusteurPas.handleDiminuer ne clampait pas (refus pré-calcul plutôt que clamp post-calcul) — anodin au pas de 1, faux au pas de 5 min. Corrigé par extraction de PaireBoutonsPas (nouveau composant partagé, clamp post-calcul Math.max(plancher, valeur-pas)), consommé par AjusteurPas et BlocJournees. KR-022. Voir plan cloture-it3 §3.C/§8 désaccord 5.",
+			"Raffinage it3 : distinction visuelle « aujourd'hui » (gras + couleur, proposée par l'UX sur le modèle du canonique) retirée en arbitrage — aurait exigé d'étendre DetailSeance d'un champ jourCourant, jamais discuté par le comité ; même principe que l'exclusion de « Par unité » (rien au-delà du strict besoin du critère cité). Toutes les journées partagent le même style de libellé cette itération. Voir plan cloture-it3 §2/§8 désaccord 6.",
+			"Raffinage it3 : .corps (EcranCloture.module.css) gagne overflow-y:auto pour ne pas clipper une séance à plusieurs journées (CA-NAV-7/CA-NAV-8) — non vérifiable par jest/jsdom (aucun layout réel), noté explicitement comme tel plutôt que compté comme couvert. Voir plan cloture-it3 §3.D/§8 désaccord 7.",
+			"Raffinage it4 (2026-08-09) : mode édition/clôture dérivé de detail.seance.statut === 'termine', jamais un flag origine explicite sur App.tsx — source de vérité unique, les deux seuls modes atteignables cette itération se distinguent déjà par le statut persisté. Voir plan cloture-it4 §8 désaccord 2.",
+			"Raffinage it4 : SeanceService.modifier() n'émet qu'un journee:maj par entrée écrite, aucun seance:statut-change (aucune transition n'a lieu), aucun nouvel AppEvents — cohérent avec la décision it1 (aucun consommateur avant catalogue). Voir plan cloture-it4 §8 désaccord 9.",
+			"Raffinage it4 : modifier() ne lit ni n'écrit aucune clé chrono/* (KR-023, famille KR-011) — une édition ne doit jamais toucher un intervalle actif d'une autre nature. Voir plan cloture-it4 §5 lot 1.",
+			"Raffinage it4 : EcranCloture.tsx scindé en coquille + nouveau FormulaireSeance.tsx — rattrape la dette de découpe actée en it3 (« extraction différée à la prochaine itération qui touche ce fichier », KR-019/KR-015) et résout par construction le piège d'initialisation (montage conditionné sur detail non nul, plutôt qu'un useEffect de recopie). Voir plan cloture-it4 §8 désaccord 3.",
+			"Raffinage it4 : dialogue de confirmation « Modifier » repris verbatim du canonique askEdit (l.1222) — déjà au registre impersonnel, aucun texte composé. Voir plan cloture-it4 §8 désaccord 8.",
+			"Raffinage it4 : CTA « Terminer » (liste, séance pas encore terminée) hors périmètre — exigerait le flag origine refusé (décision ci-dessus) et une vraie liste Production (feature non cadrée). Voir plan cloture-it4 §8 désaccord 1.",
+			"Raffinage it5 (2026-08-10) : texte du dialogue de suppression composé à neuf (design_contract.textes_exacts.dialogue_supprimer_corps ci-dessus), jamais le texte canonique (l.1221, qui affirme à tort perdre le temps « Autre », interdit par KR-014). Voir plan cloture-it5.plan.md §8 désaccord 3.",
+			"Raffinage it5 : CTA destructif de DialogueConfirmation — fond --color-alert-strong (~4,9:1), texte --color-text-on-alert inchangé ; .titreDestructif reste sur --color-alert brut (grand texte, 3,31:1 ≥ seuil 3:1). Même token appliqué au bouton de ligne Supprimer (bordure+texte). KR-020 clos. Voir plan cloture-it5.plan.md §8 désaccords 1/6.",
+			"Raffinage it5 : focus initial de DialogueConfirmation reste uniforme sur Annuler, aucune branche conditionnelle à ton — confirmé sans changement de code, aucun besoin documenté nouveau. Voir plan cloture-it5.plan.md §8 désaccord 2.",
+			"Raffinage it5 : archiver()/supprimer() vivent dans un nouveau fichier brain/seance/retrait.ts — bascules.ts (765 l.) ne gagne qu'un export (franchir), pour ne pas franchir le bloqueur de fusion 800 lignes. Voir plan cloture-it5.plan.md §8 désaccord 5.",
+			"Raffinage it5 : trou de dérivation (une séance qui vient de passer archive retomberait en mode cloture si l'écran restait monté) fermé par une garantie de navigation — onRetiree() appelé immédiatement après résolution d'archiver(), aucune 3e branche de mode ; la dérivation d'EcranCloture (statut==='termine' ? edition : cloture) reste inchangée. KR-024. Voir plan cloture-it5.plan.md §8 désaccord 4.",
+			"Raffinage it5 : ton du dialogue Archiver = primaire (réversible, aucune perte de donnée) ; seul Supprimer porte destructif. Voir plan cloture-it5.plan.md §8 désaccord 11.",
+			"Raffinage it5 : supprimer() n'émet aucun événement AppEvents (aucun consommateur) ; archiver() réutilise seance:statut-change déjà existant. Voir plan cloture-it5.plan.md §8 désaccord 10.",
+			"Raffinage it5 : useFormulaireSeance.ts extrait de FormulaireSeance.tsx (dette de découpe actée it3/it4, KR-015/KR-019, échue) — extraction mécanique, comportement inchangé. Voir plan cloture-it5.plan.md §5 lot 2.",
+			"Retour utilisateur (2026-08-16), tranché hors comité sur autorisation écrite (« tu peux challenger avec les agents ux/ui et produit mais je suis sur de mon coup ») : AjusteurPas devient saisissable au clavier et sa boîte s'aligne sur ChampMontant (min-height sur le champ interne + align-self:stretch, jamais sur la boîte englobante — un premier essai posé sur la boîte donnait 52 vs 54, faux de 2px). Écart assumé au canonique .dc.html, qui écarte déjà lui-même 44px/52px sur cette ligne. Revue tech-lead : id requis + label externe (zone de tap, nom accessible reste aria-label), saisie resserrée aux chiffres seuls (refuse notation scientifique/hexadécimale/espaces). Voir AjusteurPas.tsx/.module.css.",
+			"Retour utilisateur (2026-08-16), écart assumé retiré de la fidélité au rendu canonique sur décision explicite de l'utilisatrice, après signalement d'un défaut visuel (séparation/espacement absents entre « Journées de travail » et Reprendre/Archiver/Supprimer) : pied d'écran fixe (CoquilleEcran.piedEcran, nouveau), CTA secondaire vert --color-primary (Archiver/Reprendre, 4,64:1 épinglé tokens.garde.test.ts), blanc tournant autour des steppers +/- (AjusteurPas, BlocJournees → --size-row-min). Détail en commentaire dans chaque fichier touché.",
+			"Raffinage it6 (2026-11-19) : une séance reprise (termine → demarre, CA-LST-8) se renomme, lettre de CA-FIN-10 (décision utilisatrice) ; aucun champ neuf ne la distingue. Déclencheur : crayon 44 px à droite du nom (décision utilisatrice), porté par EnTeteSeance dans enTeteTitre, jamais en finEnTete (l'état d'édition reste dans un seul composant). Voir plan cloture-it6 §8 désaccords 2-3.",
+			"Raffinage it6 : renommage autorisé par RENOMMABLE_PAR_STATUT (Record<StatutSeance, boolean> dans regles.ts, table dorée, source CA-FIN-10) ; l'affordance se lit dans le statut, jamais dans le mode (archive tombe en mode cloture, KR-024). renommer() fait une écriture seance/<id>, aucun AppEvents, aucune clé chrono/* ni journee/*. Voir plan §4/§8 désaccords 8, 12.",
+			"Raffinage it6 : nom inchangé = fermeture sans dialogue ni appel côté UI, écriture idempotente côté service ; KR-009 porté par le verrou du hook, jamais par enSerie (qui sérialise sans dédoublonner). Voir plan §8 désaccords 5, 9."
+		],
+		"open_questions": [
+			"OUVERT — propriétaire : non assigné — une journée hors barème (plus de 23:59, ou négative sur horloge régressive) est LISIBLE mais non corrigeable depuis l'app : BlocJournees est la seule surface qui édite une journée, et elle la rend en texte. Le plantage est fermé (BUG-100), la donnée non. Réouverture : au premier cas réel observé — une séance oubliée un week-end suffit — ou si l'utilisatrice signale un nombre aberrant qu'elle ne peut pas rectifier.",
+			"RÉSOLU — prixMajLe réagit à une clôture confirmée en réutilisant seance:statut-change, sans événement dédié (brain/modele/brancherCatalogueSurCloture.ts:104, CA-CAT-3).",
+			"OUVERT — propriétaire : cadrage de reglages (3) — pourcentageDuSmic rend 0 (jamais une levée) quand le SMIC de référence est ≤0/non-fini ; branche inatteignable tant que le SMIC reste codé en dur, à re-décider une fois CA-SET-1 livré (SMIC configurable).",
+			"OUVERT — propriétaire : non assigné, nécessite Playwright/E2E (absent du dépôt) — CA-FIN-6 (simulation de déficience chromatique) et le défilement interne CA-NAV-7/CA-NAV-8 (.corps{overflow-y:auto}) restent vérifiés à la main faute d'instrument navigateur ; à rouvrir avec un parcours e2e complet.",
+			"OUVERT — propriétaire : non assigné — « Par unité » (temps de fabrication ÷ quantité) réévaluable pour l'écran de clôture si un futur CA-XXX-n le nomme explicitement (voir resolved_decisions, actuellement hors périmètre).",
+			"OUVERT — propriétaire : non assigné — distinction visuelle « aujourd'hui » sur la liste des journées, réévaluable si un besoin documenté apparaît (étendrait DetailSeance d'un jourCourant, contrat non revu par le comité).",
+			"REPORTÉ — propriétaire : non assigné — une séance reprise renommée puis reclôturée fait naître un second modèle au nouveau nom ; l'ancien reste au catalogue, inchangé (jointure par nom, KR-030, ModeleService.ts:618-635), l’artisane peut l'archiver à la main. Réouverture : au premier ancien modèle orphelin signalé, ou si l'utilisatrice demande la fusion ou le réattachement.",
+			"OUVERT — propriétaire : non assigné — le corps du dialogue « Renommer la séance ? » n'a pas d'overflow-wrap : un nom long sans espace peut déborder (DialogueConfirmation.module.css .corps, hors périmètre it6). Réouverture : débordement constaté à la porte humaine (~40 caractères sans espace), ou prochaine itération qui touche DialogueConfirmation.",
+			"OUVERT — propriétaire : non assigné — après Échap dans le dialogue de renommage, Radix rend le focus au déclencheur (bouton Renommer si ouvert au clic), pas au champ : un second Échap n'annule alors pas l'édition. Réouverture : si l'utilisatrice le signale, ou prochaine itération qui touche EnTeteSeance au clavier."
+		]
+	}
+}

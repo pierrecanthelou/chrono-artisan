@@ -1,0 +1,75 @@
+{
+ "features": [
+  {
+   "feature": "annoter",
+   "completed_at": "2026-11-10",
+   "goal": "L’artisane note dans l'app ce qu'il faut changer, écran par écran ; le développeur relit les notes avec /annotations.",
+   "key_architecture_choices": [
+    "Outillage hors roadmap (§ 14 point 27) : brain/ (service, contrat, CoucheAnnoter), interrupteur dans Réglages, coupé par défaut.",
+    "Premier code du Worker chrono-artisan : /api/notes sur D1, CA-TEC-9 amendé ; contrat partagé app ↔ worker (contrat.ts).",
+    "Réponses réseau validées à la frontière (lireReponseListe) : sans ErrorBoundary, une levée en rendu emporte l'app."
+   ],
+   "brain_contracts_added": [
+    {
+     "type": "service",
+     "name": "AnnotationService"
+    },
+    {
+     "type": "event",
+     "name": "annoter:mode-change"
+    }
+   ],
+   "lessons_learned": [
+    "Un 2xx n'est pas une réponse valide : le repli SPA sert index.html en 200 sur toute route /api absente."
+   ],
+   "bugs_encountered": [
+    "BUG-140",
+    "BUG-141",
+    "BUG-142",
+    "BUG-143",
+    "BUG-144",
+    "BUG-145",
+    "BUG-146",
+    "BUG-147",
+    "BUG-148",
+    "BUG-149",
+    "BUG-150",
+    "BUG-151",
+    "BUG-152",
+    "BUG-153",
+    "BUG-154"
+   ],
+   "validation_humaine": {
+    "date": "2026-11-10",
+    "objet": "Lot non commité (APPROVE tech-lead, table des critères) puis déploiement en production vérifié ; l'utilisateur a validé le commit et le bump."
+   }
+  },
+  {
+   "feature": "cloture",
+   "completed_at": "2026-11-19",
+   "goal": "Rouverte 5→6 : l’artisane renomme une séance non terminée depuis l'en-tête de Terminer la séance, sans arrêter le chronomètre (CA-FIN-10).",
+   "key_architecture_choices": [
+    "RENOMMABLE_PAR_STATUT (Record<StatutSeance, boolean>) épinglé par la table dorée ; visibilité du crayon par statut, jamais par mode (KR-024).",
+    "SeanceService.renommer via enSerie : une lecture, une écriture atomique de seance/<id>, ni bus ni horloge ; le titre est relu depuis le service après résolution."
+   ],
+   "brain_contracts_added": [
+    {
+     "type": "service",
+     "name": "SeanceService.renommer"
+    }
+   ],
+   "lessons_learned": [
+    "Un contrat de design qui consomme une primitive brain/components doit citer ce qu'elle impose (focus rendu au déclencheur, hauteur 56 px) : le plan les avait supposés.",
+    "Une sonde obligatoire se recopie dans la revue par l'orchestrateur, sinon le tech-lead la redemande."
+   ],
+   "bugs_encountered": [
+    "BUG-170",
+    "BUG-171"
+   ],
+   "validation_humaine": {
+    "date": "2026-11-19",
+    "objet": "Tranche cloture it6 non commitée (APPROVE tech-lead, critères 1-8, revue .claude/raffinage/cloture-it6.revue.md) ; l'utilisateur a validé le commit, la porte humaine sur téléphone restant à faire."
+   }
+  }
+ ]
+}

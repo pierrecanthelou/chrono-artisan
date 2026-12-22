@@ -1,0 +1,77 @@
+{
+	"features": [
+		{
+			"feature": "creneaux",
+			"completed_at": "2026-08-21",
+			"goal": "Permettre a l’artisane d'enregistrer une journee passee sur un marche ou en boutique - type, lieu, date, plage horaire - de la corriger et de la supprimer, pour que les deux dernieres categories de temps de travail cessent d'etre absentes du produit. Palier 0.3.0 : tout ce qui est du temps de travail se saisit, se retrouve et se corrige.",
+			"key_architecture_choices": [
+				"CreneauService (fichier brain/ neuf, KR-015) livre en TROIS TRANCHES, chaque methode nee avec son premier appelant : creer+lister (it1), lire+modifier (it2), supprimer (it3). Le cadrage en ecrivait cinq d'un coup ; zero appelant est une dette. listerPlage n'a JAMAIS ete cree - il appartient a statistiques, qui l'ecrira avec son appelant. Aucun EventBus : aucun abonne, l'ecran de rapport lira au montage (precedent ReglagesService).",
+				"LE JOUR VIT DANS LA CLE creneau/<jour>/<id>, JAMAIS DANS LA VALEUR PERSISTEE : axe jour d'abord, calque sur cleAutre, parce que le tri lexicographique du jour rend la requete de plage utile aux rapports periodiques. lister() le recompose par decomposerCleCreneau, qui rend null sur une cle etrangere plutot que de lever (KR-012). Cout assume et nomme des le cadrage : le jour d'un creneau est SAISI et modifiable, donc l'editer DEPLACE la cle (KR-049).",
+				"File enSerie sur les seules operations lire-modifier-ecrire (modifier, supprimer), jamais sur creer, qui ne lit rien et ecrit une cle neuve : la serialiser ferait attendre toute creation derriere une modification en vol pour zero section protegee. La cle supprimee est celle RETROUVEE par trouverCleCreneau, jamais recomposee (KR-049/012) - prouve par une fixture a CLE PIEGE dont le segment jour contient l'identifiant vise.",
+				"ASYMETRIE ASSUMEE ET TESTEE : modifier() LEVE sur identifiant inconnu, supprimer() RESOUT SANS LEVER. Motif : la liste n'etant jamais demontee (KR-026/053), une ligne perimee rend le chemin « id inconnu » atteignable par un geste reel, et lever ferait tomber l'ecran.",
+				"brain/utils/heures.ts (neuf, PUR, entre dans mutate) expose dureeCreneauMs et NON dureeCreneauMinutes : formaterDureeHeuresMinutes prend des millisecondes, et un x60000 de raccord chez l'appelant serait tombe hors du score de mutation ET hors de la table doree - le trou exact que KR-050 nomme. Fichier neuf plutot qu'un ajout a temps.ts, qui manipule des instants absolus avec horloge injectee la ou heures.ts ne connait que des HH:MM civils et AUCUNE Date.",
+				"ControleSegmente en RADIOS NATIVES, zero dependance ajoutee - Radix, admis d'avance par le workflow, a ete rejete au cadrage, son dernier argument (l'intestabilite du clavier en jsdom) tombant a la mesure. Le name est produit par useId() DANS la primitive : deux groupes de meme name n'en formeraient qu'un, et toutes les couches d'ecran restent montees (KR-052).",
+				"DEUX ROUTES (nouveau-creneau, modifier-creneau) POUR UNE SEULE COMPOSANTE : CoquilleEcran fait de ecran.titre l'aria-label de la region, donc sous une route unique l'edition se serait annoncee « Nouveau creneau » au lecteur d'ecran tout en affichant « Modifier le creneau » - defaut qu'aucun test de titre visible n'aurait vu. Effet de bord recherche : la branche creation passe idCreneau={null} en dur, l'oubli devient non representable.",
+				"La lecture de preremplissage vit dans SON PROPRE HOOK (useCreneauExistant), useSaisieCreneau recevant la donnee DEJA RESOLUE. La proposition inverse a ete retiree en seance : un hook a cinq etats qui va chercher sa donnee n'a qu'un moyen de la poser, un useEffect de cinq setX, et ouvre une course ou une frappe de l’artisane se fait ecraser par la lecture qui resout apres.",
+				"TROISIEME PROPRIETAIRE DU TEXTE (it3) : features/creneaux/utils/textesCreneau.ts porte les chaines visibles du dialogue plus corpsSuppressionCreneau(creneau) et formaterPlageHoraire(creneau). « Un seul corps pour les deux declencheurs » etait inapplicable tel quel - BoutonActionDangereuse recoit son corps en prop, DialogueSuppressionSeance le calcule dedans. Les deux ecrans IMPORTENT : « meme titre, meme corps, meme CTA aux deux chemins » devient une propriete de structure, pas une vigilance de relecture.",
+				"focaliserSortieAccessible EXPORTEE PAR CoquilleEcran.tsx, pas promue en brain/utils/ : elle vise le bouton que CoquilleEcran possede, a cote du LIBELLE_SORTIE qu'il exporte deja - B expose, A appelle. EcranProduction en retire sa copie locale (-26/+6) ; deux copies de la parade KR-039 divergeraient au premier correctif."
+			],
+			"brain_contracts_added": [
+				{
+					"type": "service",
+					"name": "CreneauService (creer, lister, lire, modifier, supprimer)"
+				},
+				{
+					"type": "registre",
+					"name": "persistenceKeys - cleCreneau(jour, id) + PREFIXE_CRENEAU"
+				},
+				{
+					"type": "service",
+					"name": "brain/utils/heures - minutesDepuisMinuit, estFinApresDebut, dureeCreneauMs"
+				},
+				{
+					"type": "service",
+					"name": "brain/utils/ordreCreneaux - comparateur jour decroissant, departage creeLe"
+				},
+				{
+					"type": "service",
+					"name": "brain/utils/jourMois - formaterJourMois (promu), formaterJourMoisPhrase (ajoute)"
+				},
+				{
+					"type": "registre",
+					"name": "brain/regles - TYPES_CRENEAU, LIBELLES_TYPE_CRENEAU, TYPE_CRENEAU_DEFAUT, HEURE_DEBUT_DEFAUT, HEURE_FIN_DEFAUT"
+				},
+				{
+					"type": "component",
+					"name": "brain/components/ControleSegmente"
+				},
+				{
+					"type": "component",
+					"name": "CoquilleEcran - focaliserSortieAccessible (export ajoute)"
+				}
+			],
+			"lessons_learned": [
+				"UNE TEINTE DU CANONIQUE PEUT CODER UN ETAT, PAS UNE CATEGORIE. La pastille de type « Marche » recopiait l'olive du prototype ; lecture de l'utilisatrice, verifiee en source : le canonique emploie la meme paire, dans la meme forme de ternaire, pour le JOUR COURANT du calendrier. Elle tombait en prime a 4,26:1 sous CA-A11Y-1, et Marche etant le type par defaut, la pastille la plus frequente aurait eu l'air active sur chaque ligne. Generalise en KR-054.",
+				"UN ARBITRAGE ECRIT EN AMONT BAT LE PROTOTYPE. Le contrat de design du cadrage prescrivait --color-secondary pour le segment selectionne, recopie du prototype ; le doc de criteres § 14 avait deja tranche #33202A. Le prototype fait foi sur le RENDU, jamais contre un arbitrage ecrit.",
+				"UN PLAN QUI IMPOSE UNE FORME LA OU IL VOULAIT UN OBSERVABLE SE FAIT CONTREDIRE PAR LE RUNTIME. Le plan d'it3 prescrivait une sequence lineaire pour la restitution du focus (await rafraichir() puis controle synchrone) alors qu'il visait un observable (focus jamais au <body>, apres le commit) ; cette forme est racy en React. L'ouvrier a livre le calque du patron deja en production et l'a dit. Regle : quand le plan calque un patron existant, il PRESCRIT L'OBSERVABLE ET NOMME LE CALQUE, il ne recrit pas la sequence a la main - qui n'est jamais la vraie.",
+				"UN SABOTAGE SE LIBELLE PAR CE QU'IL DOIT CASSER, PAS PAR SON GESTE. « Recomposer la cle » a deux lectures : recomposer AU LIEU DE CHERCHER (discriminant, c'est l'invariant KR-049) et recomposer APRES AVOIR TROUVE (inerte, le jour est deja le bon). La QA a rejoue la seconde et trouve zero rouge - un instant d'alarme pour rien.",
+				"UN TEST PEUT ETRE VERT SUR UN INVARIANT QU'IL NE MESURE PAS (BUG-070) : le test de KR-053 s'appelait « sans remontage » et ne prouvait que la donnee affichee - le bouchon relisant par fermeture, un remontage regressif aurait produit le meme texte. Il epingle desormais l'IDENTITE DU NOEUD DOM, prouvee discriminante par sabordage. Corollaire it3, ecrit plutot que lisse : la clause activeElement === body n'est distinguee par AUCUN test, alors que l'invariant central l'est.",
+				"UN DIFF NON COMMITE NE SURVIT PAS A UN git restore (BUG-074) : 219 lignes du lot contrat effacees entre deux etapes. Une tranche non commitee est un etat volatil - le controle de propriete des lots se fait sur ce que git montre, pas sur ce qu'un compte rendu affirme.",
+				"LE PARALLELISME NE SE PAIE QU'AU-DELA DE 2 LOTS RESTANTS APRES LE CONTRAT. It3 : trois lots dont un contrat -> mode sequentiel, aucun worktree, aucune fusion, aucun controle de collision. Et UN PIEGE NOMME COUTE TROIS LIGNES : le compte rendu du dev-contrat a evite deux BLOCAGE en annoncant l'homonyme Suppr. de production et le supprimer qui leve par defaut dans le bouchon.",
+				"UN LOT « ECRANS » NE SE SEPARE DU CABLAGE QUE SI SES ECRANS SONT DES FICHIERS NEUFS : l'it2 modifiait la signature d'un composant deja rendu par CompositionEcrans.tsx, donc un lot ecrans isole n'aurait pas pu passer tsc --noEmit seul.",
+				"ON RENOMME CE QUE LE CONTRAT REND FAUX, JAMAIS CE QUI SE LIT SEULEMENT MAL - MAIS ON NOMME LA CONDITION DE REOUVERTURE. EcranNouveauCreneau -> EcranFormulaireCreneau a ete propose puis retire par son auteur a l'it2 (« le beneficiaire est le lecteur de l'it3, le payeur serait la revue humaine de la tranche qui porte le deplacement de cle »), avec sa condition explicite ; l'it3 l'a atteinte et l'a fait, module CSS a 0 ligne changee."
+			],
+			"bugs_encountered": [
+				"BUG-070",
+				"BUG-071",
+				"BUG-072",
+				"BUG-073",
+				"BUG-074",
+				"BUG-075",
+				"BUG-076",
+				"BUG-077",
+				"BUG-078"
+			]
+		}
+	]
+}

@@ -1,0 +1,93 @@
+/*
+ * Bloc date + cumul du jour (CA-CHR-1, itération 6). Valeurs relevées sur
+ * project/Atelier Artisan.dc.html, en-tête de l'écran Accueil (l.177) — tokens
+ * uniquement, `tokens.garde.test.ts` balaie ce fichier.
+ *
+ * Aucun token neuf : la date réutilise le micro-libellé en capitales espacées de
+ * le micro-libellé des sections, le cumul la typographie de nombre de la carte de séance
+ * active (it3).
+ *
+ * Itération 1 de `autre` (plan §3/§5 lot 3) : `.bloc` passe de `<div>` à
+ * `<button>` — mêmes déclarations de disposition, `background`/`border` en plus
+ * (nuls, aucun ajout de chrome visuel : aucune bordure ni fond n'apparaît),
+ * `padding: 0` explicite (un `<button>` natif en pose un par défaut selon
+ * l'agent utilisateur, contrairement au `<div>`) et `text-align: left` (les
+ * boutons centrent leur texte par défaut). L'anneau de focus est **interne**
+ * (`outline-offset: -2px`) pour ne pas agrandir la boîte — seule variation visuelle
+ * de ce lot. `.ligneCumul`/`.pastilleAjuste` : pastille `Ajusté` (CA-AUT-5),
+ * mêmes valeurs que la pastille de `LigneJourAutre.module.css` (feature `autre`) —
+ * composition identique sur `--color-secondary`.
+ */
+
+.bloc {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	text-align: left;
+	cursor: pointer;
+	font: inherit;
+	color: inherit;
+}
+
+.bloc:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: -2px;
+}
+
+.date {
+	margin: 0;
+	/* Écart entre les deux lignes relevé tel quel sur le canonique (l.177,
+	   `margin-bottom:4px`) : aucun pas de l'échelle d'écarts ne le couvre, et ce
+	   n'est pas une valeur d'échelle à réutiliser ailleurs — même statut que le
+	   padding asymétrique de la pilule d'ActiveSessionCard (it3). */
+	margin-bottom: 4px;
+	font-family: var(--font-body);
+	font-weight: var(--weight-regular);
+	/* Plancher des métadonnées d'en-tête : 11 px (CA-A11Y-6). */
+	font-size: var(--text-11);
+	letter-spacing: var(--letter-spacing-micro);
+	text-transform: uppercase;
+	color: var(--color-ink-muted);
+	/* Un libellé de date ne se coupe jamais en deux lignes : l'en-tête est à
+	   hauteur fixe, et le cumul doit rester à sa place au pixel près. */
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.ligneCumul {
+	margin: 0;
+	display: flex;
+	align-items: baseline;
+	gap: var(--gap-8);
+}
+
+.cumul {
+	font-family: var(--font-heading);
+	font-weight: var(--weight-semibold);
+	font-size: var(--text-34);
+	line-height: var(--line-height-numeral);
+	color: var(--color-ink);
+}
+
+/*
+ * Pastille « Ajusté » (CA-AUT-5) — mêmes valeurs que `LigneJourAutre.module.css`
+ * (feature `autre`) : fond `--color-secondary`, texte `--color-text-on-secondary`,
+ * rayon `--radius-pill` (999px, contrat de design §3), aucune animation. Deux
+ * fichiers, une seule composition de tokens — jamais recopiée en dérivant.
+ */
+.pastilleAjuste {
+	flex: none;
+	font-size: var(--text-10);
+	letter-spacing: var(--letter-spacing-micro);
+	text-transform: uppercase;
+	font-weight: var(--weight-regular);
+	padding: 4px 9px;
+	border-radius: var(--radius-pill);
+	background: var(--color-secondary);
+	color: var(--color-text-on-secondary);
+	white-space: nowrap;
+}

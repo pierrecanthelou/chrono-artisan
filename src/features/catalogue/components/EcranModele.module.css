@@ -1,0 +1,115 @@
+/*
+ * Écran Modèle d'objet (création) — CA-CAT-2, CA-FRM-1. Valeurs relevées sur
+ * project/Atelier Artisan.dc.html, écran « Modèle d'objet » (l.523-548).
+ * Tokens uniquement — src/styles/tokens/tokens.garde.test.ts balaie ce
+ * fichier.
+ *
+ * Titre visible « Nouveau modèle » posé en `enTeteTitre` de `CoquilleEcran` —
+ * même gabarit typographique que le `<h1>` par défaut
+ * (`CoquilleEcran.module.css` `.titre`) : `ecran.titre` (« Modèle d'objet »,
+ * src/routes.ts) reste le nom accessible de la région, jamais affiché en
+ * clair (spécification, `titre_route_modele`).
+ */
+
+.titreFormulaire {
+	margin: 0;
+	font-family: var(--font-heading);
+	font-weight: var(--weight-semibold);
+	font-size: var(--text-26);
+	line-height: var(--line-height-title);
+	color: var(--color-ink);
+}
+
+.corps {
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap-14);
+}
+
+/* Libellé visible du champ Nom — même gabarit que `.libelleReference`
+   d'`EcranNouvelleSeance.module.css` (production) : les deux composent
+   `ReferenceField` sans `<label htmlFor>`, le nom accessible venant de sa
+   prop `ariaLabel`, jamais de ce `<p>`. */
+.libelleChampNom {
+	margin: 0 0 var(--gap-6) 0;
+	font-family: var(--font-body);
+	font-weight: var(--weight-medium);
+	font-size: var(--text-11);
+	letter-spacing: var(--letter-spacing-micro);
+	color: var(--color-ink-muted);
+}
+
+/* Libellé visible du champ Prix — même gabarit que `.libelleColonne` de
+   `FormulaireSeance.module.css` (cloture), patron de composition
+   `<label htmlFor>` + `ChampMontant` repris à l'identique. */
+.libelleChampPrix {
+	display: block;
+	margin: 0 0 var(--gap-6);
+	font-family: var(--font-body);
+	font-weight: var(--weight-medium);
+	font-size: var(--text-10);
+	letter-spacing: var(--letter-spacing-micro);
+	text-transform: uppercase;
+	color: var(--color-ink-muted);
+}
+
+/*
+ * Bouton « Démarrer » du pied d'écran — itération 7 (CA-CAT-8,
+ * catalogue-it7.plan.md §3). Copie au pixel de
+ * `src/features/cloture/components/BlocReprendreSeance.module.css` l.21-49 :
+ * même dessin (contour `--color-primary`, jamais l'aplat plein réservé au
+ * CTA de garde-fou CA-FRM-1), dupliqué plutôt que réimporté (import
+ * inter-features refusé par `eslint-rules/isolation-modules.js`). `.pied` de
+ * `CoquilleEcran.module.css` (l.144-151) porte déjà bordure haute et marges :
+ * rien à ajouter de ce côté.
+ *
+ * Épaisseurs `1px`/`2px`/`2px` en clair : le dépôt n'a aucun token
+ * d'épaisseur, convention déjà posée par tous les `:focus-visible` du dépôt
+ * (`BlocReprendreSeance.module.css` l.25/l.47, `CoquilleEcran.module.css`
+ * l.149/l.156).
+ */
+.boutonDemarrer {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: var(--size-input);
+	border: 1px solid var(--color-primary);
+	border-radius: var(--radius-field);
+	background: var(--color-surface);
+	color: var(--color-primary);
+	font-family: var(--font-body);
+	font-weight: var(--weight-medium);
+	font-size: var(--text-15);
+	text-align: left;
+	padding: 0 var(--inset-screen-side);
+	cursor: pointer;
+	display: flex;
+	align-items: center;
+	gap: var(--gap-10);
+}
+
+.boutonDemarrer svg {
+	flex: none;
+	width: var(--text-20);
+	height: var(--text-20);
+}
+
+/* Un nom de création est de longueur libre (`ModeleService.creerImpl` ne fait que
+   rogner la saisie, `ReferenceField` n'impose aucun `maxLength`) : sans troncature
+   le libellé passe à la ligne, le bouton dépasse `--size-input`, `.pied` grandit et
+   `.ecran { overflow: hidden }` coupe le bas de `.contenu`, qui ne défile pas —
+   emportant le bouton Supprimer/Archiver de CA-CAT-5 juste au-dessus. Le dessin
+   vient de `BlocReprendreSeance`, dont le libellé est une CONSTANTE STATIQUE : la
+   feuille de style a été copiée, la différence de nature du libellé ne l'était pas
+   (BUG-066, trouvé en revue de PR). Même parade que `.libelle` de
+   SecondaryRowButton.module.css et `.libellePilule` d'ActiveSessionCard. */
+.libelleDemarrer {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.boutonDemarrer:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}

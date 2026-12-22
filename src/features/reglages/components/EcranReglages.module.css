@@ -1,0 +1,61 @@
+/*
+ * Écran Réglages — bloc « SMIC horaire de référence » seul (CA-SET-1, CA-SET-3).
+ * Valeurs relevées sur project/Atelier Artisan.dc.html, écran « Réglages »
+ * (l.551-557). Tokens uniquement — src/styles/tokens/tokens.garde.test.ts
+ * balaie ce fichier.
+ *
+ * Le bloc « Sauvegarde » du même écran canonique (l.559-565) n'est pas porté :
+ * feature `sauvegarde` (9), hors périmètre (reglages-it1.plan.md §2). L'écran
+ * reste visiblement dépeuplé après le seul bloc — assumé, pas un oubli.
+ *
+ * La boîte du champ (fond, bordure, rayon), la valeur et son unité « €/h » sont
+ * entièrement portées par `ChampMontant.module.css` : rien de tout cela ne se
+ * redéclare ici.
+ *
+ * ÉCART ASSUMÉ au canonique, décision utilisatrice du 2026-08-20 : le canonique
+ * dessine à cet endroit un NOMBRE nu de 44px, sans cadre — mais il ne dessine
+ * aucune affordance d'édition, alors que CA-SET-1 impose la valeur modifiable.
+ * Plutôt qu'inventer un habillage propre à cet écran, on porte le champ
+ * standard, identique à « Terminer la séance » et « Modèle d'objet ». La
+ * cohérence interne l'emporte ici sur la fidélité au rendu, et c'est un
+ * arbitrage, pas un oubli — voir `ChampMontant.tsx`.
+ */
+
+.corps {
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap-14);
+}
+
+/* Intertitre canonique (l.554) devenu `<label htmlFor>` — même texte, zéro mot
+   ajouté. Aucun `font-family`/`font-weight` : hérité de `.ecran`
+   (CoquilleEcran.module.css), comme au canonique, qui ne les redéclare pas non
+   plus à cet endroit. */
+.intertitre {
+	display: block;
+	margin: 0;
+	font-size: var(--text-10);
+	letter-spacing: var(--letter-spacing-micro);
+	text-transform: uppercase;
+	color: var(--color-primary-strong);
+}
+
+/* Enveloppe du champ + texte explicatif — séparateur de section sous le seul
+   bloc du périmètre (canonique l.555, border-bottom avant le bloc Sauvegarde
+   hors périmètre). */
+.blocValeur {
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap-8);
+	padding-bottom: var(--gap-14);
+	border-bottom: 1px solid var(--color-divider);
+}
+
+/* Aucun `font-family` : hérité de `.ecran`, comme au canonique (l.557, pas de
+   font-family déclarée sur ce `<div>`). */
+.texteExplicatif {
+	margin: 0;
+	font-size: var(--text-11);
+	line-height: var(--line-height-paragraph);
+	color: var(--color-ink-muted);
+}

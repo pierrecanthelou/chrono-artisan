@@ -1,0 +1,214 @@
+/*
+ * Champ Référence — deux variantes, une par consommateur.
+ *
+ *  · `hero`       : Accueil, sans séance en cours (project/Atelier Artisan.dc.html,
+ *                   input de référence de l'écran Accueil) ;
+ *  · `formulaire` : écran « Nouvelle séance » (canonique l.302) — 52 px de haut,
+ *                   rayon 16 px, graisse 600.
+ *
+ * Tokens uniquement, `tokens.garde.test.ts` balaie ce fichier.
+ */
+
+.champHero {
+	box-sizing: border-box;
+	width: 100%;
+	height: var(--size-action);
+	padding: 0 var(--gap-14);
+	font-family: var(--font-body);
+	font-weight: var(--weight-regular);
+	font-size: var(--text-15);
+	color: var(--color-ink);
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-hero-field);
+}
+
+/*
+ * Variante de formulaire (production it3, contrat de design §3). Le canonique
+ * (l.302) pose `padding:12px 16px` : 12 px a son token (`--gap-12`), 16 px n'en a
+ * pas — même précédent que `.bandeau` / `.carteFabrication` de `cloture`
+ * (« 16px 18px », « 12px 16px »), une contrainte de mise en page relevée telle
+ * quelle, pas une valeur d'échelle à réutiliser ailleurs.
+ */
+.champFormulaire {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: var(--size-input);
+	padding: 12px 16px;
+	font-family: var(--font-body);
+	font-weight: var(--weight-semibold);
+	font-size: var(--text-15);
+	color: var(--color-ink);
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-field);
+}
+
+/*
+ * `opacity: 1` déclaré, jamais laissé au défaut du navigateur : CA-A11Y-1
+ * mesure la couleur réellement composée, opacités incluses — « une opacité de
+ * texte est un piège classique : la mesurer, pas la supposer ». Le ratio pinné
+ * par `tokens.garde.test.ts` (1,41:1 — sous le plancher, exception assumée du
+ * point ouvert nº 9) n'est vrai que si cette ligne existe.
+ */
+.champHero::placeholder,
+.champFormulaire::placeholder {
+	color: var(--color-ink-placeholder);
+	opacity: 1;
+}
+
+/*
+ * Retour utilisateur (2026-08-12) : le placeholder disparaît dès la prise de
+ * focus, pas seulement à la première frappe — `:focus`, jamais `:focus-visible`.
+ * Motif SÉMANTIQUE, pas un contournement de navigateur : la visibilité d'un
+ * exemple ne dépend pas de la modalité d'entrée dans le champ, contrairement à
+ * l'anneau ci-dessous, qui lui doit rester `:focus-visible` (clavier). Suppose
+ * un libellé visible hors du champ (les trois consommateurs actuels en portent
+ * un) — patron complet : docs/WORKFLOW.md § Established UI Patterns.
+ */
+.champHero:focus::placeholder,
+.champFormulaire:focus::placeholder {
+	opacity: 0;
+}
+
+/* Dès saisie non vide : la bordure passe au primaire. */
+.champActif {
+	border-color: var(--color-primary);
+}
+
+/*
+ * Champ fautif après une première tentative (CA-FRM-1, itération 1 de
+ * `catalogue`) — bordure --color-border -> --color-alert. Exclusive de
+ * `.champActif` : la composition est tranchée dans le composant, jamais laissée
+ * à l'ordre source de ce fichier.
+ */
+.champEnErreur {
+	border-color: var(--color-alert);
+}
+
+/*
+ * Message inline du champ fautif, relié par aria-describedby. Mêmes règles que
+ * `.message` de ChampMontant.module.css, y compris le choix de --color-ink
+ * plutôt que --color-alert (3,31:1 sur du blanc, sous le plancher CA-A11Y-1 —
+ * l'erreur se lit à la bordure et au mot, pas seulement à la couleur). Deux
+ * copies plutôt qu'un partiel partagé à deux appelants : une abstraction de
+ * style à deux sites serait une dette de plus, pas de moins
+ * (`catalogue-it1/tour2-tech-lead.md`).
+ */
+.messageErreur {
+	margin: var(--gap-6) 0 0;
+	font-family: var(--font-body);
+	font-weight: var(--weight-regular);
+	font-size: var(--text-11);
+	line-height: var(--line-height-paragraph);
+	color: var(--color-ink);
+}
+
+.champHero:focus-visible,
+.champFormulaire:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}
+
+/*
+ * ——— Menu d'autocomplétion (autocompletion-reference it1, CA-CAT-4) ———
+ *
+ * Le panneau est monté par `createPortal` sur `document.body` : ses coordonnées
+ * sont celles de la FENÊTRE (`getBoundingClientRect()`), donc `position: fixed` et
+ * aucun contexte de positionnement à fabriquer. `top`, `left` et `width` sont
+ * posés en style en ligne par le composant — ce sont des mesures, aucun token ne
+ * peut les porter. L'écart sous le champ, lui, en est un : `--gap-6`, en marge,
+ * qui décale un élément fixé de la même façon qu'un élément en flux.
+ *
+ * `overflow: hidden` ROGNE LES ANGLES, il ne tronque rien : aucune `max-height`
+ * n'est déclarée ici et il n'y en aura pas (§ 8 désaccord 7 du plan d'itération).
+ * La hauteur du panneau EST le nombre d'options rendues ; le seul plafond du
+ * produit est l'argument `limite` de `resserrerParSaisie`, chez l'appelant
+ * (KR-043). Une `max-height` en recopierait la valeur et ouvrirait un second site
+ * de troncature, dans un fichier que le score de mutation ne sonde pas.
+ */
+.panneau {
+	position: fixed;
+	box-sizing: border-box;
+	margin-top: var(--gap-6);
+	overflow: hidden;
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-field);
+	box-shadow: var(--shadow-popover);
+	z-index: var(--z-popover);
+}
+
+.listeOptions {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+/*
+ * Hauteur EXACTE `--size-row-min` (56 px) — plancher de ligne CA-LST-7, au-dessus
+ * des 44 px de cible tactile de CA-A11Y-2. `line-height` plutôt qu'un centrage
+ * flex : `text-overflow: ellipsis` n'opère que sur le contenu en ligne d'un bloc,
+ * et un conteneur flex le rendrait inopérant. Un libellé trop long se coupe donc
+ * aux points de suspension et ne revient JAMAIS à la ligne — un retour à la ligne
+ * romprait les 56 px, c'est-à-dire le plancher lui-même.
+ *
+ * **Cette hauteur est lue de l'autre côté du contrat** : `LIMITE_PROPOSITIONS`, chez
+ * l'appelant (`features/chronometre/components/FormulaireCreation.tsx`), est dérivé
+ * d'elle — combien de rangées de 56 px tiennent sous le champ, clavier virtuel levé,
+ * dans les 874 px du cadre. La changer ici rend ce plafond faux en silence chez un
+ * appelant qui n'a aucun moyen de le savoir : le lien se relit dans les deux sens,
+ * et il vaut aussi pour le second site d'appel prévu (« Nouvelle séance », it2).
+ */
+.option {
+	box-sizing: border-box;
+	height: var(--size-row-min);
+	line-height: var(--size-row-min);
+	padding: 0 var(--gap-14);
+	font-family: var(--font-body);
+	font-weight: var(--weight-regular);
+	font-size: var(--text-15);
+	color: var(--color-ink);
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	cursor: pointer;
+	border-bottom: 1px solid var(--color-divider);
+}
+
+/* Aucun séparateur sur la dernière : le bord du panneau en tient déjà lieu. */
+.option:last-child {
+	border-bottom: 0;
+}
+
+/*
+ * Option active — survol OU flèches. Le survol reste du CSS pur, jamais un état
+ * React (patron « hover-reveal », docs/WORKFLOW.md § Established UI Patterns) ;
+ * `.optionActive` est la seule chose que le clavier pose, parce que lui n'a pas de
+ * pseudo-classe. Teinte NEUTRE (`--color-ground`), distincte du `--color-surface`
+ * du panneau : le vert lime reste réservé à l'action.
+ */
+.option:hover,
+.optionActive {
+	background: var(--color-ground);
+}
+
+/* Sous-chaîne correspondante : la graisse seule, aucune couleur ajoutée. */
+.correspondance {
+	font-weight: var(--weight-semibold);
+}
+
+/*
+ * Ligne « aucune proposition » — rendue HORS du listbox. Ni 56 px, ni séparateur,
+ * ni `role="option"`, ni gestionnaire : elle ne doit pas peser comme une vraie
+ * proposition, sinon l'artisane essaie de la choisir.
+ */
+.aucuneProposition {
+	margin: 0;
+	padding: var(--gap-12) var(--gap-14);
+	font-family: var(--font-body);
+	font-weight: var(--weight-regular);
+	font-size: var(--text-11);
+	line-height: var(--line-height-paragraph);
+	color: var(--color-ink-muted);
+}

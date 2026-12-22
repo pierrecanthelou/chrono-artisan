@@ -1,0 +1,134 @@
+/*
+ * Histogramme empilé -- canonique project/Atelier Artisan.dc.html, écran
+ * « Statistiques », onglet Graphique (rendu seulement, jamais les nombres du
+ * générateur `bars()`, KR-013). Tokens uniquement --
+ * src/styles/tokens/tokens.garde.test.ts balaie ce fichier.
+ *
+ * Budget mesuré au plan `statistiques-it4.plan.md` § 3 : zone de barres
+ * `--size-zone-barres` (210px), écart entre pans `--gap-3` (3px, tous deux posés
+ * par ce lot dans dimensions.css).
+ */
+
+.histogramme {
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap-14);
+}
+
+.barres {
+	display: flex;
+	align-items: flex-end;
+	gap: var(--gap-3);
+	height: var(--size-zone-barres);
+}
+
+.colonne {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: var(--gap-6);
+	height: 100%;
+}
+
+.pisteBarre {
+	flex: 1;
+	width: 100%;
+	display: flex;
+	align-items: flex-end;
+}
+
+.barre {
+	width: 100%;
+	display: flex;
+	flex-direction: column-reverse;
+	border-radius: var(--radius-inner) var(--radius-inner) 0 0;
+	overflow: hidden;
+}
+
+.segment {
+	width: 100%;
+}
+
+/*
+ * Le libellé d'axe, « 15/06 » ou « 06/26 » (doc de critères § 7, point (d)).
+ *
+ * `letter-spacing: normal` est DÉCLARÉ, pas omis, et c'est la correction même de
+ * BUG-118 : `--letter-spacing-micro` vaut 0,1 em, soit **+1 px par signe à 10 px**,
+ * donc +5 px sur cinq signes — de quoi rendre à lui seul les 8 px que le passage
+ * en chiffré vient de gagner, sur un budget arbitré à 25,1 px de colonne. Le token
+ * se déclare pour des « micro-libellés EN CAPITALES espacées » (typographie.css) ;
+ * ses autres sites sont des lettres, presque tous `uppercase`, jamais des chiffres
+ * nus. Le canonique pose d'ailleurs son texte d'axe sans aucun tracking.
+ *
+ * `tabular-nums` (Jost porte `tnum`, vérifié 2026-08-28) : sans lui, « 11/11 » et
+ * « 05/08 » n'ont pas la même largeur, et le chevauchement deviendrait
+ * INTERMITTENT, selon la date affichée — la forme la plus coûteuse à diagnostiquer.
+ */
+.libelleAxe {
+	font-size: var(--text-10);
+	letter-spacing: normal;
+	font-variant-numeric: tabular-nums;
+	color: var(--color-ink-muted);
+	white-space: nowrap;
+}
+
+.legende {
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap-8);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.carteLegende {
+	display: flex;
+	align-items: center;
+	gap: var(--gap-8);
+}
+
+.pastilleLegende {
+	flex: none;
+	display: block;
+	width: var(--size-dot-categorie);
+	height: var(--size-dot-categorie);
+	border-radius: var(--radius-pill);
+}
+
+.libelleLegende {
+	flex: 1;
+	font-size: var(--text-13);
+	color: var(--color-ink);
+}
+
+.dureeLegende {
+	font-family: var(--font-heading);
+	font-size: var(--text-13);
+	font-weight: var(--weight-semibold);
+	font-variant-numeric: tabular-nums;
+	color: var(--color-ink);
+}
+
+/*
+ * Quatre teintes, `composes` depuis CategoriesData.module.css -- même base que
+ * VueRapport.module.css, donc les segments de barre et la pastille de légende
+ * partagent la MÊME classe qu'un pan (CA-STA-4). Un pan et une pastille du
+ * même seau portent alors littéralement le même nom de classe.
+ */
+.production {
+	composes: production from './CategoriesData.module.css';
+}
+
+.autre {
+	composes: autre from './CategoriesData.module.css';
+}
+
+.marche {
+	composes: marche from './CategoriesData.module.css';
+}
+
+.boutique {
+	composes: boutique from './CategoriesData.module.css';
+}

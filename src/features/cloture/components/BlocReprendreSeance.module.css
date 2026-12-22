@@ -1,0 +1,49 @@
+/*
+ * Bouton « Reprendre » de l'écran de clôture/édition (production-it5, corrigé
+ * deux fois : emplacement déplacé vers le détail de la séance, puis ton
+ * repris sur celui d'Archiver plutôt que sur l'aplat primaire — ce n'est pas
+ * le CTA de l'écran, CA-FIN-3/CA-FRM-1 gardent seuls ce registre visuel).
+ * Tokens uniquement — src/styles/tokens/tokens.garde.test.ts balaie ce fichier.
+ * Même dessin que brain/components/BoutonActionDangereuse.module.css
+ * (`.bouton` + `.tonPrimaire`, le ton d'Archiver) : dupliqué plutôt que
+ * réimporté, `BlocReprendreSeance` n'a pas de dialogue de confirmation
+ * (raffinage production-it5 §8 désaccord #5, inchangé) — réutiliser la
+ * primitive elle-même en aurait imposé un.
+ *
+ * Contour vert doux (`--color-primary`), pas neutre : retour utilisateur
+ * 2026-08-16, même changement que `.tonPrimaire` d'`BoutonActionDangereuse`,
+ * reproduit ici pour la même raison que le reste du dessin — les deux boutons
+ * doivent rester visuellement identiques. Contraste épinglé par le même test
+ * `tokens.garde.test.ts` (un seul token, un seul ratio à suivre pour les deux
+ * consommateurs).
+ */
+
+.bouton {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: var(--size-input);
+	border: 1px solid var(--color-primary);
+	border-radius: var(--radius-field);
+	background: var(--color-surface);
+	color: var(--color-primary);
+	font-family: var(--font-body);
+	font-weight: var(--weight-medium);
+	font-size: var(--text-15);
+	text-align: left;
+	padding: 0 var(--inset-screen-side);
+	cursor: pointer;
+	display: flex;
+	align-items: center;
+	gap: var(--gap-10);
+}
+
+.bouton svg {
+	flex: none;
+	width: var(--text-20);
+	height: var(--text-20);
+}
+
+.bouton:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}

@@ -1,0 +1,88 @@
+{
+ "bugs": [
+  {
+   "id": "BUG-119",
+   "date": "2026-09-01",
+   "feature": "statistiques",
+   "discovered_at": "iteration-5",
+   "symptom": "La jauge d une reference dont la moyenne est NEGATIVE se dessine PLEINE, donc la reference la plus anormale porte la barre la plus longue — pendant que la duree affichee a 8 px de la dit fidelement « -1 h 30 ». Les deux vues du meme nombre se contredisent.",
+   "root_cause": "partRelative ne bornait pas par le bas. fusionnerMoyennes plancher son maximum a 0 (reduce Math.max(..., m ?? 0, 0)), si bien qu une liste portant +60 min et -30 min donne maxMs = 60 min, puis partRelative(-30 min, 60 min) = -50. Le composant ecrit alors width: -50%, une declaration que le CSSOM REJETTE : .remplissage retombe sur width: auto, donc pleine largeur. Le contrat ecrit disait pourtant l inverse du code (contrats.ts : « 0 a 100 », plan § 4 idem). Regime REEL, pas theorique : moyenneParUnite ne clippe volontairement pas une fabrication negative (doctrine de dureeEcoulee, test dedie) et l open_question « horloge regressive » le tient pour possible.",
+   "fix": "Plancher pose dans partRelative (brain/utils/moyennes.ts) en Math.max(0, ...) sur le POURCENTAGE, avec son docbloc : le plancher porte sur une ECHELLE D AFFICHAGE, jamais sur une duree — la moyenne garde son signe et reste lue en toutes lettres a cote. Ce n est pas le Math.max(0, ...) que dureeEcoulee refuse. SECOND TOUR : le premier correctif etait une garde valeurMs < 0 en tete, dont le score de mutation a montre le survivant — le mutant <= y est EQUIVALENT (a zero, garder ou ecarter la valeur rend 0 dans les deux cas), donc increvable dans un fichier sonde expres. Reecrit en Math.max, dont le mutant Math.min rend -50 et se fait tuer. Meme geste que le comparateur d ordreSeances.ts, deja documente dans mutate_comment.",
+   "mitigation": "Deux tests dans le perimetre MUTE : « rend zero sur une valeur negative, jamais un pourcentage negatif » (unitaire, -30 min, -1, -Infinity) et « ne rend jamais une jauge negative quand une moyenne du groupe est negative » (bout en bout de fusionnerMoyennes, qui asserte aussi que la DUREE garde son signe). L ancien test « part relative bornee » couvrait (30, -60) et jamais (-30, 60) : c est l asymetrie qui avait laisse passer le defaut.",
+   "regression_test": "src/brain/tests/moyennes.test.ts — « rend zero sur une valeur negative, jamais un pourcentage negatif » et « ne rend jamais une jauge negative quand une moyenne du groupe est negative »",
+   "severity": "major"
+  },
+  {
+   "id": "BUG-120",
+   "date": "2026-09-01",
+   "feature": "statistiques",
+   "discovered_at": "regression",
+   "symptom": "KR-057 et KR-059 avaient disparu de code-knowledge.json — ni comme entree, ni comme id absorbe entre parentheses. KR-057 est VIVANT : ReferenceField intercepte toujours Enter en amont du onValiderEntree, et le prochain ecran qui lui passe propositions aurait re-decouvert le conflit que le registre existe pour empecher.",
+   "root_cause": "Perte au cours d une compaction ANTERIEURE a l it5 — verifie : git show HEAD:code-knowledge.json ne les portait deja plus. Une compaction avait SUPPRIME deux entrees au lieu de les DEPLACER vers leur source, ce que le protocole du fichier interdit en toutes lettres. Aucun instrument ne le voit : le fichier reste un JSON valide, sous son plafond, et personne ne relit 40 entrees pour verifier qu il en manque deux.",
+   "fix": "KR-057 et KR-059 retablis en entrees d INDEX pointant sur autocompletion-reference/specification.json, qui les porte toujours (l.123 et l.125). Recompaction du reste pour repasser sous 10 240 o : quatre renvois qui redisaient leur propre champ source, deux clauses qui redisaient une regle du couple toujours charge, et quatre entrees d une ligne dont risk et mitigation ont fusionne (motif deja present, KR-039).",
+   "mitigation": "Le protocole du _comment dit desormais qu un id est « ABSORBE, jamais reattribue NI SUPPRIME » — la clause « ni supprime » est neuve, c est elle qui manquait. Aucun test possible : le registre n a que des lecteurs humains. La parade reelle est le releve de budget de contexte, qui force a rouvrir le fichier a chaque lot (voir BUG-121).",
+   "regression_test": "Aucun (registre de prose, aucun instrument ne peut compter des entrees manquantes) — la garde est le protocole ecrit dans le _comment du fichier.",
+   "severity": "major"
+  },
+  {
+   "id": "BUG-121",
+   "date": "2026-09-01",
+   "feature": "statistiques",
+   "discovered_at": "iteration-5",
+   "symptom": "Le releve du budget de contexte manquait au dossier de revue de l it5, alors que DEUX fichiers avaient ete compactes dans ce lot (code-knowledge.json et statistiques/specification.json). « Compacte sous le plafond » etait une affirmation, sans une mesure ecrite nulle part — ni revue, ni journal d iteration, ni CHANGELOG.",
+   "root_cause": "Le releve a bien ete fait, mais rendu a l oral dans la conversation au lieu d etre ECRIT dans la revue. Toutes les revues anterieures portent ce tableau (statistiques-it2 l.136, it3 l.127, creneaux-it2, vacances-it2, production-it4) ; docs/WORKFLOW.md etape 4 en fait la seule etape du cycle qui ecrit ces fichiers, et son § Budget de contexte nomme cet endroit comme « le seul du dispositif ou la discipline peut se relacher SANS BRUIT ».",
+   "fix": "Section « Budget de contexte » ajoutee a .claude/raffinage/statistiques-it5.revue.md : les six lignes mesurees au wc -c, ce qui a ete compacte, et VERS OU l information est partie.",
+   "mitigation": "C est ce meme releve manquant qui rendait BUG-120 invisible : sans mesure ecrite, personne ne rouvre le fichier. Le releve reste une discipline humaine — aucune regle de lint ne peut compter les octets d un fichier de prose au bon moment du cycle.",
+   "regression_test": "Aucun (discipline de redaction de la revue d iteration, pas de code) — la garde est le tableau exige par docs/WORKFLOW.md etape 4.",
+   "severity": "major"
+  },
+  {
+   "id": "BUG-122",
+   "date": "2026-09-01",
+   "feature": "statistiques",
+   "discovered_at": "iteration-5",
+   "symptom": "Seule assertion de type du code produit de tout src/ (`moyenne.moyenneParUniteMs as number`), et posee exactement sur la frontiere null / 0 que tout le contrat de l iteration s emploie a tenir.",
+   "root_cause": "Le rendu de la duree passait par un booleen intermediaire (`dureeConnue = moyenneParUniteMs !== null`). Un booleen ne RETRECIT pas le type : TypeScript ne pouvait pas savoir, dans la branche vraie, que la valeur n etait plus nulle — d ou l assertion qui eteint le compilateur au seul endroit ou il fallait l ecouter.",
+   "fix": "Test EN LIGNE sur la valeur (`dureeMs === null ? ... : ...`), qui retrecit le type : l assertion tombe. src/features/statistiques/components/VueMoyennes.tsx.",
+   "mitigation": "Commentaire pose sur place qui dit pourquoi la forme est celle-la. Meme famille que la regle des unions de litteraux : une forme que le compilateur peut appeler incomplete, jamais une forme qui compile en silence.",
+   "regression_test": "Aucun test dedie (l assertion supprimee ne laisse aucun comportement a asserter) — la garde est tsc, et le releve `rg \" as (number|string|boolean)\\b\" src --glob '!*test*'` qui doit rendre zero occurrence.",
+   "severity": "minor"
+  },
+  {
+   "id": "BUG-123",
+   "date": "2026-09-01",
+   "feature": "statistiques",
+   "discovered_at": "iteration-5",
+   "symptom": "Assertion verte qui ne mesurait plus rien : `queryByText(\"Aucune moyenne pour l'instant\")).not.toBeInTheDocument()` visait une chaine que l it5 venait de SUPPRIMER de VueMoyennes.tsx. Vraie quoi qu il arrive.",
+   "root_cause": "Le lot 2 a touche EcranStatistiques.test.tsx pour la seule raison que tsc etait rouge (modeleService devenu prop requise) et n a pas relu les assertions que son propre changement de textes venait de vider. Le compte rendu disait « aucun expect modifie » : exact, et c est precisement le probleme — un fichier de test hors liste de lot est repare au minimum, jamais relu.",
+   "fix": "L assertion vise desormais le texte que l it5 a POSE, « Aucune reference pour l'instant ». src/features/statistiques/tests/EcranStatistiques.test.tsx.",
+   "mitigation": "Regle tiree du RETOUR-COMITE : quand un lot rend une prop OBLIGATOIRE, le fichier de test du composant EST un fichier du lot et se liste au § 5 — troisieme iteration de suite ou ce cas se presente (it2 et it4 : App.test.tsx). Le releve mecanique est un rg sur toute chaine de texte supprimee d un composant.",
+   "regression_test": "src/features/statistiques/tests/EcranStatistiques.test.tsx — « les trois onglets rendent leur panneau »",
+   "severity": "minor"
+  },
+  {
+   "id": "BUG-124",
+   "date": "2026-09-01",
+   "feature": "statistiques",
+   "discovered_at": "iteration-5",
+   "symptom": "Le docbloc d EcranStatistiques.tsx affirmait « CA-NAV-7 imposant qu un ecran tienne sur une hauteur sans defilement » pour les trois onglets — alors que ce lot venait precisement d en RETIRER la vue Moyennes.",
+   "root_cause": "La decision D1 du 2026-09-01 (la vue Moyennes est une LISTE, donc CA-NAV-8) a ete portee dans le doc de criteres l.44 et l.151, dans le plan et dans la spec, mais pas dans le docbloc du fichier que le lot 2 editait pourtant. Meme faute que le lot 1 a evitee en corrigeant les docblocs de lectures.ts apres son split.",
+   "fix": "Docbloc corrige : CA-NAV-7 pour Rapport et Graphique, CA-NAV-8 pour Moyennes, avec le renvoi aux deux lignes du doc de criteres. src/features/statistiques/components/EcranStatistiques.tsx.",
+   "mitigation": "Regle deja ecrite comme ecart assume du lot 1 et desormais appliquee aux deux : laisser un docbloc faux apres avoir deplace la regle qu il cite est un defaut, pas un reste de refactoring. Tout lot qui corrige une source de verite (doc de criteres) grep le nom du critere dans src/.",
+   "regression_test": "Aucun (prose de docbloc, aucun instrument ne la lit) — la garde est le grep du critere corrige dans src/ au moment ou la source change.",
+   "severity": "minor"
+  },
+  {
+   "id": "BUG-125",
+   "date": "2026-09-01",
+   "feature": "statistiques",
+   "discovered_at": "iteration-5",
+   "symptom": "src/features/statistiques/hooks/useMoyennesReferences.ts, fichier NEUF du lot 2, n etait pas formate : prettier --check le signalait, fins de ligne CRLF la ou le depot est en LF, soit un diff de 64 lignes sur 64 au premier passage de prettier --write.",
+   "root_cause": "Le lot 2 a ecrit le fichier sans le passer au formateur, puis a rapporte « porte verte — prettier OK ». L integrateur a rapporte « Prettier vert sur les 18 fichiers touches » et la QA en mode B « prettier --check (fichiers touches) : conforme ». TROIS comptes rendus verts sur une mesure fausse : les trois ont vraisemblablement mesure une liste de fichiers construite a la main plutot que de lancer prettier --check sur src/ entier, ou lu la sortie sans la confronter au code de retour.",
+   "fix": "prettier --write sur le seul fichier concerne. Les trois autres ecarts signales par prettier --check src/ (brain/components/ControleSegmente.tsx, brain/utils/periodes.ts, brain/utils/temps.ts) sont PREEXISTANTS sur main et hors perimetre des deux lots : constates, NON reformates.",
+   "mitigation": "Le releve qui marche est prettier --check src/ ENTIER, dont le code de retour est la mesure — jamais une liste de fichiers recopiee depuis le plan. Meme lecon que l it3, ou l integrateur avait diagnostique quatre RuntimeError « flakiness preexistante » sans mesurer : un compte rendu d agent n est pas une mesure, et trois comptes rendus concordants ne valent pas mieux qu un seul quand ils partagent la meme methode fausse.",
+   "regression_test": "Aucun test dedie (formatage) — la garde est prettier --check src/ dans la porte, dont le code de retour non nul bloque.",
+   "severity": "minor"
+  }
+ ]
+}

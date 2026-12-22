@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet data-dc-atomics="">
+<meta name="design_doc_mode" content="canvas">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&amp;family=Jost:wght@300;400;500;600&amp;display=swap">
+<style>
+body{margin:0;background:#E2E0D3;font-family:"Jost",system-ui,sans-serif}
+a{color:#5F6E03}a:hover{color:#494632}
+.dv-turn{padding:40px 44px 32px;border-bottom:1px solid rgba(73,70,50,.14);scroll-margin-top:16px}
+.dv-thd{display:flex;align-items:baseline;gap:10px;margin:0 0 22px}
+.dv-tid{font:800 10px "Jost",monospace;padding:4px 8px;background:#494632;color:#FBFAF5;text-decoration:none;letter-spacing:.1em}
+.dv-tname{font:800 13px/1.2 "Jost",sans-serif;color:#494632;letter-spacing:.02em}
+.dv-opts{display:flex;flex-wrap:wrap;gap:34px;align-items:flex-start}
+.dv-opt{flex:none;display:flex;flex-direction:column;gap:10px;scroll-margin-top:16px}
+.dv-oid{font:800 10.5px "Jost",monospace;padding:4px 8px;background:rgba(73,70,50,.10);color:#494632;text-decoration:none;letter-spacing:.1em}
+.dv-olabel{display:flex;align-items:baseline;gap:8px;font:400 11.5px/1.3 "Jost",sans-serif;color:rgba(73,70,50,.72);max-width:420px}
+.dv-opt:target .dv-oid{background:#6C7C03;color:#FFFFFF}
+.dv-next{margin:24px 0 0;font:400 12px/1.6 "Jost",sans-serif;color:rgba(73,70,50,.72)}
+.noscroll::-webkit-scrollbar{width:0;height:0}
+@keyframes blip{0%,100%{opacity:1}50%{opacity:.25}}
+</style>
+</helmet>
+
+<section class="dv-turn" id="t2" style="background:#ECEBE4">
+<div class="dv-thd"><a class="dv-tid" href="#t2">2</a><span class="dv-tname">Catalogue des modèles d'objets</span></div>
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-top:1px solid rgba(73,70,50,.14);border-bottom:1px solid rgba(73,70,50,.14);margin:0 0 26px;max-width:840px">
+<div style="padding:14px 16px 14px 0;border-right:1px solid rgba(73,70,50,.14)"><div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#5F6E03;margin-bottom:6px">La règle</div><div style="font-size:13px;line-height:1.5;color:rgba(73,70,50,.72)">Un modèle = nom, prix unitaire, et un identifiant interne jamais affiché. La liste démarre vide : aucune action de remplissage initial.</div></div>
+<div style="padding:14px 16px;border-right:1px solid rgba(73,70,50,.14)"><div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#5F6E03;margin-bottom:6px">Deux sources</div><div style="font-size:13px;line-height:1.5;color:rgba(73,70,50,.72)">Saisie manuelle depuis le catalogue, ou clôture d'une séance : objet inconnu → ajouté avec le prix saisi ; objet connu → son prix est mis à jour.</div></div>
+<div style="padding:14px 0 14px 16px"><div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#5F6E03;margin-bottom:6px">Écran dédié</div><div style="font-size:13px;line-height:1.5;color:rgba(73,70,50,.72)">Le catalogue dépasse trente références : il tient sa propre page, empilée depuis le menu sous Vacances, avec la même mécanique que Marchés / Boutiques.</div></div>
+</div>
+<div class="dv-opts">
+
+<div class="dv-opt" id="2b">
+<div class="dv-olabel"><a class="dv-oid" href="#2b">2b</a>Le catalogue — page empilée depuis le menu, en-tête fixe avec le « + », liste défilante. Nom et prix unitaire sur une ligne de 56 px ; une ligne s'ouvre en édition.</div>
+<x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" hint-size="402px,874px">
+<div style="height:100%;display:flex;flex-direction:column;overflow:hidden;background:#ECEBE4">
+<div style="flex:none;padding:44px 20px 14px;display:flex;align-items:center;gap:8px">
+<div style="width:44px;height:44px;margin-left:-12px;display:grid;place-items:center;color:#494632"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 18l-6-6 6-6"></path></svg></div>
+<div style="flex:1;font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:26px;color:#494632">Catalogue</div>
+<div style="width:44px;height:44px;background:#ffffff;border:1px solid rgba(73,70,50,.22);border-radius:16px;display:grid;place-items:center;color:#5F6E03"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></div>
+</div>
+<div style="flex:1;overflow:hidden;padding:0 20px 20px;display:flex;flex-direction:column;gap:6px">
+<div style="flex:none;min-height:56px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:10px 14px;background:#FFFFFF;border:1px solid rgba(73,70,50,.14);border-radius:16px;color:#494632;font-family:'Jost',system-ui,sans-serif">
+<span style="flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Vache</span>
+<span style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:20px;font-variant-numeric:tabular-nums;color:#494632">28,00 €</span>
+</div>
+<div style="flex:none;min-height:56px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:10px 14px;background:#FFFFFF;border:1px solid rgba(73,70,50,.14);border-radius:16px;color:#494632;font-family:'Jost',system-ui,sans-serif">
+<span style="flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Mobile forêt</span>
+<span style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:20px;font-variant-numeric:tabular-nums;color:#494632">78,00 €</span>
+</div>
+<div style="flex:none;min-height:56px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:10px 14px;background:#FFFFFF;border:1px solid rgba(73,70,50,.14);border-radius:16px;color:#494632;font-family:'Jost',system-ui,sans-serif">
+<span style="flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Renard</span>
+<span style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:20px;font-variant-numeric:tabular-nums;color:#494632">34,00 €</span>
+</div>
+<div style="flex:none;min-height:56px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:10px 14px;background:#FFFFFF;border:1px solid rgba(73,70,50,.14);border-radius:16px;color:#494632;font-family:'Jost',system-ui,sans-serif">
+<span style="flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Mouton</span>
+<span style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:20px;font-variant-numeric:tabular-nums;color:#494632">26,00 €</span>
+</div>
+<div style="flex:none;min-height:56px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:10px 14px;background:#FFFFFF;border:1px solid rgba(73,70,50,.14);border-radius:16px;color:#494632;font-family:'Jost',system-ui,sans-serif">
+<span style="flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Mobile nuage</span>
+<span style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:20px;font-variant-numeric:tabular-nums;color:#494632">72,00 €</span>
+</div>
+<div style="flex:none;min-height:56px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:10px 14px;background:#FFFFFF;border:1px solid rgba(73,70,50,.14);border-radius:16px;color:#494632;font-family:'Jost',system-ui,sans-serif">
+<span style="flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Lapin</span>
+<span style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:20px;font-variant-numeric:tabular-nums;color:#494632">24,00 €</span>
+</div>
+<div style="flex:none;min-height:56px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:10px 14px;background:#FFFFFF;border:1px solid rgba(73,70,50,.14);border-radius:16px;color:#494632;font-family:'Jost',system-ui,sans-serif">
+<span style="flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Hibou</span>
+<span style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:20px;font-variant-numeric:tabular-nums;color:#494632">32,00 €</span>
+</div>
+<div style="flex:none;min-height:56px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:10px 14px;background:#FFFFFF;border:1px solid rgba(73,70,50,.14);border-radius:16px;color:#494632;font-family:'Jost',system-ui,sans-serif">
+<span style="flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Cheval</span>
+<span style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:20px;font-variant-numeric:tabular-nums;color:#494632">38,00 €</span>
+</div>
+<div style="flex:none;min-height:56px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:10px 14px;background:#FFFFFF;border:1px solid rgba(73,70,50,.14);border-radius:16px;color:#494632;font-family:'Jost',system-ui,sans-serif">
+<span style="flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Cochon</span>
+<span style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:20px;font-variant-numeric:tabular-nums;color:#494632">25,00 €</span>
+</div>
+<div style="flex:none;min-height:56px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:10px 14px;background:#FFFFFF;border:1px solid rgba(73,70,50,.14);border-radius:16px;color:#494632;font-family:'Jost',system-ui,sans-serif">
+<span style="flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Chat</span>
+<span style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:20px;font-variant-numeric:tabular-nums;color:#494632">27,00 €</span>
+</div>
+<div style="flex:none;min-height:56px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:10px 14px;background:#FFFFFF;border:1px solid rgba(73,70,50,.14);border-radius:16px;color:#494632;font-family:'Jost',system-ui,sans-serif">
+<span style="flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Poule</span>
+<span style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:20px;font-variant-numeric:tabular-nums;color:#494632">22,00 €</span>
+</div>
+<div style="flex:none;min-height:56px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:10px 14px;background:#FFFFFF;border:1px solid rgba(73,70,50,.14);border-radius:16px;color:#494632;font-family:'Jost',system-ui,sans-serif">
+<span style="flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Canard</span>
+<span style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:20px;font-variant-numeric:tabular-nums;color:#494632">23,00 €</span>
+</div>
+<div style="flex:none;min-height:56px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:10px 14px;background:#FFFFFF;border:1px solid rgba(73,70,50,.14);border-radius:16px;color:#494632;font-family:'Jost',system-ui,sans-serif">
+<span style="flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Écureuil</span>
+<span style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:20px;font-variant-numeric:tabular-nums;color:#494632">29,00 €</span>
+</div>
+<div style="flex:none;min-height:56px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:10px 14px;background:#FFFFFF;border:1px solid rgba(73,70,50,.14);border-radius:16px;color:#494632;font-family:'Jost',system-ui,sans-serif">
+<span style="flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Hérisson</span>
+<span style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:20px;font-variant-numeric:tabular-nums;color:#494632">26,00 €</span>
+</div>
+<div style="flex:none;min-height:56px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:10px 14px;background:#FFFFFF;border:1px solid rgba(73,70,50,.14);border-radius:16px;color:#494632;font-family:'Jost',system-ui,sans-serif">
+<span style="flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Ours</span>
+<span style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:20px;font-variant-numeric:tabular-nums;color:#494632">42,00 €</span>
+</div>
+</div>
+</div>
+</x-import>
+</div>
+
+<div class="dv-opt" id="2c">
+<div class="dv-olabel"><a class="dv-oid" href="#2c">2c</a>Formulaire du modèle — nom et prix unitaire obligatoires, identifiant interne jamais montré. Même motif de garde-fou que les autres formulaires.</div>
+<x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" hint-size="402px,874px">
+<div style="height:100%;display:flex;flex-direction:column;overflow:hidden;background:#ECEBE4">
+<div style="flex:none;padding:44px 20px 14px;display:flex;align-items:center;gap:8px">
+<div style="width:44px;height:44px;margin-left:-12px;display:grid;place-items:center;color:#494632"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"></path></svg></div>
+<div style="flex:1;font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:26px;color:#494632">Nouveau modèle</div>
+</div>
+<div style="flex:1;overflow:hidden;padding:4px 18px 18px">
+<div style="margin-bottom:6px;font-family:'Jost',system-ui,sans-serif;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#6B6752">Nom de l'objet</div>
+<div style="min-height:52px;box-sizing:border-box;display:flex;align-items:center;background:#FFFFFF;border:1px solid rgba(73,70,50,.22);border-radius:16px;padding:0 16px;font-family:'Jost',system-ui,sans-serif;font-size:15px;color:#494632">Mobile nuage</div>
+<div style="margin:22px 0 6px;font-family:'Jost',system-ui,sans-serif;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#6B6752">Prix unitaire</div>
+<div style="display:flex;align-items:stretch;background:#FFFFFF;border:1px solid rgba(73,70,50,.22);border-radius:16px;overflow:hidden">
+<div style="flex:1;min-width:0;min-height:52px;display:flex;align-items:center;font-size:20px;font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;color:#494632;padding-left:16px">72</div>
+<div style="width:44px;display:grid;place-items:center;font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:20px;color:#6B6752">€</div>
+</div>
+<div style="width:100%;box-sizing:border-box;min-height:56px;margin-top:22px;background:#6C7C03;color:#FFFFFF;border-radius:16px;font-family:'Jost',system-ui,sans-serif;font-weight:500;font-size:15px;padding:0 18px;display:flex;align-items:center">Ajouter le modèle</div>
+<div style="margin-top:22px;padding-top:14px;border-top:1px solid rgba(73,70,50,.14);font-family:'Jost',system-ui,sans-serif;font-size:11px;line-height:1.5;color:rgba(73,70,50,.72)">Sans nom : « Indique un nom d'objet ». Sans prix : « Renseigne un prix unitaire ». Le bouton reste atténué et ne navigue pas.</div>
+</div>
+</div>
+</x-import>
+</div>
+
+<div class="dv-opt" id="2d">
+<div class="dv-olabel"><a class="dv-oid" href="#2d">2d</a>Le catalogue au premier lancement — l'état de départ, qui dit les deux façons de le remplir au lieu d'afficher un vide.</div>
+<x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" hint-size="402px,874px">
+<div style="height:100%;display:flex;flex-direction:column;overflow:hidden;background:#ECEBE4">
+<div style="flex:none;padding:44px 20px 14px;display:flex;align-items:center;gap:8px">
+<div style="width:44px;height:44px;margin-left:-12px;display:grid;place-items:center;color:#494632"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 18l-6-6 6-6"></path></svg></div>
+<div style="flex:1;font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:26px;color:#494632">Catalogue</div>
+<div style="width:44px;height:44px;background:#ffffff;border:1px solid rgba(73,70,50,.22);border-radius:16px;display:grid;place-items:center;color:#5F6E03"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></div>
+</div>
+<div style="flex:1;overflow:hidden;padding:0 20px 20px">
+<div style="font-family:'Jost',system-ui,sans-serif;font-size:11px;color:#6B6752;line-height:1.5">Aucun modèle pour l'instant. Ajoutez-en un avec « + », ou terminez une séance : l'objet et son prix s'inscrivent tout seuls dans la liste.</div>
+</div>
+</div>
+</x-import>
+</div>
+
+</div>
+<p class="dv-next">Écrans vivants et navigables dans <a class="dv-oid" href="#1a">1a</a> : menu → Catalogue, et clôture d'une séance pour voir l'inscription automatique.</p>
+</section>
+
+<section class="dv-turn" id="t1" style="background:#F5F4EE">
+<div class="dv-thd"><a class="dv-tid" href="#t1">1</a><span class="dv-tname">Atelier Artisan — suivi des séances de création</span></div>
+<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:0;border-top:1px solid rgba(73,70,50,.14);border-bottom:1px solid rgba(73,70,50,.14);margin:0 0 26px;max-width:1100px">
+<div style="padding:14px 16px 14px 0;border-right:1px solid rgba(73,70,50,.14)"><div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#5F6E03;margin-bottom:6px">Ce que j'ai supposé</div><div style="font-size:13px;line-height:1.5;color:rgba(73,70,50,.72)">Un outil d'atelier, pas une app de productivité. Téléphone posé sur le plan de travail : chiffres énormes, cibles ≥ 44 px, une seule action évidente par écran.</div></div>
+<div style="padding:14px 16px;border-right:1px solid rgba(73,70,50,.14)"><div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#5F6E03;margin-bottom:6px">Système</div><div style="font-size:13px;line-height:1.5;color:rgba(73,70,50,.72)">Cormorant Garamond pour les titres et les chiffres, Jost pour l'interface. Lime moss en primaire, orange doré en secondaire, kaki foncé pour le texte, fond lin doux. Aplats pleins sur les boutons, aucune illustration.</div></div>
+<div style="padding:14px 16px;border-right:1px solid rgba(73,70,50,.14)"><div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#5F6E03;margin-bottom:6px">Décisions</div><div style="font-size:13px;line-height:1.5;color:rgba(73,70,50,.72)">Pas d'onglets : un menu burger à quatre entrées — Statistiques, Marchés / Boutiques et Vacances en haut, Réglages aligné en bas. L'accueil ne montre que des boutons d'action. Marchés, boutiques et vacances se saisissent depuis le menu, après coup — jamais en cours de séance.</div></div>
+<div style="padding:14px 0 14px 16px"><div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#5F6E03;margin-bottom:6px">À valider</div><div style="font-size:13px;line-height:1.5;color:rgba(73,70,50,.72)">Les 5 catégories du graphique ont leur propre palette — vert, prune, jonquille, tangelo, rose — distincte de l'interface. Chaque écran tient sur une hauteur d'écran, sans défilement.</div></div>
+</div>
+<div class="dv-opts">
+
+<div class="dv-opt" id="1a">
+<div class="dv-olabel"><a class="dv-oid" href="#1a">1a</a>Prototype complet — 9 écrans navigables. Menu burger, dialogues de confirmation, ajustement du temps journée par journée.</div>
+<x-import component-from-global-scope="IOSDevice" from="./ios-frame.jsx" hint-size="402px,874px">
+
+<sc-if value="{{ atHome }}" hint-placeholder-val="{{ true }}">
+<div data-screen-label="Accueil" style="height:100%;display:flex;flex-direction:column;overflow:hidden;background:#ECEBE4">
+<div style="flex:none;padding:44px 20px 14px;display:flex;align-items:flex-end;justify-content:space-between">
+<div><div style="font-family:'Jost',system-ui,sans-serif;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:#6B6752;font-weight:400;margin-bottom:4px">Mardi 4 août</div><div style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:34px;line-height:1;color:#494632">{{ todayTotal }}</div></div>
+<button type="button" onClick="{{ openMenu }}" style="flex:none;width:44px;height:44px;background:#ffffff;border:1px solid rgba(73,70,50,.22);border-radius:16px;cursor:pointer;display:grid;place-items:center;color:#494632"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
+</div>
+<div style="flex:1;display:flex;flex-direction:column;gap:10px;padding:6px 20px 20px;min-height:0">
+<sc-if value="{{ activeSession }}" hint-placeholder-val="{{ true }}">
+<button type="button" onClick="{{ togglePause }}" style="flex:1;min-height:180px;background:{{ primaryBg }};color:{{ primaryFg }};border:0;border-radius:18px;text-align:left;padding:22px;cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;text-wrap:pretty">
+
+
+<span style="position:relative;display:flex;align-items:center;gap:8px;font-family:'Jost',system-ui,sans-serif;font-size:11px;font-weight:400;letter-spacing:.1em;opacity:.75"><span style="width:7px;height:7px;border-radius:999px;display:block;background:currentColor;animation:{{ homeDotAnim }}"></span>{{ activeStateWord }}</span>
+<span style="position:relative;font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:44px;line-height:1;max-width:58%">{{ activeRef }}</span>
+<span style="position:relative;display:flex;align-items:center;gap:8px;font-family:'Jost',system-ui,sans-serif;font-weight:500;font-size:15px;padding:9px 16px 9px 13px;border-radius:999px;background:{{ primaryPillBg }}">{{ primaryIcon }}{{ primaryLabel }}</span>
+</button>
+<button type="button" onClick="{{ askFinish }}" style="background:#ffffff;color:#494632;border:1px solid rgba(73,70,50,.22);min-height:68px;box-sizing:border-box;border-radius:18px;font-family:'Jost',system-ui,sans-serif;font-weight:500;font-size:15px;text-align:left;padding:0 20px;cursor:pointer;display:flex;align-items:center;gap:12px"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M5 13l4 4L19 7"></path></svg><span>Terminer la séance</span></button>
+<button type="button" onClick="{{ toggleOther }}" style="background:{{ otherBg }};color:{{ otherFg }};border:1px solid {{ otherBorder }};min-height:68px;box-sizing:border-box;border-radius:18px;font-family:'Jost',system-ui,sans-serif;font-weight:500;font-size:15px;text-align:left;padding:0 20px;cursor:pointer;display:flex;align-items:center;gap:12px"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="flex:none"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg><span>{{ otherLabel }}</span></button>
+</sc-if>
+
+<sc-if value="{{ noActiveSession }}">
+<div style="flex:1;display:flex;flex-direction:column;min-height:0">
+<div style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:26px;line-height:1.1;color:#494632">Quel objet ?</div>
+<div style="font-family:'Jost',system-ui,sans-serif;font-size:13px;color:#6B6752;margin-top:4px">Un petit pas aujourd'hui, un métier demain.</div>
+<input value="{{ newRef }}" onChange="{{ setRef }}" list="refs" autoComplete="off" placeholder="vache, mobile forêt…" style="margin-top:14px;height:56px;font-size:15px;font-family:'Jost',system-ui,sans-serif;font-weight:400;border:1px solid {{ refBorder }};background:#ffffff;border-radius:18px;padding:0 18px;color:#494632;box-sizing:border-box">
+<datalist id="refs">
+<sc-for list="{{ allRefs }}" as="r" hint-placeholder-count="4">
+<option value="{{ r.label }}"></option>
+</sc-for>
+</datalist>
+<sc-if value="{{ hasModels }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;flex-direction:column;gap:6px;margin-top:12px">
+<div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#6B6752">Les plus courants</div>
+<div style="display:flex;flex-wrap:wrap;gap:6px">
+<sc-for list="{{ topRefs }}" as="r" hint-placeholder-count="5">
+<button type="button" onClick="{{ r.pick }}" style="min-height:38px;padding:0 12px;background:{{ r.bg }};color:{{ r.fg }};border:1px solid {{ r.border }};border-radius:999px;font-size:13px;cursor:pointer;font-family:'Jost',system-ui,sans-serif;font-weight:400;white-space:nowrap">{{ r.label }}</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+<button type="button" onClick="{{ heroAction }}" style="flex:1;min-height:196px;margin-top:14px;border:0;padding:22px 20px;border-radius:18px;background:{{ heroBg }};color:{{ heroFg }};cursor:pointer;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:16px;width:100%;box-sizing:border-box;text-align:left">
+<span style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:23px;line-height:1.15;max-width:16ch;text-wrap:pretty">{{ heroTitle }}</span>
+<span style="display:flex;align-items:center;gap:10px;font-family:'Jost',system-ui,sans-serif;font-weight:500;font-size:17px">{{ heroIcon }}{{ heroLabel }}</span>
+</button>
+</div>
+<button type="button" onClick="{{ subAction }}" style="background:{{ subBg }};color:{{ subFg }};border:1px solid {{ subBorder }};min-height:68px;box-sizing:border-box;border-radius:18px;font-family:'Jost',system-ui,sans-serif;font-weight:500;font-size:15px;text-align:left;padding:0 20px;cursor:pointer;display:flex;align-items:center;gap:12px">{{ subIcon }}<span>{{ subLabel }}</span></button>
+</sc-if>
+
+<div style="height:2px"></div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ atFinishForm }}">
+<div data-screen-label="Terminer la séance" style="height:100%;display:flex;flex-direction:column;overflow:hidden;background:#ECEBE4">
+<div style="flex:none;padding:44px 20px 12px;display:flex;align-items:center;gap:10px">
+<button type="button" onClick="{{ back }}" style="width:48px;height:48px;margin-left:-8px;background:transparent;border:0;cursor:pointer;display:grid;place-items:center;color:#494632"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 18l-6-6 6-6"></path></svg></button>
+<div style="flex:1"><div style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:20px;line-height:1.1;color:#494632">{{ selTitle }}</div><div style="font-size:11px;letter-spacing:.1em;color:#6B6752;font-weight:500">{{ finishKicker }}</div></div>
+</div>
+<div class="noscroll" style="flex:1;overflow-y:auto;padding:18px">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+<div style="min-width:0">
+<div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#6B6752;font-weight:500;margin-bottom:6px">Objets</div>
+<div style="display:flex;background:#FFFFFF;border:1px solid rgba(73,70,50,.22);border-radius:14px;overflow:hidden">
+<button type="button" onClick="{{ qtyDown }}" style="width:44px;height:44px;border:1px solid rgba(73,70,50,.22);border-radius:14px;background:#FFFFFF;cursor:pointer;font-family:'Jost',system-ui,sans-serif;font-weight:400;font-size:20px;color:#5F6E03">−</button>
+<div style="flex:1;display:grid;place-items:center;font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:26px;font-variant-numeric:tabular-nums;color:#494632">{{ qty }}</div>
+<button type="button" onClick="{{ qtyUp }}" style="width:44px;height:44px;border:1px solid rgba(73,70,50,.22);border-radius:14px;background:#FFFFFF;cursor:pointer;font-family:'Jost',system-ui,sans-serif;font-weight:400;font-size:20px;color:#5F6E03">+</button>
+</div>
+</div>
+<div style="min-width:0">
+<div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#6B6752;font-weight:500;margin-bottom:6px">Prix / objet</div>
+<div style="display:flex;align-items:stretch;background:#FFFFFF;border:1px solid {{ priceBorder }};border-radius:14px;overflow:hidden">
+<input value="{{ newPrice }}" onChange="{{ setPrice }}" inputMode="decimal" placeholder="28" style="flex:1;min-width:0;border:0;min-height:52px;font-size:26px;font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;background:transparent;color:#494632;padding:0 0 0 14px">
+<div style="width:38px;display:grid;place-items:center;font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:20px;color:#6B6752">€</div>
+</div>
+</div>
+</div>
+<div style="margin-top:14px;background:{{ finishRateBg }};color:{{ finishRateFg }};padding:16px 18px;border-radius:18px">
+<div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:500;opacity:.8">Ce que rapporte 1 objet par heure</div>
+<div style="display:flex;align-items:flex-end;gap:8px;margin-top:8px">
+<span style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:44px;line-height:.85;letter-spacing:-.02em;font-variant-numeric:tabular-nums">{{ finishRate }}</span>
+<span style="font-family:'Jost',system-ui,sans-serif;font-weight:400;font-size:15px;padding-bottom:5px;opacity:.85">€/h</span>
+<span style="flex:1"></span>
+<span style="font-family:'Jost',system-ui,sans-serif;font-weight:500;font-size:13px;padding:5px 10px;border-radius:999px;background:rgba(42,40,24,.14);white-space:nowrap">{{ finishPct }} du SMIC</span>
+</div>
+</div>
+<div style="margin-top:10px;background:#FFFFFF;border:1px solid rgba(73,70,50,.14);border-radius:18px;padding:12px 16px">
+<div style="display:flex;gap:10px">
+<div style="flex:1"><div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#6B6752">Fabrication</div><div style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:20px;font-variant-numeric:tabular-nums;color:#494632">{{ editTotal }}</div></div>
+<div style="width:1px;background:rgba(73,70,50,.14)"></div>
+<div style="flex:1"><div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#6B6752">Par unité</div><div style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:20px;font-variant-numeric:tabular-nums;color:#494632">{{ selPerUnit }}</div></div>
+</div>
+<div style="display:flex;align-items:center;gap:10px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(73,70,50,.14)">
+<div style="flex:1"><div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#6B6752">Temps « Autre »</div><div style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:20px;font-variant-numeric:tabular-nums;color:#494632">{{ editOther }}</div></div>
+<button type="button" onClick="{{ othDown }}" style="width:44px;height:44px;border:1px solid rgba(73,70,50,.22);border-radius:14px;background:#FFFFFF;cursor:pointer;font-family:'Jost',system-ui,sans-serif;font-weight:400;font-size:20px;color:#5F6E03">−</button>
+<button type="button" onClick="{{ othUp }}" style="width:44px;height:44px;border:1px solid rgba(73,70,50,.22);border-radius:14px;background:#FFFFFF;cursor:pointer;font-family:'Jost',system-ui,sans-serif;font-weight:400;font-size:20px;color:#5F6E03">+</button>
+</div>
+</div>
+<button type="button" onClick="{{ confirmFinish }}" style="width:100%;box-sizing:border-box;min-height:56px;margin-top:14px;background:{{ finishBg }};color:{{ finishFg }};border:0;border-radius:16px;font-family:'Jost',system-ui,sans-serif;font-weight:500;font-size:15px;text-align:left;padding:0 18px;cursor:pointer;display:flex;align-items:center;gap:10px">{{ finishIcon }}{{ finishCta }}</button>
+<div style="margin-top:14px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#6B6752">Journées de travail</div>
+<div style="display:flex;flex-direction:column;gap:6px;margin-top:6px">
+<sc-for list="{{ selDays }}" as="d" hint-placeholder-count="3">
+<div style="display:flex;align-items:center;gap:8px;background:#FFFFFF;border:1px solid rgba(73,70,50,.14);border-radius:14px;padding:0 8px 0 14px">
+<span style="flex:1;font-size:13px;color:{{ d.color }};font-weight:{{ d.weight }}">{{ d.label }}</span>
+<span style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:17px;font-variant-numeric:tabular-nums;color:#494632">{{ d.dur }}</span>
+<button type="button" onClick="{{ d.down }}" style="width:44px;height:44px;border:1px solid rgba(73,70,50,.22);border-radius:14px;background:#FFFFFF;cursor:pointer;font-family:'Jost',system-ui,sans-serif;font-weight:400;font-size:20px;color:#5F6E03">−</button>
+<button type="button" onClick="{{ d.up }}" style="width:44px;height:44px;border:1px solid rgba(73,70,50,.22);border-radius:14px;background:#FFFFFF;cursor:pointer;font-family:'Jost',system-ui,sans-serif;font-weight:400;font-size:20px;color:#5F6E03">+</button>
+</div>
+</sc-for>
+</div>
+<sc-if value="{{ fromList }}">
+<div style="display:flex;flex-direction:column;gap:6px;margin-top:18px">
+<button type="button" onClick="{{ askArchive }}" style="min-height:52px;background:#FFFFFF;border:1px solid rgba(73,70,50,.22);color:#494632;font-family:'Jost',system-ui,sans-serif;font-weight:400;font-size:15px;text-align:left;padding:0 16px;cursor:pointer;display:flex;align-items:center;gap:10px;border-radius:16px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="5" x="2" y="3"></rect><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"></path><path d="M10 12h4"></path></svg>Archiver</button>
+<button type="button" onClick="{{ askDelete }}" style="min-height:52px;background:#FFFFFF;border:1px solid #FF4E00;color:#FF4E00;font-family:'Jost',system-ui,sans-serif;font-weight:400;font-size:15px;text-align:left;padding:0 16px;cursor:pointer;display:flex;align-items:center;gap:10px;border-radius:16px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>Supprimer</button>
+</div>
+</sc-if>
+<div style="height:16px"></div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ atNew }}">
+<div data-screen-label="Nouvelle séance" style="height:100%;display:flex;flex-direction:column;overflow:hidden;background:#ECEBE4">
+<div style="flex:none;padding:44px 20px 12px;display:flex;align-items:center;gap:10px">
+<button type="button" onClick="{{ back }}" style="width:48px;height:48px;margin-left:-8px;background:transparent;border:0;cursor:pointer;display:grid;place-items:center;color:#494632"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+<div style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:20px;color:#494632">Nouvelle séance</div>
+</div>
+<div class="noscroll" style="flex:1;overflow-y:auto;padding:20px">
+<div style="margin-bottom:6px;font-size:11px;letter-spacing:.1em;color:#6B6752;font-weight:500">Référence</div>
+<input value="{{ newRef }}" onChange="{{ setRef }}" placeholder="vache, mobile forêt…" style="min-height:52px;font-size:15px;font-family:'Jost',system-ui,sans-serif;font-weight:600;border:1px solid rgba(73,70,50,.22);border-radius:16px;padding:12px 16px;background:#FFFFFF;color:#494632">
+<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">
+<sc-for list="{{ refSuggestions }}" as="r" hint-placeholder-count="4">
+<button type="button" onClick="{{ r.pick }}" style="min-height:44px;padding:0 16px;background:{{ r.bg }};color:{{ r.fg }};border:1px solid rgba(73,70,50,.22);border-radius:999px;font-size:13px;cursor:pointer;font-family:'Jost',system-ui,sans-serif;font-weight:500">{{ r.label }}</button>
+</sc-for>
+</div>
+<button type="button" onClick="{{ createSession }}" style="width:100%;box-sizing:border-box;min-height:56px;margin-top:22px;background:#6C7C03;color:#FFFFFF;border:0;border-radius:16px;font-family:'Jost',system-ui,sans-serif;font-weight:500;font-size:15px;text-align:left;padding:0 18px;cursor:pointer;display:flex;align-items:center;gap:10px"><svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M6 3l14 9-14 9z"></path></svg>Créer et démarrer</button>
+<button type="button" onClick="{{ createSessionIdle }}" style="width:100%;box-sizing:border-box;min-height:52px;margin-top:6px;background:#FFFFFF;border:1px solid rgba(73,70,50,.22);color:#494632;font-family:'Jost',system-ui,sans-serif;font-weight:600;font-size:15px;text-align:left;padding:0 18px;cursor:pointer;border-radius:16px;display:flex;align-items:center;gap:8px">Créer sans démarrer</button>
+<div style="height:16px"></div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ atStats }}">
+<div data-screen-label="Statistiques" style="height:100%;display:flex;flex-direction:column;overflow:hidden;background:#ECEBE4">
+<div style="flex:none;padding:44px 20px 12px">
+<div style="display:flex;align-items:center;margin-bottom:12px"><button type="button" onClick="{{ tabHome }}" style="width:48px;height:48px;margin:0 6px 0 -8px;background:transparent;border:0;cursor:pointer;display:grid;place-items:center;color:#494632"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 18l-6-6 6-6"></path></svg></button><div style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:26px">Statistiques</div></div>
+<div style="display:flex;gap:6px">
+<sc-for list="{{ statsTabs }}" as="t" hint-placeholder-count="3">
+<button type="button" onClick="{{ t.pick }}" style="flex:1;min-height:44px;border:1px solid {{ t.border }};border-radius:999px;background:{{ t.bg }};color:{{ t.fg }};font-family:'Jost',system-ui,sans-serif;font-weight:400;font-size:13px;cursor:pointer">{{ t.label }}</button>
+</sc-for>
+</div>
+</div>
+<div class="noscroll" style="flex:1;overflow-y:auto">
+
+<sc-if value="{{ statsReport }}" hint-placeholder-val="{{ true }}">
+<div style="display:flex;gap:6px;padding:12px 18px 0">
+<sc-for list="{{ periodOpts }}" as="p" hint-placeholder-count="2">
+<button type="button" onClick="{{ p.pick }}" style="flex:1;min-height:44px;border:1px solid {{ p.border }};border-radius:999px;background:{{ p.bg }};color:{{ p.fg }};font-size:13px;font-family:'Jost',system-ui,sans-serif;font-weight:400;cursor:pointer">{{ p.label }}</button>
+</sc-for>
+</div>
+<div style="padding:14px 18px 6px"><div style="font-size:11px;letter-spacing:.1em;color:#6B6752;font-weight:500">{{ periodLabel }}</div><div style="display:flex;align-items:flex-end;gap:8px;margin-top:4px"><span style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:34px;line-height:.9;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:#494632">{{ periodTotal }}</span><span style="font-size:13px;color:#6B6752;padding-bottom:6px">de travail</span></div></div>
+<div style="display:flex;flex-direction:column;gap:6px;padding:0 18px">
+<sc-for list="{{ reportRows }}" as="r" hint-placeholder-count="4">
+<div style="background:#ffffff;border:1px solid rgba(73,70,50,.14);border-radius:16px;padding:12px 14px">
+<div style="display:flex;align-items:baseline;gap:10px"><span style="width:9px;height:9px;border-radius:999px;background:{{ r.color }};display:block"></span><span style="flex:1;font-family:'Jost',system-ui,sans-serif;font-size:13px;color:#494632">{{ r.label }}</span><span style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:20px;font-variant-numeric:tabular-nums;color:#494632">{{ r.dur }}</span><span style="font-family:'Jost',system-ui,sans-serif;font-size:11px;color:#6B6752;width:38px;text-align:right;font-variant-numeric:tabular-nums">{{ r.pct }}</span></div>
+<div style="height:5px;border-radius:999px;background:rgba(73,70,50,.14);margin-top:9px"><div style="height:5px;border-radius:999px;width:{{ r.width }};background:{{ r.color }}"></div></div>
+</div>
+</sc-for>
+</div>
+<div style="padding:14px 18px;font-family:'Jost',system-ui,sans-serif;font-size:11px;color:#6B6752;line-height:1.5">Séances archivées incluses. Les vacances ne comptent pas comme du temps de travail.</div>
+</sc-if>
+
+<sc-if value="{{ statsChart }}">
+<div style="display:flex;gap:6px;padding:12px 18px 0">
+<sc-for list="{{ rangeOpts }}" as="p" hint-placeholder-count="2">
+<button type="button" onClick="{{ p.pick }}" style="flex:1;min-height:44px;border:1px solid {{ p.border }};border-radius:999px;background:{{ p.bg }};color:{{ p.fg }};font-size:13px;font-family:'Jost',system-ui,sans-serif;font-weight:400;cursor:pointer">{{ p.label }}</button>
+</sc-for>
+</div>
+<div style="padding:18px 18px 6px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:rgba(73,70,50,.72)">{{ chartTitle }}</div>
+<div style="padding:0 18px">
+<div style="display:flex;align-items:flex-end;gap:{{ barGap }};height:210px;border-bottom:1px solid rgba(73,70,50,.14);border-left:1px solid rgba(73,70,50,.14);padding-left:2px">
+<sc-for list="{{ chartBars }}" as="b" hint-placeholder-count="13">
+<div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%">
+<sc-for list="{{ b.segs }}" as="g" hint-placeholder-count="3">
+<div style="height:{{ g.h }};background:{{ g.color }}"></div>
+</sc-for>
+</div>
+</sc-for>
+</div>
+<div style="display:flex;justify-content:space-between;padding:6px 0 0;font-size:10px;color:rgba(73,70,50,.72)"><span>{{ chartFrom }}</span><span>{{ chartTo }}</span></div>
+</div>
+<div style="display:flex;flex-direction:column;gap:6px;padding:0 18px;margin-top:16px">
+<sc-for list="{{ legend }}" as="l" hint-placeholder-count="5">
+<div style="display:flex;align-items:center;gap:10px;background:#ffffff;border:1px solid rgba(73,70,50,.14);border-radius:16px;padding:12px 14px"><span style="width:9px;height:9px;border-radius:999px;background:{{ l.color }};display:block;flex:none"></span><span style="flex:1;font-family:'Jost',system-ui,sans-serif;font-size:13px;font-weight:400;color:#494632">{{ l.label }}</span><span style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:20px;font-variant-numeric:tabular-nums;color:#494632">{{ l.dur }}</span></div>
+</sc-for>
+</div>
+<div style="height:16px"></div>
+</sc-if>
+
+<sc-if value="{{ statsAvg }}">
+<div style="display:flex;padding:12px 18px 8px;font-family:'Jost',system-ui,sans-serif;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#6B6752"><span style="flex:1">Référence</span><span>Temps moyen / unité</span></div>
+<div style="display:flex;flex-direction:column;gap:6px;padding:0 18px">
+<sc-for list="{{ avgRefs }}" as="a" hint-placeholder-count="5">
+<div style="background:#ffffff;border:1px solid rgba(73,70,50,.14);border-radius:16px;padding:12px 14px">
+<div style="display:flex;align-items:baseline;gap:10px"><span style="flex:1;font-family:'Jost',system-ui,sans-serif;font-size:13px;font-weight:400;color:#494632">{{ a.ref }}</span><span style="font-family:'Jost',system-ui,sans-serif;font-size:11px;color:#6B6752">{{ a.n }}</span><span style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:20px;font-variant-numeric:tabular-nums;color:#494632;min-width:74px;text-align:right">{{ a.avg }}</span></div>
+<div style="height:5px;border-radius:999px;background:rgba(73,70,50,.14);margin-top:9px"><div style="height:5px;border-radius:999px;width:{{ a.width }};background:{{ a.color }}"></div></div>
+</div>
+</sc-for>
+</div>
+<div style="padding:14px 18px;font-family:'Jost',system-ui,sans-serif;font-size:11px;color:#6B6752;line-height:1.5">Moyenne calculée sur les séances terminées de chaque référence, archivées comprises.</div>
+<div style="height:20px"></div>
+</sc-if>
+<div style="height:24px"></div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ atObjects }}">
+<div data-screen-label="Production" style="height:100%;display:flex;flex-direction:column;overflow:hidden;background:#ECEBE4">
+<div style="flex:none;padding:44px 20px 12px;display:flex;align-items:center;gap:10px">
+<button type="button" onClick="{{ tabHome }}" style="width:44px;height:44px;margin-left:-10px;background:transparent;border:0;cursor:pointer;display:grid;place-items:center;color:#494632"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 18l-6-6 6-6"></path></svg></button>
+<div style="flex:1;font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:26px;color:#494632">Production</div>
+</div>
+<div class="noscroll" style="flex:1;overflow-y:auto;padding:2px 20px 20px;display:flex;flex-direction:column;gap:6px">
+<sc-for list="{{ objectRows }}" as="o" hint-placeholder-count="6">
+<button type="button" onClick="{{ o.open }}" style="flex:none;width:100%;display:flex;align-items:center;gap:10px;min-height:56px;box-sizing:border-box;padding:10px 14px;border:1px solid rgba(73,70,50,.14);border-radius:16px;background:#ffffff;text-align:left;cursor:pointer;color:#494632;font-family:'Jost',system-ui,sans-serif">
+<div style="width:34px;flex:none;text-align:center"><div style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:20px;line-height:1;color:#494632">{{ o.day }}</div><div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#6B6752">{{ o.month }}</div></div>
+<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:400;color:#494632;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ o.ref }}</div><div style="font-size:11px;color:#6B6752;margin-top:1px">{{ o.sub }}</div></div>
+<div style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:17px;font-variant-numeric:tabular-nums;color:#494632">{{ o.hours }}</div>
+</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ atSlots }}">
+<div data-screen-label="Marché / Boutique" style="height:100%;display:flex;flex-direction:column;overflow:hidden;background:#ECEBE4">
+<div style="flex:none;padding:44px 20px 12px;display:flex;align-items:center;gap:8px">
+<button type="button" onClick="{{ backSettings }}" style="width:44px;height:44px;margin-left:-12px;background:transparent;border:0;cursor:pointer;display:grid;place-items:center;color:#494632"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 18l-6-6 6-6"></path></svg></button>
+<div style="flex:1;font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:26px;color:#494632">Marchés / Boutiques</div>
+<button type="button" onClick="{{ goNewSlot }}" style="width:44px;height:44px;background:#ffffff;border:1px solid rgba(73,70,50,.22);border-radius:16px;cursor:pointer;display:grid;place-items:center;color:#5F6E03"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></button>
+</div>
+<div class="noscroll" style="flex:1;overflow-y:auto;padding:2px 20px 20px;display:flex;flex-direction:column;gap:6px">
+<sc-for list="{{ slots }}" as="s" hint-placeholder-count="8">
+<div style="position:relative;flex:none;border-radius:16px;overflow:hidden">
+<button type="button" onClick="{{ s.askDel }}" style="position:absolute;top:0;right:0;bottom:0;width:104px;border:0;background:#FF4E00;color:#FBFAF5;font-family:'Jost',system-ui,sans-serif;font-weight:400;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="M19 6l-1 14H6L5 6"></path></svg>Suppr.</button>
+<button type="button" onClick="{{ s.edit }}" onPointerDown="{{ s.down }}" onPointerUp="{{ s.up }}" style="width:100%;box-sizing:border-box;position:relative;z-index:1;transform:{{ s.tx }};transition:transform .18s;background:#ffffff;display:flex;align-items:center;gap:10px;min-height:56px;box-sizing:border-box;padding:10px 14px;border:1px solid rgba(73,70,50,.14);border-radius:16px;text-align:left;cursor:pointer;color:#494632;font-family:'Jost',system-ui,sans-serif">
+<div style="width:34px;flex:none;text-align:center"><div style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:20px;line-height:1;color:#494632">{{ s.day }}</div><div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#6B6752">{{ s.month }}</div></div>
+<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:400;color:#494632;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ s.name }}</div><div style="font-size:11px;color:#6B6752;margin-top:1px">{{ s.hours }}</div></div>
+<span style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;font-weight:400;padding:4px 9px;border-radius:999px;background:{{ s.tagBg }};color:{{ s.tagFg }};white-space:nowrap">{{ s.type }}</span>
+<div style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:17px;font-variant-numeric:tabular-nums;color:#494632">{{ s.dur }}</div>
+</button>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ atNewSlot }}">
+<div data-screen-label="Nouveau créneau" style="height:100%;display:flex;flex-direction:column;overflow:hidden;background:#ECEBE4">
+<div style="flex:none;padding:44px 20px 12px;display:flex;align-items:center;gap:10px">
+<button type="button" onClick="{{ goSlots }}" style="width:44px;height:44px;margin-left:-10px;background:transparent;border:0;cursor:pointer;display:grid;place-items:center;color:#494632"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+<div style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:26px;color:#494632">{{ slotFormTitle }}</div>
+</div>
+<div class="noscroll" style="flex:1;overflow-y:auto;padding:18px">
+<div style="margin-bottom:6px;font-family:'Jost',system-ui,sans-serif;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#6B6752">Type</div>
+<div style="display:flex;gap:6px">
+<sc-for list="{{ slotTypeOpts }}" as="o" hint-placeholder-count="2">
+<button type="button" onClick="{{ o.pick }}" style="flex:1;min-height:44px;border:1px solid {{ o.border }};border-radius:999px;background:{{ o.bg }};color:{{ o.fg }};font-family:'Jost',system-ui,sans-serif;font-weight:400;font-size:15px;cursor:pointer">{{ o.label }}</button>
+</sc-for>
+</div>
+<div style="margin:22px 0 6px;font-family:'Jost',system-ui,sans-serif;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#6B6752">Lieu</div>
+<input placeholder="Marché de Cluny" value="{{ slotName }}" onChange="{{ setSlotName }}" style="width:100%;height:52px;box-sizing:border-box;font-size:15px;font-family:'Jost',system-ui,sans-serif;font-weight:400;color:#494632;background:#ffffff;border:1px solid {{ slotNameBorder }};border-radius:16px;padding:0 16px">
+<div style="margin:22px 0 6px;font-family:'Jost',system-ui,sans-serif;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#6B6752">Date</div>
+<input type="date" value="{{ slotDate }}" onChange="{{ setSlotDate }}" style="width:100%;height:52px;box-sizing:border-box;font-size:15px;font-family:'Jost',system-ui,sans-serif;font-weight:400;color:#494632;background:#ffffff;border:1px solid rgba(73,70,50,.22);border-radius:16px;padding:0 16px">
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px">
+<div style="min-width:0"><div style="margin-bottom:6px;font-family:'Jost',system-ui,sans-serif;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#6B6752">Début</div><input type="time" value="{{ slotStart }}" onChange="{{ setSlotStart }}" style="width:100%;box-sizing:border-box;height:52px;font-size:15px;font-family:'Jost',system-ui,sans-serif;font-weight:400;color:#494632;background:#ffffff;border:1px solid {{ slotTimeBorder }};border-radius:16px;padding:0 16px"></div>
+<div style="min-width:0"><div style="margin-bottom:6px;font-family:'Jost',system-ui,sans-serif;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#6B6752">Fin</div><input type="time" value="{{ slotEnd }}" onChange="{{ setSlotEnd }}" style="width:100%;box-sizing:border-box;height:52px;font-size:15px;font-family:'Jost',system-ui,sans-serif;font-weight:400;color:#494632;background:#ffffff;border:1px solid {{ slotTimeBorder }};border-radius:16px;padding:0 16px"></div>
+</div>
+<div style="margin-top:20px;border-top:1px solid rgba(73,70,50,.14);padding-top:14px;display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:13px;color:rgba(73,70,50,.72)">Durée comptée</span><span style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:20px;font-variant-numeric:tabular-nums">{{ slotDur }}</span></div>
+<button type="button" onClick="{{ saveSlot }}" style="width:100%;box-sizing:border-box;min-height:56px;margin-top:18px;background:{{ slotBg }};color:{{ slotFg }};border:0;border-radius:16px;font-family:'Jost',system-ui,sans-serif;font-weight:500;font-size:15px;text-align:left;padding:0 18px;cursor:pointer">{{ slotCta }}</button>
+<sc-if value="{{ isEditingSlot }}"><button type="button" onClick="{{ askDelSlotForm }}" style="width:100%;box-sizing:border-box;min-height:52px;margin-top:6px;background:#ffffff;border:1px solid #FF4E00;border-radius:16px;color:#FF4E00;font-family:'Jost',system-ui,sans-serif;font-weight:400;font-size:15px;text-align:left;padding:0 18px;cursor:pointer">Supprimer ce créneau</button></sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ atVac }}">
+<div data-screen-label="Vacances" style="height:100%;display:flex;flex-direction:column;overflow:hidden;background:#ECEBE4">
+<div style="flex:none;padding:44px 20px 12px;display:flex;align-items:center;gap:10px">
+<button type="button" onClick="{{ backSettings }}" style="width:44px;height:44px;margin-left:-10px;background:transparent;border:0;cursor:pointer;display:grid;place-items:center;color:#494632"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 18l-6-6 6-6"></path></svg></button>
+<div style="flex:1;font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:26px;color:#494632">Vacances</div>
+<button type="button" onClick="{{ goNewVac }}" style="width:44px;height:44px;background:#ffffff;border:1px solid rgba(73,70,50,.22);border-radius:16px;cursor:pointer;display:grid;place-items:center;color:#5F6E03"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></button>
+</div>
+<div class="noscroll" style="flex:1;overflow-y:auto;padding:2px 20px 20px;display:flex;flex-direction:column;gap:6px">
+<div style="flex:none;font-family:'Jost',system-ui,sans-serif;font-size:11px;color:#6B6752;line-height:1.5;padding-bottom:6px">Les vacances ne sont pas du temps de travail : elles servent à ce que les graphiques ne montrent pas de vide.</div>
+<sc-for list="{{ vacations }}" as="v" hint-placeholder-count="6">
+<div style="position:relative;flex:none;border-radius:16px;overflow:hidden">
+<button type="button" onClick="{{ v.askDel }}" style="position:absolute;top:0;right:0;bottom:0;width:104px;border:0;background:#FF4E00;color:#FBFAF5;font-family:'Jost',system-ui,sans-serif;font-weight:400;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="M19 6l-1 14H6L5 6"></path></svg>Suppr.</button>
+<button type="button" onClick="{{ v.edit }}" onPointerDown="{{ v.down }}" onPointerUp="{{ v.up }}" style="width:100%;box-sizing:border-box;position:relative;z-index:1;transform:{{ v.tx }};transition:transform .18s;background:#ffffff;display:flex;align-items:center;gap:10px;min-height:56px;box-sizing:border-box;padding:11px 14px;border:1px solid rgba(73,70,50,.14);border-radius:16px;text-align:left;cursor:pointer;color:#494632;font-family:'Jost',system-ui,sans-serif">
+<span style="width:9px;height:9px;border-radius:999px;background:#BFBCA6;display:block;flex:none"></span>
+<div style="flex:1;min-width:0"><div style="font-size:13px;font-weight:400;color:#494632">{{ v.range }}</div><sc-if value="{{ v.hasNote }}"><div style="font-size:11px;color:#6B6752;margin-top:1px">{{ v.note }}</div></sc-if></div>
+<div style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:17px;font-variant-numeric:tabular-nums;color:#494632">{{ v.days }}</div>
+</button>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ atNewVac }}">
+<div data-screen-label="Période de vacances" style="height:100%;display:flex;flex-direction:column;overflow:hidden;background:#ECEBE4">
+<div style="flex:none;padding:44px 20px 12px;display:flex;align-items:center;gap:10px">
+<button type="button" onClick="{{ goVac }}" style="width:44px;height:44px;margin-left:-10px;background:transparent;border:0;cursor:pointer;display:grid;place-items:center;color:#494632"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+<div style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:26px;color:#494632">{{ vacFormTitle }}</div>
+</div>
+<div class="noscroll" style="flex:1;overflow-y:auto;padding:18px">
+<div style="margin-bottom:6px;font-family:'Jost',system-ui,sans-serif;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#6B6752">Motif <span style="text-transform:none;letter-spacing:0;color:rgba(73,70,50,.72)">(facultatif)</span></div>
+<input placeholder="Fermeture de l’atelier" value="{{ vacNote }}" onChange="{{ setVacNote }}" style="width:100%;height:52px;box-sizing:border-box;font-size:15px;font-family:'Jost',system-ui,sans-serif;font-weight:400;color:#494632;background:#ffffff;border:1px solid rgba(73,70,50,.22);border-radius:16px;padding:0 16px">
+<div style="margin:22px 0 6px;font-family:'Jost',system-ui,sans-serif;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#6B6752">Début</div>
+<input type="date" value="{{ vacStart }}" onChange="{{ setVacStart }}" style="width:100%;height:52px;box-sizing:border-box;font-size:15px;font-family:'Jost',system-ui,sans-serif;font-weight:400;color:#494632;background:#ffffff;border:1px solid {{ vacDateBorder }};border-radius:16px;padding:0 16px">
+<div style="margin:22px 0 6px;font-family:'Jost',system-ui,sans-serif;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#6B6752">Fin</div>
+<input type="date" value="{{ vacEnd }}" onChange="{{ setVacEnd }}" style="width:100%;height:52px;box-sizing:border-box;font-size:15px;font-family:'Jost',system-ui,sans-serif;font-weight:400;color:#494632;background:#ffffff;border:1px solid {{ vacDateBorder }};border-radius:16px;padding:0 16px">
+<div style="margin-top:20px;border-top:1px solid rgba(73,70,50,.14);padding-top:14px;display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:13px;color:rgba(73,70,50,.72)">Durée</span><span style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:20px;font-variant-numeric:tabular-nums">{{ vacDur }}</span></div>
+<button type="button" onClick="{{ saveVac }}" style="width:100%;box-sizing:border-box;min-height:56px;margin-top:18px;background:{{ vacBg }};color:{{ vacFg }};border:0;border-radius:16px;font-family:'Jost',system-ui,sans-serif;font-weight:500;font-size:15px;text-align:left;padding:0 18px;cursor:pointer">{{ vacCta }}</button>
+<sc-if value="{{ isEditingVac }}"><button type="button" onClick="{{ askDelVacForm }}" style="width:100%;box-sizing:border-box;min-height:52px;margin-top:6px;background:#ffffff;border:1px solid #FF4E00;border-radius:16px;color:#FF4E00;font-family:'Jost',system-ui,sans-serif;font-weight:400;font-size:15px;text-align:left;padding:0 18px;cursor:pointer">Supprimer cette période</button></sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ atModels }}">
+<div data-screen-label="Catalogue" style="height:100%;display:flex;flex-direction:column;overflow:hidden;background:#ECEBE4">
+<div style="flex:none;padding:44px 20px 14px;display:flex;align-items:center;gap:8px">
+<button type="button" onClick="{{ tabHome }}" style="width:44px;height:44px;margin-left:-12px;background:transparent;border:0;cursor:pointer;display:grid;place-items:center;color:#494632"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 18l-6-6 6-6"></path></svg></button>
+<div style="flex:1;font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:26px;color:#494632">Catalogue</div>
+<button type="button" onClick="{{ goNewModel }}" style="width:44px;height:44px;background:#ffffff;border:1px solid rgba(73,70,50,.22);border-radius:16px;cursor:pointer;display:grid;place-items:center;color:#5F6E03"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></button>
+</div>
+<div class="noscroll" style="flex:1;overflow-y:auto;padding:0 20px 20px;display:flex;flex-direction:column;gap:6px">
+<sc-if value="{{ modelsEmpty }}" hint-placeholder-val="{{ true }}">
+<div style="flex:none;font-family:'Jost',system-ui,sans-serif;font-size:11px;color:#6B6752;line-height:1.5">Aucun modèle pour l'instant. Ajoutez-en un avec « + », ou terminez une séance : l'objet et son prix s'inscrivent tout seuls dans la liste.</div>
+</sc-if>
+<sc-for list="{{ modelRows }}" as="m" hint-placeholder-count="6">
+<button type="button" onClick="{{ m.open }}" style="flex:none;width:100%;min-height:56px;box-sizing:border-box;display:flex;align-items:center;gap:12px;padding:10px 14px;background:#FFFFFF;border:1px solid rgba(73,70,50,.14);border-radius:16px;text-align:left;cursor:pointer;color:#494632;font-family:'Jost',system-ui,sans-serif">
+<span style="flex:1;min-width:0;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ m.name }}</span>
+<span style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:20px;font-variant-numeric:tabular-nums;color:#494632">{{ m.price }}</span>
+</button>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ atModelForm }}">
+<div data-screen-label="Modèle d'objet" style="height:100%;display:flex;flex-direction:column;overflow:hidden;background:#ECEBE4">
+<div style="flex:none;padding:44px 20px 12px;display:flex;align-items:center;gap:10px">
+<button type="button" onClick="{{ closeModelForm }}" style="width:44px;height:44px;margin-left:-10px;background:transparent;border:0;cursor:pointer;display:grid;place-items:center;color:#494632"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+<div style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:26px;color:#494632">{{ modelFormTitle }}</div>
+</div>
+<div class="noscroll" style="flex:1;overflow-y:auto;padding:18px">
+<div style="margin-bottom:6px;font-family:'Jost',system-ui,sans-serif;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#6B6752">Nom de l'objet</div>
+<input placeholder="Vache" value="{{ modelName }}" onChange="{{ setModelName }}" style="width:100%;height:52px;box-sizing:border-box;font-size:15px;font-family:'Jost',system-ui,sans-serif;font-weight:400;color:#494632;background:#ffffff;border:1px solid {{ modelNameBorder }};border-radius:16px;padding:0 16px">
+<div style="margin:22px 0 6px;font-family:'Jost',system-ui,sans-serif;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#6B6752">Prix unitaire</div>
+<div style="display:flex;align-items:stretch;background:#FFFFFF;border:1px solid {{ modelPriceBorder }};border-radius:16px;overflow:hidden">
+<input value="{{ modelPrice }}" onChange="{{ setModelPrice }}" inputMode="decimal" placeholder="28" style="flex:1;min-width:0;border:0;min-height:52px;font-size:20px;font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;background:transparent;color:#494632;padding:0 0 0 16px">
+<div style="width:44px;display:grid;place-items:center;font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:20px;color:#6B6752">€</div>
+</div>
+<button type="button" onClick="{{ saveModel }}" style="width:100%;box-sizing:border-box;min-height:56px;margin-top:22px;background:{{ modelBg }};color:{{ modelFg }};border:0;border-radius:16px;font-family:'Jost',system-ui,sans-serif;font-weight:500;font-size:15px;text-align:left;padding:0 18px;cursor:pointer">{{ modelCta }}</button>
+<sc-if value="{{ modelCanDelete }}">
+<button type="button" onClick="{{ askDelModel }}" style="width:100%;box-sizing:border-box;min-height:52px;margin-top:6px;background:#ffffff;border:1px solid #FF4E00;border-radius:16px;color:#FF4E00;font-family:'Jost',system-ui,sans-serif;font-weight:400;font-size:15px;text-align:left;padding:0 18px;cursor:pointer">Supprimer ce modèle</button>
+<div style="margin-top:10px;font-family:'Jost',system-ui,sans-serif;font-size:11px;line-height:1.5;color:rgba(73,70,50,.72)">Cet objet n'a jamais été fabriqué : rien n'est rattaché à son nom, il peut disparaître.</div>
+</sc-if>
+<sc-if value="{{ modelCanArchive }}">
+<button type="button" onClick="{{ askArchiveModel }}" style="width:100%;box-sizing:border-box;min-height:52px;margin-top:6px;background:#ffffff;border:1px solid rgba(73,70,50,.22);border-radius:16px;color:#494632;font-family:'Jost',system-ui,sans-serif;font-weight:400;font-size:15px;text-align:left;padding:0 18px;cursor:pointer;display:flex;align-items:center;gap:10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><rect width="20" height="5" x="2" y="3"></rect><path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8"></path><path d="M10 12h4"></path></svg>Archiver ce modèle</button>
+<div style="margin-top:10px;font-family:'Jost',system-ui,sans-serif;font-size:11px;line-height:1.5;color:rgba(73,70,50,.72)">Cet objet a déjà été fabriqué : il ne peut pas être supprimé. L'archiver le retire de la liste et des choix de nom, ses séances restent comptées.</div>
+</sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ atSettings }}">
+<div data-screen-label="Réglages" style="height:100%;display:flex;flex-direction:column;overflow:hidden;background:#ECEBE4">
+<div style="flex:none;padding:60px 18px 12px;border-bottom:1px solid rgba(73,70,50,.14)"><div style="display:flex;align-items:center"><button type="button" onClick="{{ tabHome }}" style="width:44px;height:44px;margin:0 6px 0 -10px;background:transparent;border:0;cursor:pointer;display:grid;place-items:center;color:#494632"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M15 18l-6-6 6-6"></path></svg></button><div style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:26px">Réglages</div></div></div>
+<div class="noscroll" style="flex:1;overflow-y:auto">
+<div style="padding:20px 18px 8px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#5F6E03">SMIC horaire de référence</div>
+<div style="padding:0 18px 18px;border-bottom:1px solid rgba(73,70,50,.14)">
+<div style="display:flex;align-items:flex-end;gap:8px"><span style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:44px;line-height:.9;font-variant-numeric:tabular-nums">{{ smicValue }}</span><span style="font-family:'Jost',system-ui,sans-serif;font-weight:600;font-size:15px;padding-bottom:4px">€/h</span></div>
+<div style="font-size:11px;color:rgba(73,70,50,.72);margin-top:8px;line-height:1.5">Seuil de comparaison de la rentabilité. Au-dessus : lime moss. En dessous : orange flamme.</div>
+</div>
+<div style="padding:20px 18px 8px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:#5F6E03">Sauvegarde</div>
+<div style="padding:0 18px 20px">
+<div style="font-size:11px;color:rgba(73,70,50,.72);line-height:1.5;margin-bottom:10px">Code de synchronisation. Notez-le : il permet de retrouver vos données sur un nouveau téléphone.</div>
+<div style="background:#FFFFFF;border:1px solid rgba(73,70,50,.14);padding:14px;font-family:'Jost',system-ui,sans-serif;font-weight:600;font-size:17px;letter-spacing:.16em;font-variant-numeric:tabular-nums;border-radius:14px">LUC-4T7K-9QX2</div>
+<div style="display:flex;gap:6px;margin-top:6px"><button type="button" style="flex:1;min-height:52px;background:#FFFFFF;border:1px solid rgba(73,70,50,.14);color:#494632;font-family:'Jost',system-ui,sans-serif;font-weight:600;font-size:13px;cursor:pointer;border-radius:14px">Copier</button><button type="button" style="flex:1;min-height:52px;background:#FFFFFF;border:1px solid rgba(73,70,50,.14);color:#494632;font-family:'Jost',system-ui,sans-serif;font-weight:600;font-size:13px;cursor:pointer;border-radius:14px">Importer un code</button></div>
+<div style="display:flex;align-items:center;gap:8px;margin-top:14px;font-size:11px;color:rgba(73,70,50,.72)"><span style="width:8px;height:8px;border-radius:999px;background:#8EA604;display:block"></span>Dernière sauvegarde il y a 4 min · fonctionne hors ligne</div>
+</div>
+<div style="height:120px"></div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ menuOpen }}">
+<div onClick="{{ closeMenu }}" style="position:absolute;inset:0;z-index:45;background:rgba(73,70,50,.45)"></div>
+<div style="position:absolute;top:0;right:0;bottom:0;width:284px;z-index:46;background:#FFFFFF;border-left:1px solid rgba(73,70,50,.22);display:flex;flex-direction:column">
+<div style="flex:none;padding:58px 18px 14px;border-bottom:1px solid rgba(73,70,50,.14);display:flex;align-items:center;gap:10px">
+<div style="flex:1;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:rgba(73,70,50,.72)">Atelier Artisan</div>
+<button type="button" onClick="{{ closeMenu }}" style="width:44px;height:44px;margin-right:-12px;background:transparent;border:0;cursor:pointer;display:grid;place-items:center;color:#494632"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</div>
+<div style="display:flex;flex-direction:column">
+<button type="button" onClick="{{ tabStats }}" style="min-height:76px;background:transparent;border:0;border-bottom:1px solid rgba(73,70,50,.14);color:#494632;font-family:'Jost',system-ui,sans-serif;font-weight:600;font-size:15px;text-align:left;padding:0 18px;cursor:pointer;display:flex;align-items:center;gap:14px"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M3 3v16a2 2 0 0 0 2 2h16"></path><path d="M18 17V9"></path><path d="M13 17V5"></path><path d="M8 17v-3"></path></svg><span style="flex:1">Statistiques</span><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="flex:none;opacity:.35"><path d="M9 6l6 6-6 6"></path></svg></button>
+<button type="button" onClick="{{ goObjects }}" style="min-height:76px;background:transparent;border:0;border-bottom:1px solid rgba(73,70,50,.14);color:#494632;font-family:'Jost',system-ui,sans-serif;font-weight:600;font-size:15px;text-align:left;padding:0 18px;cursor:pointer;display:flex;align-items:center;gap:14px"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M13 16a3 3 0 0 1 2.24 5"></path><path d="M18 12h.01"></path><path d="M18 21h-8a4 4 0 0 1-4-4 7 7 0 0 1 7-7h.2L9.6 6.4a1 1 0 1 1 2.8-2.8L15.8 7h.2c3.3 0 6 2.7 6 6v1a2 2 0 0 1-2 2h-1a3 3 0 0 0-3 3"></path><path d="M20 8.54V4a2 2 0 1 0-4 0v3"></path><path d="M7.612 12.524a3 3 0 1 0-1.6 4.3"></path></svg><span style="flex:1">Production</span><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="flex:none;opacity:.35"><path d="M9 6l6 6-6 6"></path></svg></button>
+<button type="button" onClick="{{ goSlots }}" style="min-height:76px;background:transparent;border:0;border-bottom:1px solid rgba(73,70,50,.14);color:#494632;font-family:'Jost',system-ui,sans-serif;font-weight:600;font-size:15px;text-align:left;padding:0 18px;cursor:pointer;display:flex;align-items:center;gap:14px"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="m2 7 4.41-4.41A2 2 0 0 1 7.83 2h8.34a2 2 0 0 1 1.42.59L22 7"></path><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"></path><path d="M15 22v-4a2 2 0 0 0-2-2h-2a2 2 0 0 0-2 2v4"></path><path d="M2 7h20"></path></svg><span style="flex:1">Marchés / Boutiques</span><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="flex:none;opacity:.35"><path d="M9 6l6 6-6 6"></path></svg></button>
+<button type="button" onClick="{{ goVac }}" style="min-height:76px;background:transparent;border:0;border-bottom:1px solid rgba(73,70,50,.14);color:#494632;font-family:'Jost',system-ui,sans-serif;font-weight:600;font-size:15px;text-align:left;padding:0 18px;cursor:pointer;display:flex;align-items:center;gap:14px"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2"></path><path d="M12 20v2"></path><path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path><path d="M2 12h2"></path><path d="M20 12h2"></path><path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path></svg><span style="flex:1">Vacances</span><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="flex:none;opacity:.35"><path d="M9 6l6 6-6 6"></path></svg></button>
+<button type="button" onClick="{{ goModels }}" style="min-height:76px;background:transparent;border:0;border-bottom:1px solid rgba(73,70,50,.14);color:#494632;font-family:'Jost',system-ui,sans-serif;font-weight:600;font-size:15px;text-align:left;padding:0 18px;cursor:pointer;display:flex;align-items:center;gap:14px"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><path d="M10 2v8l3-3 3 3V2"></path><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"></path></svg><span style="flex:1">Catalogue</span><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="flex:none;opacity:.35"><path d="M9 6l6 6-6 6"></path></svg></button>
+</div>
+<div style="flex:1"></div>
+<div style="padding-bottom:26px">
+<button type="button" onClick="{{ tabSettings }}" style="min-height:76px;background:transparent;border:0;border-top:1px solid rgba(73,70,50,.14);color:#494632;font-family:'Jost',system-ui,sans-serif;font-weight:600;font-size:15px;text-align:left;padding:0 18px;cursor:pointer;display:flex;align-items:center;gap:14px"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="flex:none"><line x1="21" x2="14" y1="4" y2="4"></line><line x1="10" x2="3" y1="4" y2="4"></line><line x1="21" x2="12" y1="12" y2="12"></line><line x1="8" x2="3" y1="12" y2="12"></line><line x1="21" x2="16" y1="20" y2="20"></line><line x1="12" x2="3" y1="20" y2="20"></line><line x1="14" x2="14" y1="2" y2="6"></line><line x1="8" x2="8" y1="10" y2="14"></line><line x1="16" x2="16" y1="18" y2="22"></line></svg><span style="flex:1">Réglages</span><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" style="flex:none;opacity:.35"><path d="M9 6l6 6-6 6"></path></svg></button>
+</div>
+</div>
+</sc-if>
+
+
+
+<sc-if value="{{ dialog }}">
+<div style="position:absolute;inset:0;z-index:70;background:rgba(73,70,50,.5);display:grid;place-items:center;padding:20px">
+<div style="width:100%;box-sizing:border-box;background:#FFFFFF;border:1px solid rgba(73,70,50,.22);padding:22px;border-radius:16px">
+<div style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:26px;line-height:1.15;color:{{ dialogTitleColor }};margin-bottom:6px">{{ dialogTitle }}</div>
+<div style="font-family:'Jost',system-ui,sans-serif;font-size:13px;color:#6B6752;line-height:1.55;margin-bottom:18px">{{ dialogBody }}</div>
+<div style="display:flex;flex-direction:column;gap:6px">
+<button type="button" onClick="{{ confirmYes }}" style="min-height:52px;background:{{ dialogCtaBg }};color:{{ dialogCtaFg }};border:0;border-radius:16px;font-family:'Jost',system-ui,sans-serif;font-weight:500;font-size:15px;text-align:left;padding:0 18px;cursor:pointer">{{ dialogCta }}</button>
+<button type="button" onClick="{{ closeDialog }}" style="min-height:52px;background:#ffffff;border:1px solid rgba(73,70,50,.22);border-radius:16px;color:#494632;font-family:'Jost',system-ui,sans-serif;font-weight:400;font-size:15px;text-align:left;padding:0 18px;cursor:pointer">Annuler</button>
+</div>
+</div>
+</div>
+</sc-if>
+
+</x-import>
+</div>
+
+<div class="dv-opt" id="1e">
+<div class="dv-olabel"><a class="dv-oid" href="#1e">1e</a>Graphique — barres hebdomadaires épaisses, valeurs lisibles, légende en tableau. Une teinte par catégorie : vert, prune, jonquille, tangelo, rose pour les vacances.</div>
+<div style="width:340px;background:#FFFFFF;border:1px solid rgba(73,70,50,.22);padding:18px;border-radius:14px">
+<div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:rgba(73,70,50,.72);margin-bottom:14px">6 derniers mois · par semaine</div>
+<div style="display:flex;align-items:flex-end;gap:3px;height:180px;border-bottom:1px solid rgba(73,70,50,.14)">
+<sc-for list="{{ chartBarsWide }}" as="b" hint-placeholder-count="13">
+<div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%">
+<sc-for list="{{ b.segs }}" as="g" hint-placeholder-count="3">
+<div style="height:{{ g.h }};background:{{ g.color }}"></div>
+</sc-for>
+</div>
+</sc-for>
+</div>
+<div style="display:flex;justify-content:space-between;font-size:10px;color:rgba(73,70,50,.72);margin-top:6px"><span>févr.</span><span>août</span></div>
+<table style="margin-top:16px">
+<tbody>
+<tr><td style="padding:9px 0;width:20px"><span style="width:10px;height:10px;border-radius:999px;background:#63A375;display:block"></span></td><td style="padding:9px 0">Travail manuel</td><td style="padding:9px 0;text-align:right;font-family:'Jost',system-ui,sans-serif;font-weight:600;font-variant-numeric:tabular-nums">412 h</td></tr>
+<tr><td style="padding:9px 0"><span style="width:10px;height:10px;border-radius:999px;background:#33202A;display:block"></span></td><td style="padding:9px 0">Autre</td><td style="padding:9px 0;text-align:right;font-family:'Jost',system-ui,sans-serif;font-weight:600;font-variant-numeric:tabular-nums">58 h</td></tr>
+<tr><td style="padding:9px 0"><span style="width:10px;height:10px;border-radius:999px;background:#EEBA0B;display:block"></span></td><td style="padding:9px 0">Marché</td><td style="padding:9px 0;text-align:right;font-family:'Jost',system-ui,sans-serif;font-weight:600;font-variant-numeric:tabular-nums">146 h</td></tr>
+<tr><td style="padding:9px 0"><span style="width:10px;height:10px;border-radius:999px;background:#F35B04;display:block"></span></td><td style="padding:9px 0">Boutique</td><td style="padding:9px 0;text-align:right;font-family:'Jost',system-ui,sans-serif;font-weight:600;font-variant-numeric:tabular-nums">45 h</td></tr>
+<tr><td style="padding:9px 0"><span style="width:10px;height:10px;border-radius:999px;background:#EF476F;display:block"></span></td><td style="padding:9px 0">Vacances</td><td style="padding:9px 0;text-align:right;font-family:'Jost',system-ui,sans-serif;font-weight:600;font-variant-numeric:tabular-nums">22 j</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+
+<div class="dv-opt" id="1f">
+<div class="dv-olabel"><a class="dv-oid" href="#1f">1f</a>Graphique — « mur de temps » : une colonne fine par jour sur 3 mois. On lit le rythme de l'atelier plutôt que les totaux ; les semaines de vacances forment des blocs rose.</div>
+<div style="width:340px;background:#494632;border:1px solid rgba(73,70,50,.22);padding:18px;border-radius:14px">
+<div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:rgba(251,250,245,.5);margin-bottom:4px">3 derniers mois · par jour</div>
+<div style="font-family:'Cormorant Garamond',Georgia,serif;font-weight:600;font-size:26px;color:#FBFAF5;letter-spacing:-.02em;margin-bottom:16px">248 h 30</div>
+<div style="display:flex;align-items:flex-end;gap:1px;height:170px;border-bottom:1px solid rgba(251,250,245,.3)">
+<sc-for list="{{ chartDays }}" as="b" hint-placeholder-count="40">
+<div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;min-width:0">
+<sc-for list="{{ b.segs }}" as="g" hint-placeholder-count="2">
+<div style="height:{{ g.h }};background:{{ g.color }}"></div>
+</sc-for>
+</div>
+</sc-for>
+</div>
+<div style="display:flex;justify-content:space-between;font-size:10px;color:rgba(251,250,245,.45);margin-top:6px"><span>mai</span><span>juin</span><span>juil.</span><span>août</span></div>
+<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid rgba(251,250,245,.25)">
+<div style="display:flex;align-items:center;gap:6px;font-size:11px;color:#FBFAF5"><span style="width:10px;height:10px;border-radius:999px;background:#63A375;display:block"></span>Manuel</div>
+<div style="display:flex;align-items:center;gap:6px;font-size:11px;color:#FBFAF5"><span style="width:10px;height:10px;border-radius:999px;background:#33202A;display:block"></span>Autre</div>
+<div style="display:flex;align-items:center;gap:6px;font-size:11px;color:#FBFAF5"><span style="width:10px;height:10px;border-radius:999px;background:#EEBA0B;display:block"></span>Marché</div>
+<div style="display:flex;align-items:center;gap:6px;font-size:11px;color:#FBFAF5"><span style="width:10px;height:10px;border-radius:999px;background:#F35B04;display:block"></span>Boutique</div>
+<div style="display:flex;align-items:center;gap:6px;font-size:11px;color:#FBFAF5"><span style="width:10px;height:10px;border-radius:999px;background:#EF476F;display:block"></span>Vacances</div>
+</div>
+</div>
+</div>
+
+</div>
+<p class="dv-next">À essayer ensuite : « garde <a class="dv-oid" href="#1f">1f</a> comme graphique par défaut » · « ajoute l'écran d'import du code de synchro » · « montre le récap d'un marché passé ».</p>
+</section>
+
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;smicRef&quot;:{&quot;editor&quot;:&quot;float&quot;,&quot;default&quot;:9.4,&quot;min&quot;:8,&quot;max&quot;:20,&quot;step&quot;:0.1,&quot;unit&quot;:&quot;€/h&quot;,&quot;tsType&quot;:&quot;number&quot;,&quot;section&quot;:&quot;Règles métier&quot;},&quot;chartPalette&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;Palette l’artisane&quot;,&quot;Kaki sobre&quot;],&quot;default&quot;:&quot;Palette l’artisane&quot;,&quot;tsType&quot;:&quot;string&quot;,&quot;section&quot;:&quot;Graphiques&quot;}}">
+const LIME = '#6C7C03';
+const INK = '#FFFFFF';
+const GOLD = '#EC9F05';
+const GREEN = '#5F6E03';
+const RED = '#FF4E00';
+const PAL = {
+  derive: ['#63A375', '#33202A', '#EEBA0B', '#F35B04', '#EF476F'],
+  mono: ['#494632', '#6B6A4A', '#918E68', '#B8B492', '#DAD6C4'],
+};
+
+function dur(m) {
+  if (m == null) return '—';
+  const h = Math.floor(m / 60), mm = Math.round(m % 60);
+  return h ? h + ' h ' + String(mm).padStart(2, '0') : mm + ' min';
+}
+function eur(n) { return n.toFixed(2).replace('.', ',') + ' €'; }
+function num(n, d) { return n.toFixed(d).replace('.', ','); }
+function clock(m) {
+  const h = Math.floor(m / 60), mm = Math.floor(m % 60);
+  return h + ':' + String(mm).padStart(2, '0') + ':12';
+}
+
+const SESSIONS = [
+  { ref: 'Vache', last: '2026-08-05', qty: 3, price: 28, status: 'démarré', other: 22,
+    days: [{ label: 'sam. 1 août', m: 96 }, { label: 'lun. 3 août', m: 156 }, { label: "aujourd'hui", m: 107, today: true }] },
+  { ref: 'Mobile forêt', last: '2026-07-30', qty: 1, price: 78, status: 'pause', other: 12,
+    days: [{ label: 'jeu. 30 juil.', m: 125 }] },
+  { ref: 'Renard', last: '2026-08-04', qty: 2, price: 34, status: 'nouveau', other: 0, days: [] },
+  { ref: 'Mouton', last: '2026-07-26', qty: 4, price: 26, status: 'terminé', other: 35,
+    days: [{ label: 'ven. 24 juil.', m: 150 }, { label: 'sam. 25 juil.', m: 130 }, { label: 'dim. 26 juil.', m: 120 }] },
+  { ref: 'Mobile nuage', last: '2026-07-21', qty: 1, price: 72, status: 'terminé', other: 48,
+    days: [{ label: 'lun. 20 juil.', m: 240 }, { label: 'mar. 21 juil.', m: 195 }] },
+  { ref: 'Lapin', last: '2026-07-16', qty: 2, price: 24, status: 'terminé', other: 18,
+    days: [{ label: 'mer. 15 juil.', m: 180 }, { label: 'jeu. 16 juil.', m: 150 }] },
+];
+const total = (s) => s.days.reduce((a, d) => a + d.m, 0);
+
+const REPORTS = {
+  week: { label: 'Semaine du 27 juillet', rows: [785, 100, 240, 300] },
+  month: { label: 'Juillet 2026', rows: [3120, 385, 960, 780] },
+  year: { label: 'Année 2026', rows: [21400, 2880, 8760, 4200] },
+};
+const CATS = ['Production', 'Autre', 'Marché', 'Boutique'];
+
+const SLOTS = [
+  { id: 1, date: '2026-08-08', name: 'Marché de Cluny', start: '09:00', end: '19:00', type: 'Marché' },
+  { id: 2, date: '2026-08-12', name: 'Boutique Le Fil Rouge', start: '14:00', end: '19:00', type: 'Boutique' },
+  { id: 3, date: '2026-08-01', name: 'Marché de Charolles', start: '09:00', end: '13:00', type: 'Marché' },
+  { id: 4, date: '2026-07-25', name: 'Marché de Cluny', start: '09:00', end: '19:00', type: 'Marché' },
+  { id: 5, date: '2026-07-18', name: 'Marché de Cluny', start: '09:00', end: '19:00', type: 'Marché' },
+  { id: 6, date: '2026-07-11', name: 'Marché nocturne de Tournus', start: '17:00', end: '23:00', type: 'Marché' },
+  { id: 7, date: '2026-06-28', name: 'Marché de Charolles', start: '09:00', end: '13:00', type: 'Marché' },
+  { id: 8, date: '2026-06-20', name: 'Boutique Le Fil Rouge', start: '14:00', end: '19:00', type: 'Boutique' },
+  { id: 9, date: '2026-06-07', name: 'Marché de Cluny', start: '09:00', end: '19:00', type: 'Marché' },
+  { id: 10, date: '2026-05-17', name: 'Fête des plantes, Mâcon', start: '08:30', end: '18:30', type: 'Marché' },
+  { id: 11, date: '2026-05-03', name: 'Marché de Cluny', start: '09:00', end: '19:00', type: 'Marché' },
+  { id: 12, date: '2026-04-26', name: 'Boutique Terre & Fil', start: '10:00', end: '18:00', type: 'Boutique' },
+  { id: 13, date: '2026-04-05', name: 'Marché de Charolles', start: '09:00', end: '13:00', type: 'Marché' },
+  { id: 14, date: '2026-03-15', name: 'Salon des créateurs, Lyon', start: '10:00', end: '19:00', type: 'Marché' },
+  { id: 15, date: '2026-03-01', name: 'Marché de Cluny', start: '09:00', end: '19:00', type: 'Marché' },
+  { id: 16, date: '2026-02-14', name: 'Boutique Le Fil Rouge', start: '14:00', end: '19:00', type: 'Boutique' },
+  { id: 17, date: '2026-01-25', name: 'Marché de Charolles', start: '09:00', end: '13:00', type: 'Marché' },
+  { id: 18, date: '2025-12-20', name: 'Marché de Noël, Cluny', start: '10:00', end: '20:00', type: 'Marché' },
+  { id: 19, date: '2025-12-13', name: 'Marché de Noël, Mâcon', start: '10:00', end: '20:00', type: 'Marché' },
+  { id: 20, date: '2025-12-06', name: 'Boutique Terre & Fil', start: '10:00', end: '18:00', type: 'Boutique' },
+  { id: 21, date: '2025-11-16', name: 'Salon Artisanat & Bois', start: '10:00', end: '18:00', type: 'Marché' },
+  { id: 22, date: '2025-11-02', name: 'Marché de Cluny', start: '09:00', end: '19:00', type: 'Marché' },
+  { id: 23, date: '2025-10-19', name: 'Marché de Charolles', start: '09:00', end: '13:00', type: 'Marché' },
+  { id: 24, date: '2025-09-21', name: 'Marché de Cluny', start: '09:00', end: '19:00', type: 'Marché' },
+];
+const MONTHS = ['janv.', 'févr.', 'mars', 'avril', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+function slotDay(d) { return d.slice(8, 10); }
+function slotMonth(d) {
+  const m = MONTHS[Number(d.slice(5, 7)) - 1];
+  return d.slice(0, 4) === '2026' ? m : m + ' 25';
+}
+function mins(t) { return Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)); }
+function durLabel(a, b) {
+  const n = Math.max(0, mins(b) - mins(a));
+  const h = Math.floor(n / 60), m = n % 60;
+  return m ? h + ' h ' + String(m).padStart(2, '0') : h + ' h';
+}
+function dayCount(a, b) {
+  const n = Math.round((new Date(b) - new Date(a)) / 86400000) + 1;
+  return n > 0 ? n : 1;
+}
+function rangeLabel(a, b) {
+  const sameYear = a.slice(0, 4) === b.slice(0, 4);
+  const l = (d, withMonth) => Number(d.slice(8, 10)) + (withMonth ? ' ' + MONTHS[Number(d.slice(5, 7)) - 1] : '');
+  return l(a, a.slice(5, 7) !== b.slice(5, 7) || !sameYear) + ' → ' + l(b, true) + ' ' + b.slice(0, 4);
+}
+const VACS = [
+  { id: 1, from: '2026-08-10', to: '2026-08-24', note: 'Fermeture de l\u2019atelier' },
+  { id: 2, from: '2026-04-13', to: '2026-04-20', note: 'Vacances de printemps' },
+  { id: 3, from: '2026-02-16', to: '2026-02-22', note: '' },
+  { id: 4, from: '2025-12-24', to: '2026-01-02', note: 'Fêtes' },
+  { id: 5, from: '2025-11-03', to: '2025-11-07', note: 'Grippe' },
+  { id: 6, from: '2025-08-25', to: '2025-08-31', note: '' },
+  { id: 7, from: '2025-08-04', to: '2025-08-24', note: 'Fermeture de l\u2019atelier' },
+];
+
+class Component extends DCLogic {
+  state = {
+    screen: 'home', tab: 'home', sessionsView: 'open', statsView: 'report',
+    period: 'week', range: 'quarter', sel: 0, dialog: null,
+    otherRunning: false, newRef: '', qty: 1, newPrice: '', models: [],
+    slotList: SLOTS.slice(), vacList: VACS.slice(), swipe: null, form: null, timeEdits: {},
+    statuses: SESSIONS.map(s => (s.status === 'démarré' || s.status === 'pause' || s.status === 'nouveau') ? 'terminé' : s.status),
+  };
+
+  smic() { return Number(this.props.smicRef ?? 9.4); }
+  pal() { return PAL[this.props.chartPalette === 'Kaki sobre' ? 'mono' : 'derive']; }
+
+  st(i) { return this.state.statuses[i]; }
+  setSt(i, v) { this.setState(s => { const a = s.statuses.slice(); a[i] = v; return { statuses: a }; }); }
+
+  createSession(status) {
+    const ref = (this.state.newRef || '').trim();
+    if (!ref) return;
+    const name = ref.charAt(0).toUpperCase() + ref.slice(1);
+    SESSIONS.push({ ref: name, last: '2026-08-04', qty: 1, price: 0, status: status, other: 12,
+      days: [{ label: "aujourd'hui", m: 95, today: true }] });
+    this.setState(p => ({
+      statuses: p.statuses.concat([status]),
+      sel: SESSIONS.length - 1, screen: 'home', newRef: '', qty: 1, newPrice: '',
+      dayMins: null, mOther: null, otherRunning: false,
+    }));
+  }
+
+  setForm(patch) { this.setState(s => ({ form: Object.assign({}, s.form, patch) })); }
+  openSlot(x) { this.setState({ screen: 'newSlot', slotTried: false, form: { kind: 'slot', id: x.id, name: x.name, date: x.date, start: x.start, end: x.end, type: x.type || 'Marché' } }); }
+  openVac(v) { this.setState({ screen: 'newVac', form: { kind: 'vac', id: v.id, note: v.note, from: v.from, to: v.to } }); }
+
+  go(screen, tab) { this.setState(tab ? { screen, tab } : { screen }); }
+
+  bars(n, colors, seed) {
+    const out = [];
+    for (let i = 0; i < n; i++) {
+      const vac = (i % n) > n - 4 ? 0 : ((i * 7 + seed) % 29 === 0 || (i * 7 + seed) % 29 === 1) ? 1 : 0;
+      let v;
+      if (vac) v = [0, 0, 0, 0, 34];
+      else v = [
+        Math.max(0, 14 + 9 * Math.sin(i * 0.8 + seed) + 4 * Math.cos(i * 1.7)),
+        1.4 + 1.2 * Math.abs(Math.sin(i * 1.1 + seed)),
+        i % 2 === 0 ? 10 : (i % 5 === 1 ? 4 : 0),
+        i % 3 === 0 ? 5 : 0, 0,
+      ];
+      const t = v.reduce((a, b) => a + b, 0);
+      out.push({
+        segs: v.map((x, k) => ({ h: (x / 42 * 100).toFixed(2) + '%', color: colors[k] }))
+          .filter(g => parseFloat(g.h) > 0.4).reverse(),
+        total: t,
+      });
+    }
+    return out;
+  }
+
+  renderVals() {
+    const s = this.state, fm = s.form || {}, smic = this.smic(), colors = this.pal();
+    const sel = SESSIONS[s.sel];
+    const selStatus = this.st(s.sel);
+    const slotNameOk = !!String(fm.name || '').trim();
+    const slotDateOk = !!String(fm.date == null ? '2026-08-08' : fm.date).trim();
+    const sS = fm.start == null ? '09:00' : fm.start, sE = fm.end == null ? '19:00' : fm.end;
+    const slotHoursSet = !!String(sS).trim() && !!String(sE).trim();
+    const mins = t => { const p = String(t).split(':'); return (+p[0] || 0) * 60 + (+p[1] || 0); };
+    const slotHoursOk = slotHoursSet && mins(sE) > mins(sS);
+    const slotOk = slotNameOk && slotDateOk && slotHoursOk;
+    const isEditSlot = !!(s.form && s.form.kind === 'slot' && s.form.id);
+    const vS = fm.from == null ? '2026-08-10' : fm.from, vE = fm.to == null ? '2026-08-24' : fm.to;
+    const vacStartOk = !!String(vS).trim(), vacEndOk = !!String(vE).trim();
+    const vacRangeOk = vacStartOk && vacEndOk && vE >= vS;
+    const vacOk = vacRangeOk;
+    const isEditVac = !!(s.form && s.form.kind === 'vac' && s.form.id);
+    const priceStr = String(s.newPrice == null ? '' : s.newPrice).trim();
+    const finishOk = s.qty > 0 && !!priceStr && Number(priceStr.replace(',', '.')) > 0;
+    const mf = (s.form && s.form.kind === 'model') ? s.form : {};
+    const mName = String(mf.name == null ? '' : mf.name).trim();
+    const mPriceStr = String(mf.price == null ? '' : mf.price).trim();
+    const mPriceNum = Number(mPriceStr.replace(',', '.'));
+    const mNameOk = !!mName, mPriceOk = !!mPriceStr && mPriceNum > 0;
+    const modelOk = mNameOk && mPriceOk;
+    const isEditModel = !!(s.form && s.form.kind === 'model' && s.form.id);
+    const nextModelId = 'OBJ-' + String(s.models.length + 1).padStart(2, '0');
+    const vModels = s.models.filter(m => !m.archived);
+    const editedModel = isEditModel ? s.models.find(m => m.id === mf.id) : null;
+    const modelPriceOf = (name) => { const m = vModels.find(x => x.name.toLowerCase() === String(name || '').toLowerCase()); return m ? num(m.price, 2) : ''; };
+    const selTot = total(sel);
+    const saved = (s.timeEdits || {})[s.sel] || {};
+    const dayMins = s.dayMins != null ? s.dayMins : (saved.days || sel.days.map(d => d.m));
+    const mTot = dayMins.reduce((a, m) => a + m, 0);
+    const mOth = s.mOther != null ? s.mOther : (saved.oth != null ? saved.oth : sel.other);
+    const perUnit = sel.days.length ? selTot / sel.qty : 0;
+    const rate = perUnit ? sel.price / (perUnit / 60) : 0;
+    const ok = rate >= smic;
+    const active = SESSIONS.findIndex((x, i) => this.st(i) === 'démarré' || this.st(i) === 'pause');
+    const act = active >= 0 ? SESSIONS[active] : null;
+    const actStatus = active >= 0 ? this.st(active) : null;
+    const running = actStatus === 'démarré' && !s.otherRunning;
+    const seg = (on) => ({ bg: on ? GOLD : '#ffffff', fg: on ? '#FFFFFF' : '#6B6752', border: on ? GOLD : 'rgba(73,70,50,.22)' });
+
+    const mk = (i) => {
+      const x = SESSIONS[i], st = this.st(i), t = total(x);
+      const pu = x.days.length ? t / x.qty : 0;
+      const r = pu ? x.price / (pu / 60) : 0;
+      const good = r >= smic;
+      return {
+        title: x.ref + ' ×' + x.qty, meta: eur(x.price) + ' l\u2019unité · ' + eur(x.price * x.qty),
+        doneMeta: x.qty + ' u · ' + dur(t) + ' · ' + dur(Math.round(pu)) + ' / unité',
+        status: st, statusColor: st === 'démarré' ? GREEN : 'rgba(73,70,50,.45)',
+        dur: t ? dur(t) : '—', totalPrice: eur(x.price * x.qty),
+        rate: num(r, 2), pct: Math.round(r / smic * 100) + ' %',
+        rateColor: good ? GREEN : RED,
+        open: () => this.setState({ sel: i, screen: 'finishForm', fromList: true, dayMins: null, mOther: null, qty: SESSIONS[i].qty, newPrice: String(SESSIONS[i].price) }),
+      };
+    };
+
+    const refs = ['vache', 'mouton', 'lapin', 'renard', 'mobile forêt', 'mobile nuage'];
+    const q = s.newRef.trim().toLowerCase();
+    const rep = REPORTS[s.period];
+    const repTot = rep.rows.reduce((a, b) => a + b, 0);
+    const avgSrc = [['Mobile nuage', 435, 1], ['Vache', 180, 2], ['Lapin', 165, 1], ['Mouton', 100, 1], ['Mobile forêt', null, 0], ['Renard', null, 0]];
+
+    const wide = this.bars(13, colors, 1.2);
+    const days = this.bars(52, colors, 0.4).map(b => ({
+      segs: b.segs.map(g => ({ h: g.h, color: g.color === colors[1] || g.color === colors[3] ? colors[1] : g.color })),
+    }));
+
+    return {
+      atHome: s.screen === 'home', atStats: s.screen === 'stats',
+      atSettings: s.screen === 'settings', atNew: s.screen === 'new',
+      atFinishForm: s.screen === 'finishForm', atSlots: s.screen === 'slots', atNewSlot: s.screen === 'newSlot',
+      atVac: s.screen === 'vacations', atNewVac: s.screen === 'newVac', atObjects: s.screen === 'objects',
+      atModelForm: s.screen === 'modelForm', atModels: s.screen === 'models',
+      goModels: () => this.setState({ screen: 'models', menu: false, form: null }),
+      objectRows: SESSIONS.map((x, i) => ({ x: x, i: i }))
+        .filter(r => this.st(r.i) !== 'archivé')
+        .sort((a, b) => (a.x.last < b.x.last ? 1 : -1))
+        .map(r => ({
+          ref: r.x.ref, day: slotDay(r.x.last), month: slotMonth(r.x.last),
+          hours: dur(((s.timeEdits || {})[r.i] || {}).tot != null ? s.timeEdits[r.i].tot : total(r.x)), sub: this.st(r.i) + ' · ' + r.x.qty + (r.x.qty > 1 ? ' objets' : ' objet'),
+          open: () => this.setState({ sel: r.i, screen: 'finishForm', fromList: true, dayMins: null, mOther: null, qty: r.x.qty, newPrice: modelPriceOf(r.x.ref) }),
+        })),
+      slots: s.slotList.map(x => Object.assign({}, x, {
+        day: slotDay(x.date), month: slotMonth(x.date), dur: durLabel(x.start, x.end),
+        hours: x.start.replace(':', ' h ') + ' – ' + x.end.replace(':', ' h '),
+        tagBg: x.type === 'Boutique' ? '#E2E0D3' : '#E2E0D3',
+        tagFg: x.type === 'Boutique' ? '#494632' : '#5F6E03',
+        tx: s.swipe === 'slot' + x.id ? 'translateX(-104px)' : 'none',
+        down: (e) => { this.px = e.clientX; this.sup = false; },
+        up: (e) => {
+          const dx = e.clientX - (this.px || e.clientX);
+          if (dx < -30) { this.sup = true; this.setState({ swipe: 'slot' + x.id }); }
+          else if (s.swipe) { this.sup = true; this.setState({ swipe: null }); }
+        },
+        edit: () => { if (this.sup) { this.sup = false; return; } this.openSlot(x); },
+        askDel: () => this.setState({ swipe: null, dialog: { title: 'Supprimer ce créneau ?', body: x.name + ' du ' + slotDay(x.date) + ' ' + slotMonth(x.date) + ' (' + durLabel(x.start, x.end) + ') sera retiré du temps de travail compté.', cta: 'Supprimer', danger: true, act: 'delSlot', id: x.id } }),
+      })),
+      vacations: s.vacList.map(v => Object.assign({}, v, {
+        range: rangeLabel(v.from, v.to), days: dayCount(v.from, v.to) + ' j', hasNote: !!v.note,
+        tx: s.swipe === 'vac' + v.id ? 'translateX(-104px)' : 'none',
+        down: (e) => { this.px = e.clientX; this.sup = false; },
+        up: (e) => {
+          const dx = e.clientX - (this.px || e.clientX);
+          if (dx < -30) { this.sup = true; this.setState({ swipe: 'vac' + v.id }); }
+          else if (s.swipe) { this.sup = true; this.setState({ swipe: null }); }
+        },
+        edit: () => { if (this.sup) { this.sup = false; return; } this.openVac(v); },
+        askDel: () => this.setState({ swipe: null, dialog: { title: 'Supprimer cette période ?', body: rangeLabel(v.from, v.to) + (v.note ? ' — ' + v.note : '') + '. Les graphiques remontreront un creux sur ces jours.', cta: 'Supprimer', danger: true, act: 'delVac', id: v.id } }),
+      })),
+      isEditingSlot: !!(s.form && s.form.kind === 'slot' && s.form.id),
+      isEditingVac: !!(s.form && s.form.kind === 'vac' && s.form.id),
+      slotName: fm.name || '', slotDate: fm.date || '2026-08-08', slotStart: fm.start || '09:00', slotEnd: fm.end || '19:00',
+      slotCta: (() => {
+        if (!slotNameOk) return 'Indique un lieu';
+        if (!slotDateOk) return 'Choisis une date';
+        if (!slotHoursSet) return 'Renseigne les heures';
+        if (!slotHoursOk) return 'La fin doit suivre le début';
+        return isEditSlot ? 'Enregistrer le créneau' : 'Ajouter le créneau';
+      })(),
+      slotBg: slotOk ? LIME : '#DCDACB',
+      slotFg: slotOk ? INK : '#83806A',
+      slotNameBorder: s.slotTried && !slotNameOk ? RED : 'rgba(73,70,50,.22)',
+      slotTimeBorder: (slotHoursSet && !slotHoursOk) || (s.slotTried && !slotHoursOk) ? RED : 'rgba(73,70,50,.22)',
+      saveSlot: () => { if (slotOk) this.setState({ screen: 'slots', menu: false, form: null, swipe: null, slotTried: false }); else this.setState({ slotTried: true }); },
+      slotDur: durLabel(fm.start || '09:00', fm.end || '19:00'),
+      setSlotName: (e) => this.setForm({ name: e.target.value }),
+      setSlotDate: (e) => this.setForm({ date: e.target.value }),
+      setSlotStart: (e) => this.setForm({ start: e.target.value }),
+      setSlotEnd: (e) => this.setForm({ end: e.target.value }),
+      vacNote: fm.note || '', vacStart: fm.from || '2026-08-10', vacEnd: fm.to || '2026-08-24',
+      vacCta: (() => {
+        if (!vacStartOk) return 'Choisis une date de début';
+        if (!vacEndOk) return 'Choisis une date de fin';
+        if (!vacRangeOk) return 'La fin doit suivre le début';
+        return isEditVac ? 'Enregistrer la période' : 'Ajouter la période';
+      })(),
+      vacBg: vacOk ? LIME : '#DCDACB',
+      vacFg: vacOk ? INK : '#83806A',
+      vacDateBorder: (vacStartOk && vacEndOk && !vacRangeOk) || (s.vacTried && !vacOk) ? RED : 'rgba(73,70,50,.22)',
+      saveVac: () => { if (vacOk) this.setState({ screen: 'vacations', menu: false, form: null, swipe: null, vacTried: false }); else this.setState({ vacTried: true }); },
+      vacDur: dayCount(fm.from || '2026-08-10', fm.to || '2026-08-24') + ' jours',
+      setVacNote: (e) => this.setForm({ note: e.target.value }),
+      setVacStart: (e) => this.setForm({ from: e.target.value }),
+      setVacEnd: (e) => this.setForm({ to: e.target.value }),
+      askDelSlotForm: () => this.setState({ dialog: { title: 'Supprimer ce créneau ?', body: 'Ce créneau de vente sera retiré du temps de travail compté.', cta: 'Supprimer', danger: true, act: 'delSlot', id: s.form && s.form.id, back: 'slots' } }),
+      askDelVacForm: () => this.setState({ dialog: { title: 'Supprimer cette période ?', body: 'Les graphiques remontreront un creux sur ces jours.', cta: 'Supprimer', danger: true, act: 'delVac', id: s.form && s.form.id, back: 'vacations' } }),
+      menuOpen: !!s.menu,
+      openMenu: () => this.setState({ menu: true }),
+      closeMenu: () => this.setState({ menu: false }),
+
+      todayTotal: dur(107 + 22 + (s.otherRunning ? 8 : 0)),
+      otherRunning: s.otherRunning, otherClock: '0:08:41',
+      stopOther: () => this.setState({ otherRunning: false }),
+      startOther: () => { if (active >= 0) this.setSt(active, 'pause'); this.setState({ otherRunning: true, screen: 'home', tab: 'home' }); },
+
+      activeSession: !!act,
+      activeTitle: act ? act.ref + ' ×' + act.qty : '',
+      activeSub: act ? eur(act.price * act.qty) + ' · ' + act.days.length + ' journée(s)' : '',
+      activeStateLabel: s.otherRunning ? 'EN PAUSE — AUTRE EN COURS' : (running ? 'EN COURS' : 'EN PAUSE'),
+      noActiveSession: !act,
+      allRefs: vModels.map(m => ({ label: m.name })),
+      hasModels: vModels.length > 0,
+      modelsEmpty: vModels.length === 0,
+      modelRows: vModels.map(m => ({
+        id: m.id, name: m.name, price: eur(m.price),
+        open: () => this.setState({ screen: 'modelForm', modelTried: false, form: { kind: 'model', id: m.id, name: m.name, price: num(m.price, 2) } }),
+      })),
+      topRefs: vModels.slice(0, 5).map(m => ({
+        label: m.name,
+        bg: s.newRef.trim().toLowerCase() === m.name.toLowerCase() ? LIME : '#ffffff',
+        fg: s.newRef.trim().toLowerCase() === m.name.toLowerCase() ? INK : '#6B6752',
+        border: s.newRef.trim().toLowerCase() === m.name.toLowerCase() ? LIME : 'rgba(73,70,50,.22)',
+        pick: () => this.setState({ newRef: m.name }),
+      })),
+      startOpacity: '1',
+      startLabel: (s.newRef || '').trim() ? 'Démarrer' : "Choisis un nom d'objet pour démarrer",
+      startSize: (s.newRef || '').trim() ? '29px' : '21px',
+      startBg: (s.newRef || '').trim() ? LIME : '#DCDACB',
+      startFg: (s.newRef || '').trim() ? INK : '#83806A',
+      refBorder: (s.newRef || '').trim() ? LIME : 'rgba(73,70,50,.22)',
+      homeStateLine: act
+        ? (s.otherRunning ? 'Autre en cours · ' + act.ref + ' en attente'
+          : (running ? act.ref + ' · en cours' : act.ref + ' · en pause'))
+        : 'Aucune séance en cours',
+      activeRef: act ? act.ref : '',
+      activeStateWord: act
+        ? (s.otherRunning ? 'En attente · autre en cours' : (running ? 'En cours' : 'En pause'))
+        : 'Aucune séance',
+      homeStateColor: (running || s.otherRunning) ? GREEN : 'rgba(73,70,50,.55)',
+      homeDot: (running || s.otherRunning) ? GREEN : 'rgba(73,70,50,.35)',
+      homeDotAnim: (running || s.otherRunning) ? 'blip 1.4s infinite' : 'none',
+      primaryLabel: act ? (running ? 'Pause' : 'Reprendre ' + act.ref) : 'Démarrer',
+      primaryBg: s.otherRunning ? '#DCDACB' : LIME,
+      primaryFg: s.otherRunning ? '#494632' : INK,
+      primaryPillBg: s.otherRunning ? 'rgba(73,70,50,.10)' : 'rgba(42,40,24,.14)',
+      heroAction: s.otherRunning ? () => this.setState({ otherRunning: false }) : () => this.createSession('démarré'),
+      heroTitle: s.otherRunning ? "Le temps qui n'est pas de la fabrication." : 'Chaque objet commence par une séance.',
+      heroLabel: s.otherRunning ? 'Arrêter « Autre »' : ((s.newRef || '').trim() ? 'Démarrer' : "Choisis un nom d'objet"),
+      heroBg: s.otherRunning ? GOLD : ((s.newRef || '').trim() ? LIME : '#DCDACB'),
+      heroFg: s.otherRunning ? '#332F1C' : ((s.newRef || '').trim() ? INK : '#83806A'),
+      heroIcon: React.createElement('svg', { width: 18, height: 18, viewBox: '0 0 24 24', fill: 'currentColor', style: { flex: 'none' } },
+        s.otherRunning ? React.createElement('rect', { x: 5, y: 5, width: 14, height: 14, rx: 3 })
+                       : React.createElement('path', { d: 'M6 3l14 9-14 9z' })),
+      subAction: s.otherRunning ? () => this.createSession('démarré') : () => this.setState({ otherRunning: true }),
+      subShowsOther: !s.otherRunning,
+      subShowsStart: !!s.otherRunning,
+      subLabel: s.otherRunning ? ((s.newRef || '').trim() ? 'Démarrer ' + s.newRef.trim() : "Choisis un nom d'objet") : 'Autre',
+      subBg: '#ffffff',
+      subFg: s.otherRunning && !(s.newRef || '').trim() ? '#83806A' : '#494632',
+      subBorder: 'rgba(73,70,50,.22)',
+      subIcon: React.createElement('svg', { width: 20, height: 20, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.7, strokeLinecap: 'round', style: { flex: 'none' } },
+        s.otherRunning ? React.createElement('path', { d: 'M6 3l14 9-14 9z', fill: 'currentColor', stroke: 'none' })
+                       : [React.createElement('circle', { key: 'c', cx: 12, cy: 12, r: 9 }), React.createElement('path', { key: 'p', d: 'M12 7v5l3 2' })]),
+      primaryIcon: React.createElement('svg', { width: 15, height: 15, viewBox: '0 0 24 24', fill: 'currentColor' },
+        running ? React.createElement('path', { d: 'M8 5h3v14H8zM13 5h3v14h-3z' }) : React.createElement('path', { d: 'M6 3l14 9-14 9z' })),
+      primaryBorder: s.otherRunning ? '1px solid rgba(73,70,50,.22)' : '0',
+      otherLabel: s.otherRunning ? 'Arrêter « Autre »' : 'Autre',
+      otherBg: s.otherRunning ? GOLD : '#ffffff',
+      otherFg: s.otherRunning ? '#332F1C' : '#494632',
+      otherBorder: s.otherRunning ? GOLD : 'rgba(73,70,50,.22)',
+      toggleOther: () => this.setState(p => ({ otherRunning: !p.otherRunning })),
+      pauseLabel: running ? 'Pause' : 'Reprendre',
+      togglePause: () => {
+        const i = active >= 0 ? active : s.sel;
+        const cur = this.st(i);
+        this.setSt(i, cur === 'démarré' ? 'pause' : 'démarré');
+        if (cur !== 'démarré') this.setState({ otherRunning: false });
+      },
+      openActive: () => this.setState({ sel: active >= 0 ? active : 0, screen: 'finishForm', fromList: true, mTot: null, mOther: null }),
+
+      openSessions: SESSIONS.map((x, i) => i).filter(i => !['terminé', 'archivé'].includes(this.st(i))).map(mk),
+      doneSessions: SESSIONS.map((x, i) => i).filter(i => this.st(i) === 'terminé').map(mk),
+      openCount: SESSIONS.filter((x, i) => !['terminé', 'archivé'].includes(this.st(i))).length + ' en cours',
+      showOpenList: s.sessionsView === 'open', showDoneList: s.sessionsView === 'done',
+      viewOpen: () => this.setState({ sessionsView: 'open' }), viewDone: () => this.setState({ sessionsView: 'done' }),
+      tabOpenBg: s.sessionsView === 'open' ? LIME : 'transparent',
+      tabOpenFg: s.sessionsView === 'open' ? INK : '#494632',
+      tabDoneBg: s.sessionsView === 'done' ? LIME : 'transparent',
+      tabDoneFg: s.sessionsView === 'done' ? INK : '#494632',
+
+      selTitle: sel.ref,
+      selSub: eur(sel.price) + ' l\u2019unité · ' + eur(sel.price * sel.qty),
+      selStateLabel: selStatus === 'démarré' ? 'EN COURS' : (selStatus === 'pause' ? 'EN PAUSE' : selStatus.toUpperCase()),
+      selClock: selTot ? clock(selTot) : '0:00:00',
+      selToday: dur(107), selTotal: dur(selTot), selOther: sel.other ? dur(sel.other) : '—',
+      selPerUnit: mTot ? dur(Math.round(mTot / Math.max(1, s.qty))) : '—',
+      selTotalPrice: eur(sel.price * sel.qty),
+      selRate: num(rate, 2), selPct: Math.round(rate / smic * 100) + ' %',
+      rateBg: ok ? '#494632' : RED, smicLabel: num(smic, 2) + ' €/h',
+      clockBg: selStatus === 'démarré' ? GREEN : '#FFFFFF',
+      clockFg: selStatus === 'démarré' ? '#FBFAF5' : '#494632',
+      blipAnim: selStatus === 'démarré' ? 'blip 1.4s infinite' : 'none',
+      selIsNew: selStatus === 'nouveau', selIsStarted: selStatus === 'démarré', selIsPaused: selStatus === 'pause',
+      selDays: sel.days.map((d, i) => ({
+        label: d.label, dur: dur(dayMins[i]),
+        color: d.today ? '#5F6E03' : '#494632', weight: d.today ? '700' : '400',
+        up: () => this.setState({ dayMins: dayMins.map((m, j) => j === i ? m + 5 : m) }),
+        down: () => this.setState({ dayMins: dayMins.map((m, j) => j === i ? Math.max(0, m - 5) : m) }),
+      })),
+
+      back: () => this.setState({ screen: 'home' }),
+      backSettings: () => this.setState({ screen: 'home' }),
+      goNew: () => this.setState({ screen: 'new', newRef: '', qty: 1, newPrice: '' }),
+      goSlots: () => this.setState({ screen: 'slots', menu: false, form: null, swipe: null }), goNewSlot: () => this.setState({ screen: 'newSlot', form: { kind: 'slot' } }),
+      slotFormTitle: (s.form && s.form.id) ? 'Modifier le créneau' : 'Nouveau créneau',
+      vacFormTitle: (s.form && s.form.id) ? 'Modifier la période' : 'Période de vacances',
+      goObjects: () => this.setState({ screen: 'objects', menu: false }),
+      goVac: () => this.setState({ screen: 'vacations', menu: false, form: null, swipe: null }), goNewVac: () => this.setState({ screen: 'newVac', form: { kind: 'vac' } }),
+      tabHome: () => this.setState({ screen: 'home', menu: false }),
+      tabStats: () => this.setState({ screen: 'stats', menu: false }),
+      tabSettings: () => this.setState({ screen: 'settings', menu: false }),
+
+      newRef: s.newRef, qty: s.qty, newPrice: s.newPrice,
+      setRef: (e) => this.setState({ newRef: e.target.value }),
+      setPrice: (e) => this.setState({ newPrice: e.target.value }),
+      qtyUp: () => this.setState(p => ({ qty: p.qty + 1 })), qtyDown: () => this.setState(p => ({ qty: Math.max(1, p.qty - 1) })),
+      advisedPrice: num(sel && total(sel) ? smic * (total(sel) / 60) / Math.max(1, s.qty) : 0, 2),
+      editTotal: dur(mTot), editOther: dur(mOth),
+      othUp: () => this.setState({ mOther: mOth + 5 }), othDown: () => this.setState({ mOther: Math.max(0, mOth - 5) }),
+      finishRate: num(mTot ? (Number(String(s.newPrice).replace(',', '.')) || 0) * s.qty / (mTot / 60) : 0, 2),
+      finishRateBg: mTot && (Number(String(s.newPrice).replace(',', '.')) || 0) * s.qty / (mTot / 60) >= smic ? '#494632' : RED,
+      finishRateFg: '#FBFAF5',
+      finishPct: (mTot ? Math.round((Number(String(s.newPrice).replace(',', '.')) || 0) * s.qty / (mTot / 60) / smic * 100) : 0) + ' %',
+      finishCta: (() => {
+        const p = Number(String(s.newPrice == null ? '' : s.newPrice).replace(',', '.'));
+        if (!String(s.newPrice == null ? '' : s.newPrice).trim()) return 'Renseigne un prix de vente';
+        if (!(p > 0)) return 'Le prix doit être supérieur à 0';
+        return selStatus === 'terminé' ? 'Enregistrer' : (s.fromList ? 'Terminer' : 'Enregistrer et terminer');
+      })(),
+      finishReady: finishOk,
+      finishBg: finishOk ? LIME : '#DCDACB',
+      finishFg: finishOk ? INK : '#83806A',
+      finishIcon: React.createElement('svg', { width: 19, height: 19, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.8, strokeLinecap: 'round', strokeLinejoin: 'round', style: { flex: 'none' } },
+        finishOk ? React.createElement('path', { d: 'M5 13l4 4L19 7' })
+                 : [React.createElement('circle', { key: 'c', cx: 12, cy: 12, r: 9 }), React.createElement('path', { key: 'p', d: 'M12 8v4.5M12 16h.01' })]),
+      priceBorder: String(s.newPrice == null ? '' : s.newPrice).trim() && !(Number(String(s.newPrice).replace(',', '.')) > 0) ? RED : 'rgba(73,70,50,.22)',
+      fromList: !!s.fromList,
+      finishKicker: s.fromList ? 'Éditer la séance' : 'Terminer la séance',
+      advisedFormula: 'Prix conseillé pour atteindre le SMIC (' + num(smic, 2) + ' €/h) : ' + num(selTot ? smic * (selTot / 60) / Math.max(1, s.qty) : 0, 2) + ' € l\u2019objet',
+      confirmFinish: () => {
+        if (!finishOk) return;
+        const price = Number(priceStr.replace(',', '.'));
+        const name = sel.ref;
+        if (selStatus !== 'terminé') this.setSt(s.sel, 'terminé');
+        this.setState(p => {
+          const i = p.models.findIndex(m => !m.archived && m.name.toLowerCase() === name.toLowerCase());
+          return {
+            models: i >= 0
+              ? p.models.map((m, j) => j === i ? Object.assign({}, m, { price: price, used: true }) : m)
+              : p.models.concat([{ id: 'OBJ-' + String(p.models.length + 1).padStart(2, '0'), name: name, price: price, used: true, archived: false }]),
+            timeEdits: Object.assign({}, p.timeEdits, { [p.sel]: { days: dayMins, tot: mTot, oth: mOth } }),
+            screen: 'home', dayMins: null, mOther: null, newRef: '', otherRunning: false,
+          };
+        });
+      },
+      refSuggestions: refs.filter(r => !q || r.includes(q)).slice(0, 4).map(r => ({
+        label: r, bg: s.newRef.trim().toLowerCase() === r ? '#DCDACB' : '#ffffff',
+        fg: s.newRef.trim().toLowerCase() === r ? '#494632' : '#494632',
+        pick: () => this.setState({ newRef: r }),
+      })),
+      createSession: () => this.createSession('démarré'),
+      createSessionIdle: () => this.createSession('pause'),
+      slotTypeOpts: ['Marché', 'Boutique'].map((v, i) => Object.assign({ label: v, sep: i ? '1px solid rgba(73,70,50,.14)' : '0', pick: () => this.setState(p => ({ form: Object.assign({}, p.form, { type: v }) })) }, seg((fm.type || 'Marché') === v))),
+
+      statsTabs: [['report', 'Rapport'], ['chart', 'Graphique'], ['avg', 'Moyennes']].map(([k, l], i) =>
+        Object.assign({ label: l, sep: i ? '1px solid rgba(73,70,50,.14)' : '0', pick: () => this.setState({ statsView: k }) }, seg(s.statsView === k))),
+      statsReport: s.statsView === 'report', statsChart: s.statsView === 'chart', statsAvg: s.statsView === 'avg',
+      periodOpts: [['week', 'Semaine'], ['month', 'Mois'], ['year', 'Année']].map(([k, l], i) =>
+        Object.assign({ label: l, sep: i ? '1px solid rgba(73,70,50,.14)' : '0', pick: () => this.setState({ period: k }) }, seg(s.period === k))),
+      periodLabel: rep.label, periodTotal: dur(repTot),
+      reportRows: rep.rows.map((m, i) => ({
+        label: CATS[i], dur: dur(m), color: colors[i],
+        pct: Math.round(m / repTot * 100) + ' %', width: (m / repTot * 100).toFixed(1) + '%',
+      })),
+
+      rangeOpts: [['quarter', '3 mois'], ['year', 'Année']].map(([k, l], i) =>
+        Object.assign({ label: l, sep: i ? '1px solid rgba(73,70,50,.14)' : '0', pick: () => this.setState({ range: k }) }, seg(s.range === k))),
+      chartTitle: s.range === 'quarter' ? '3 derniers mois · par semaine' : '12 derniers mois · par mois',
+      chartFrom: s.range === 'quarter' ? 'mai' : 'août 2025',
+      chartTo: 'août 2026',
+      barGap: '3px',
+      chartBars: this.bars(s.range === 'quarter' ? 13 : 12, colors, 1.2),
+      legend: [412, 58, 146, 45].map((h, i) => ({ label: CATS[i], color: colors[i], dur: h + ' h' }))
+        .concat([{ label: 'Vacances', color: colors[4], dur: '22 j' }]),
+      chartBarsWide: wide, chartDays: days,
+
+      avgRefs: avgSrc.map(([r, m, n]) => {
+        const pct = m ? m / 435 * 100 : 0;
+        const band = pct <= 25 ? '#FF4E00' : pct <= 50 ? '#EC9F05' : pct <= 75 ? LIME : GREEN;
+        return {
+          ref: r, avg: m ? dur(m) : '—', n: n ? n + ' séance' + (n > 1 ? 's' : '') : 'aucune séance terminée',
+          width: pct.toFixed(0) + '%', color: band,
+        };
+      }),
+
+      modelFormTitle: isEditModel ? 'Modifier le modèle' : 'Nouveau modèle',
+      modelId: isEditModel ? mf.id : nextModelId,
+      modelName: mf.name == null ? '' : mf.name,
+      modelPrice: mf.price == null ? '' : mf.price,
+      modelNameBorder: s.modelTried && !mNameOk ? RED : 'rgba(73,70,50,.22)',
+      modelPriceBorder: (mPriceStr && !mPriceOk) || (s.modelTried && !mPriceOk) ? RED : 'rgba(73,70,50,.22)',
+      modelCta: !mNameOk ? "Indique un nom d'objet" : (!mPriceStr ? 'Renseigne un prix unitaire' : (!mPriceOk ? 'Le prix doit être supérieur à 0' : (isEditModel ? 'Enregistrer le modèle' : 'Ajouter le modèle'))),
+      modelBg: modelOk ? LIME : '#DCDACB',
+      modelFg: modelOk ? INK : '#83806A',
+      setModelName: (e) => this.setForm({ kind: 'model', name: e.target.value }),
+      setModelPrice: (e) => this.setForm({ kind: 'model', price: e.target.value }),
+      goNewModel: () => this.setState({ screen: 'modelForm', modelTried: false, form: { kind: 'model' } }),
+      closeModelForm: () => this.setState({ screen: 'models', form: null, modelTried: false }),
+      saveModel: () => {
+        if (!modelOk) { this.setState({ modelTried: true }); return; }
+        this.setState(p => ({
+          models: isEditModel
+            ? p.models.map(m => m.id === mf.id ? Object.assign({}, m, { name: mName, price: mPriceNum }) : m)
+            : p.models.concat([{ id: nextModelId, name: mName, price: mPriceNum, used: false, archived: false }]),
+          screen: 'models', form: null, modelTried: false,
+        }));
+      },
+      modelCanDelete: !!(editedModel && !editedModel.used && !editedModel.archived),
+      modelCanArchive: !!(editedModel && editedModel.used && !editedModel.archived),
+      askDelModel: () => this.setState({ dialog: { title: 'Supprimer ce modèle ?', body: '« ' + (editedModel ? editedModel.name : '') + ' » n\u2019a jamais été fabriqué. Le modèle disparaît de la liste et des choix de nom.', cta: 'Supprimer', danger: true, act: 'delModel', id: mf.id, back: 'models' } }),
+      askArchiveModel: () => this.setState({ dialog: { title: 'Archiver ce modèle ?', body: '« ' + (editedModel ? editedModel.name : '') + ' » a déjà été fabriqué : il ne peut pas être supprimé. Il disparaît de la liste et des choix de nom, ses séances restent comptées.', cta: 'Archiver', act: 'archiveModel', id: mf.id, back: 'models' } }),
+      smicValue: num(smic, 2),
+
+
+      dialog: !!s.dialog,
+      dialogTitle: s.dialog ? s.dialog.title : '', dialogBody: s.dialog ? s.dialog.body : '',
+      dialogCta: s.dialog ? s.dialog.cta : '', dialogCtaBg: s.dialog && s.dialog.danger ? RED : LIME,
+      dialogCtaFg: s.dialog && s.dialog.danger ? '#FFFFFF' : INK,
+      dialogTitleColor: s.dialog && s.dialog.danger ? RED : '#494632',
+      closeDialog: () => this.setState({ dialog: null }),
+      askFinish: () => this.setState({ screen: 'finishForm', fromList: false, dayMins: null, mOther: null, qty: (sel && sel.qty) || 1, newPrice: modelPriceOf(sel && sel.ref) }),
+      askFinishOld: () => this.setState({ dialog: { title: 'Terminer la séance ?', body: 'Le chronomètre s\u2019arrête et la rentabilité est calculée. Vous pourrez encore modifier la séance ensuite.', cta: 'Terminer la séance', act: 'finish' } }),
+      askArchive: () => this.setState({ dialog: { title: 'Archiver cette séance ?', body: 'Elle disparaît de la liste des séances terminées mais reste comptée dans les rapports et les moyennes.', cta: 'Archiver', act: 'archive' } }),
+      askDelete: () => this.setState({ dialog: { title: 'Supprimer définitivement ?', body: 'Les journées de travail et le temps « Autre » rattachés à cette séance seront perdus.', cta: 'Supprimer', danger: true, act: 'delete' } }),
+      askEdit: () => this.setState({ dialog: { title: 'Modifier la séance ?', body: 'Changer la quantité ou le prix unitaire recalcule la rentabilité de la séance.', cta: 'Modifier', act: 'edit' } }),
+      confirmYes: () => {
+        const a = s.dialog && s.dialog.act;
+        this.setState({ dialog: null });
+
+        if (a === 'archive') { this.setSt(s.sel, 'archivé'); this.setState({ screen: 'home', tab: 'home' }); }
+        if (a === 'delete') this.setState({ screen: 'home', tab: 'home' });
+        if (a === 'delModel') this.setState(p => ({ models: p.models.filter(m => m.id !== s.dialog.id), screen: 'models', form: null, modelTried: false }));
+        if (a === 'archiveModel') this.setState(p => ({ models: p.models.map(m => m.id === s.dialog.id ? Object.assign({}, m, { archived: true }) : m), screen: 'models', form: null, modelTried: false }));
+        if (a === 'delSlot') this.setState(p => ({ slotList: p.slotList.filter(x => x.id !== s.dialog.id), swipe: null, screen: s.dialog.back || p.screen, form: s.dialog.back ? null : p.form }));
+        if (a === 'delVac') this.setState(p => ({ vacList: p.vacList.filter(x => x.id !== s.dialog.id), swipe: null, screen: s.dialog.back || p.screen, form: s.dialog.back ? null : p.form }));
+      },
+    };
+  }
+}
+
+</script>
+</body>
+</html>

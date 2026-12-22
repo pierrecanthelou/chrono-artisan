@@ -1,0 +1,53 @@
+/*
+ * Écran Catalogue. Zone de liste relevée sur project/Atelier Artisan.dc.html,
+ * écran Catalogue (l.503-521) ; état vide non sourcé au canonique, qui n'en
+ * dessine aucun (contrat de design `catalogue-it1.plan.md` §3). Tokens
+ * uniquement — src/styles/tokens/tokens.garde.test.ts balaie ce fichier.
+ *
+ * `CoquilleEcran.module.css` n'est pas touché par ce lot : `.contenu` y pose
+ * déjà `flex:1; min-height:0; padding:0 20px 20px` — c'est ce qui tient
+ * CA-NAV-8 (seul le contenu défile, l'en-tête et sa sortie restent
+ * atteignables) sans qu'un seul pixel n'ait besoin d'être répété ici pour les
+ * côtés et le bas.
+ */
+
+/* CA-NAV-8 : seule cette zone défile, jamais l'écran entier. */
+.liste {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap-6);
+	margin: 0;
+	padding: 2px 0 0;
+	list-style: none;
+}
+
+.element {
+	display: flex;
+}
+
+.element > * {
+	width: 100%;
+}
+
+/* État vide (CA-CAT-1) — texte unique, centré, aucune ligne, aucune donnée
+   d'exemple. */
+.etatVide {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	margin: 0;
+	padding: 0 var(--gap-10);
+	text-align: center;
+	font-family: var(--font-body);
+	font-weight: var(--weight-regular);
+	font-size: var(--text-13);
+	/* Doc de critères § 9 : 1,6 minimum sur tout paragraphe — même arbitrage
+	   déjà posé pour EcranProduction.module.css `.corpsVide`. */
+	line-height: var(--line-height-paragraph);
+	color: var(--color-ink-muted);
+}

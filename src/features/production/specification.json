@@ -1,0 +1,331 @@
+{
+	"feature": "production",
+	"created_at": "2026-08-10",
+	"status": "done",
+	"plan": {
+		"goal": "Permettre à l’artisane de retrouver n'importe quelle séance déjà saisie — quel que soit son statut — depuis une liste Production, de la rouvrir pour la corriger ou la clôturer, d'en créer une nouvelle sans forcément la démarrer, et d'en supprimer une par balayage.",
+		"design_contract": {
+			"reference_canonique": "project/Atelier Artisan.dc.html — data-screen-label=\"Production\" (l.391-406, INCOMPLET : ni bouton « + » ni balayage-suppression dessinés, écart du fichier de design face à CA-LST-3/4/5 — voir resolved_decisions) ; data-screen-label=\"Nouvelle séance\" (l.295-313) ; motif de ligne balayable déjà complet sur l'écran voisin data-screen-label=\"Marché / Boutique\" (l.409-429), repris pixel pour pixel comme référence visuelle de la ligne Production et de son balayage ; menu burger (l.571-590, 6 entrées dans l'ordre de CA-NAV-2, drawer 284px depuis la droite, voile rgba(73,70,50,.45) sur le reste de l'écran, entrée « Réglages » détachée en bas par `flex:1` + bordure haute).",
+			"tokens_nouveaux": {
+				"--color-scrim-menu": "rgba(73,70,50,.45) — sourcé project/Atelier Artisan.dc.html l.572, distinct de --color-scrim (rgba(73,70,50,.5), l.87 de couleurs.css) déjà réservé au voile des DialogueConfirmation. Un voile plus clair que celui des dialogues : la donnée derrière (le menu compte des destinations, pas une décision) est moins urgente à masquer."
+			},
+			"tokens_reutilises": [
+				"--color-ground #ECEBE4",
+				"--color-surface #FFFFFF",
+				"--color-ink #494632",
+				"--color-ink-muted #6B6752",
+				"--color-primary #6C7C03",
+				"--color-primary-strong #5F6E03",
+				"--color-text-on-primary #FFFFFF",
+				"--color-alert #FF4E00",
+				"--color-text-on-alert #FFFFFF",
+				"--color-border rgba(73,70,50,.22)",
+				"--color-divider rgba(73,70,50,.14)",
+				"--radius-field 16px",
+				"--radius-pill 999px",
+				"--size-touch-min 44px",
+				"--size-input 52px",
+				"--size-action 56px",
+				"--size-row-min 56px (CA-LST-7, déclaré explicitement sur la ligne, jamais laissé au contenu)",
+				"--stroke-icon 1.8px"
+			],
+			"primitives": {
+				"brain/components/MenuPrincipal (nouveau, it1)": "Chrome de l'overlay CA-NAV-1 : recouvrement (voile + drawer 284px depuis la droite), piège de focus, échappement clavier, fond non interactif tant qu'ouvert. Porte le LOGEMENT (props entrees: EntreeMenu[], ouvert, onFermer, onChoisir), jamais la liste des destinations elle-même — celle-ci vient de src/routes.ts via App.tsx, même doctrine que debutEnTete sur CoquilleEcran. it1 : une seule entrée réelle (Production), les cinq autres listées mais aria-disabled — jamais retirées de l'affichage (CA-NAV-2 nomme les six), chacune se réactive quand sa feature livre sans retoucher ce composant. Ne construit PAS le compte CA-NAV-2 complet : ce critère reste ouvert jusqu'à ce que les six existent (roadmap §0 décision 9).",
+				"brain/components/LigneBalayable (nouveau, it4 — PAS it1)": "Conteneur de GESTE seul (seuil de balayage, transform, révélation sans déclenchement CA-LST-3, garantie qu'un balayage ne navigue jamais CA-LST-4, équivalent clavier), children pour le contenu. Promu directement en brain/ dès sa création (exception documentée au précédent « feature-local jusqu'au 1er consommateur réel » : docs/ROADMAP.md §2 nomme déjà noir sur blanc les 3 futurs consommateurs — créneaux, vacances ; catalogue est explicitement EXCLU de CA-LST-3/4, doc de critères §5). Construit à l'itération qui contient réellement un balayage (it4), jamais avant : une abstraction sans appelant est la dette qu'on évite en la datant.",
+				"features/production/components/LigneSeance (nouveau, it1)": "Contenu de la ligne (jour/mois, référence, sous-texte, durée) — reste feature-local : le contenu de Marché/Boutique (nom, horaires, étiquette de type) diffère déjà à la lecture du canonique, promouvoir le contenu figerait une API sur la seule forme connue.",
+				"CoquilleEcran": "réutilisée telle quelle, presentation: 'push' pour Production, 'modale' pour Nouvelle séance (preuve par le tracé d'icône du mock — voir resolved_decisions)."
+			},
+			"textes_exacts": {
+				"titre_ecran_production": "Production",
+				"titre_ecran_nouvelle_seance": "Nouvelle séance",
+				"libelle_champ_reference": "Référence",
+				"placeholder_reference": "vache, mobile forêt… (identique à chronometre, un seul champ Référence dans toute l'app)",
+				"cta_creer_et_demarrer": "Créer et démarrer",
+				"cta_creer_sans_demarrer": "Créer sans démarrer",
+				"bouton_ajout_entete": "aria-label « Créer une séance »",
+				"etat_vide_titre": "Aucune création enregistrée",
+				"etat_vide_corps": "Commence une séance pour la voir apparaître ici.",
+				"etat_vide_cta": "+ Nouvelle création",
+				"libelle_suppression_balayage": "Suppr. (identique au canonique Marché/Boutique)",
+				"vocabulaire": "« Création », jamais « Objet » (roadmap décision 10) — le mock nomme encore le champ objectRows/o.ref, texte affiché à corriger.",
+				"libelles_statut_ligne": "Registre neuf brain/regles.ts → LIBELLES_STATUT_LIGNE, séparé de LIBELLES_ETAT (axes distincts : StatutSeance persisté, pas EtatCarteSeance affiché) : demarre → « En cours » ; pause → « En pause » ; termine → « Dernier jour travaillé » ; nouveau → « Pas encore démarrée ». archive exclu par le type (Exclude<StatutSeance,'archive'>), jamais une 5e entrée morte. Source : production-it1.plan.md §3.D, épinglé dans regles.golden.test.ts."
+			},
+			"etats_vides": "CA-LST-6, textes ci-dessus, même bouton d'action que le « + » d'en-tête. Aucune donnée d'exemple.",
+			"accessibilite": "Ligne balayable : le tap simple ouvre (onClick), le balayage révèle sans naviguer — deux gestionnaires qui ne se déclenchent jamais ensemble (test dédié). Bouton « + » et bouton de suppression révélé ≥ 44×44. Menu : piège de focus + Escape (mêmes exigences que DialogueConfirmation, sans réimporter Radix — CA-TEC-2, KR-016 : implémentation native, pas une deuxième dépendance).",
+			"annexe_complete": "Notes de comité tour 1/tour 2 des quatre rôles, résumées dans resolved_decisions ci-dessous — pas de fichier .claude/raffinage/ séparé à ce stade (cadrage, pas raffinage)."
+		},
+		"acceptance_criteria": [
+			"CA-LST-1 — liste antichronologique, y compris au passage d'année ; tri = dernierJour ?? cleJour(seance.creeeLe) décroissant, départage creeeLe décroissant (ordre total) (it1)",
+			"CA-LST-2 — une ligne s'ouvre en édition au clic ET au clavier, quel que soit son statut ; le mode d'écran (clôturer / éditer) se dérive déjà du statut dans FormulaireSeance, Production ne fait que router (it2)",
+			"CA-LST-3 — le balayage révèle la suppression sans la déclencher, sur TOUTES les lignes y compris une séance démarrée/en pause (it4)",
+			"CA-LST-4 — un balayage ne navigue jamais ; le geste retour referme sans naviguer (it4)",
+			"CA-LST-5 — création depuis l'en-tête, même affordance qu'ailleurs (it3)",
+			"CA-LST-6 — liste vide → message qui explique quoi faire, jamais un vide (it1 — règle transverse CLAUDE.md, pas du polish reportable)",
+			"CA-LST-7 — plancher de 56px déclaré explicitement sur la ligne, testé en le retirant (it1)",
+			"CA-LST-8 — depuis la liste, une ligne dont la séance est 'en pause' ou 'terminée' propose de reprendre/poursuivre cette séance, en plus d'ouvrir sa clôture ; reprendre la remet 'en cours', met toute autre séance 'en pause' et arrête tout chrono Autre — une seule séance 'en cours' à la fois, même exclusivité que CA-CHR-6 (it5, retour utilisateur ADD-01, 2026-08-13)",
+			"CA-LST-9 — reprendre une séance 'terminée' conserve la quantité et le prix unitaire déjà enregistrés : pré-remplis et modifiables à la prochaine clôture, jamais réinitialisés (it5, retour utilisateur ADD-01, 2026-08-13)",
+			"CA-NAV-1 — menu en recouvrement, voile assombri, fond non interactif tant qu'ouvert (it1, une seule entrée active — les six entrées listées, cinq inertes)",
+			"CA-NAV-3 — Production s'empile depuis la droite (push) ; Nouvelle séance surgit du bas (modale) (it1 / it3)",
+			"CA-NAV-4 — une seule sortie par écran, jamais deux (it1 / it3)",
+			"CA-NAV-5 — titre en clair, même position (it1 / it3)",
+			"CA-NAV-6 — fermer l'écran ouvert depuis une ligne restitue Production À L'IDENTIQUE, y compris la position de défilement (it2 — nécessite de revoir le montage/démontage d'écran d'App.tsx, voir KR-026)",
+			"CA-NAV-7 — Nouvelle séance tient sur une hauteur d'écran sans défilement, mesuré à 0 et 4 suggestions (it3)",
+			"CA-NAV-8 — sur la liste, seul le contenu défile : l'en-tête et sa sortie restent atteignables (it1)"
+		],
+		"brain_contracts": [
+			{
+				"type": "service",
+				"name": "SeanceService.listerSeances",
+				"direction": "emits",
+				"notes": "it1. Nouveau : listerSeances(): Promise<readonly ResumeSeance[]>, ResumeSeance = {seance, dernierJour: JourISO|null, totalFabricationMs}. Lecture pure hors file sérialisante (même famille que detailSeance/cumulDuJour/referencesFrequentes). Une seule lecture d'horloge. Exclut UNIQUEMENT le statut archive. Tri dernierJour ?? cleJour(seance.creeeLe) décroissant, départage creeeLe décroissant. Intervalle actif fusionné dans la vue comme detailSeance, jamais versé. Balayage journee/ filtré sur le dernier segment de clé, jamais includes() (KR-012)."
+			},
+			{
+				"type": "service",
+				"name": "SeanceService.creerSansDemarrer / absorption séance→séance",
+				"direction": "emits",
+				"notes": "it3. Tranche l'open_question de chronometre (« l'absorption automatique... reste à trancher au cadrage de production »). creerEtDemarrer/reprendre absorbent désormais un intervalle actif visant une AUTRE séance (au lieu de lever) : la séance active est mise en pause dans la même transaction, comme l'absorption déjà en place pour une cible {type:'autre'}. Nouvelle méthode creerSansDemarrer(reference): Promise<Seance>, statut nouveau, aucun intervalle ouvert. Doit aussi poser un chemin pour reprendre plus tard une séance nouveau (démarrer(idSeance) ou reprendre() élargi) — voir KR-027, exact mécanisme reporté au raffinage d'it3."
+			},
+			{
+				"type": "service",
+				"name": "SeanceService.supprimer (élargi)",
+				"direction": "emits",
+				"notes": "it4. Accepte désormais tous les statuts (plus seulement termine/archive). Transaction unique : délestage des entrées Autre liées (KR-014, inchangé) → effacement des journées → remove(chrono/seance-courante) UNIQUEMENT si son pointeur vise cette séance → remove(chrono/intervalle-actif) UNIQUEMENT si sa cible vaut {type:'seance', idSeance} → remove(seance/<id>) en dernier. Un intervalle {type:'autre'} en cours n'est JAMAIS effacé. Voir KR-025 : test sur les clés ÉCRITES, miroir de KR-023 qui teste les clés lues."
+			},
+			{
+				"type": "service",
+				"name": "brain/Router.pousser (durci)",
+				"direction": "emits",
+				"notes": "it1. No-op si le sommet de pile est déjà l'id demandé — protège tout push contre un double-tap (famille KR-009), pas seulement les lignes de Production. Documentation de presenter() corrigée : Production (destination de menu) utilise pousser(), pas presenter() — presenter() remplacerait la pile et retour() refuserait de dépiler le dernier écran, laissant Production sans issue."
+			},
+			{
+				"type": "service",
+				"name": "brain/components/MenuPrincipal",
+				"direction": "emits",
+				"notes": "it1. Voir primitives ci-dessus. Nouveau."
+			},
+			{
+				"type": "service",
+				"name": "brain/components/LigneBalayable",
+				"direction": "emits",
+				"notes": "it4. Voir primitives ci-dessus. Nouveau, promu directement en brain/."
+			},
+			{
+				"type": "service",
+				"name": "src/App.tsx — ouvrirSeance(idSeance)",
+				"direction": "emits",
+				"notes": "it2. Remplace handleTerminerSeance (rien dans son corps n'était propre à « terminer » ni à la carte active) : setIdSeanceOuverte(idSeance); router.pousser('cloture'). Deux appelants : EcranAccueil.onTerminerSeance (chronometre, inchangé) et EcranProduction.onOuvrirSeance (nouveau). État toujours LOCAL à App.tsx, Router reste sans paramètre (décision cloture-cadrage, non rouverte). it2 doit aussi résoudre CA-NAV-6 (voir KR-026) : App.tsx rend aujourd'hui un seul écran à la fois (if/return), ce qui démonte Production en poussant cloture par-dessus — à corriger dans la MÊME itération que la ligne cliquable, jamais scindé."
+			},
+			{
+				"type": "service",
+				"name": "src/routes.ts",
+				"direction": "emits",
+				"notes": "it1 : production {titre:'Production', presentation:'push'}. it3 : nouvelle-seance {titre:'Nouvelle séance', presentation:'modale'}. Preuve par le tracé d'icône du mock (voir resolved_decisions), jamais par le nom du handler (onClick=\"{{ back }}\" sur Nouvelle séance est un artefact de l'outil de design)."
+			}
+		],
+		"walking_skeleton": "L’artisane ouvre le menu depuis l'Accueil (recouvrement, voile, une seule entrée active — Production, les cinq autres inertes) et tape sur Production : elle voit toutes ses séances, tous statuts confondus (archivées exclues), la plus récemment travaillée en premier, plancher de ligne 56px. Sans aucune séance, un message l'invite à en créer une plutôt qu'un écran vide. Emporte le split de SeanceService (listerSeances, lecture pure) et la coquille du menu (brain/components/MenuPrincipal, logement seulement).",
+		"n": 5,
+		"iterations": [
+			{
+				"id": 1,
+				"goal": "À la fin de cette itération, l’artisane ouvre Production depuis un menu (une seule entrée réelle, cinq inertes en attendant leurs features) et voit toutes ses séances — tous statuts hors archivées, la plus récemment travaillée en premier — sans jamais tomber sur un écran vide sans explication. CA-LST-1, -6, -7 · CA-NAV-1, -3, -4, -5, -8. 2 lots : (1) contrat — SeanceService.listerSeances (nouveau src/brain/seance/lectures.ts), brain/utils/ordreSeances.ts, brain/components/MenuPrincipal, durcissement de Router.pousser (no-op même sommet), registre LIBELLES_STATUT_LIGNE, câblage EcranAccueil.onOuvrirMenu ; (2) EcranProduction (liste + état vide + LigneSeance inerte), câblage routes.ts + App.tsx (menu par-dessus l'écran, fond aria-hidden). Plan raffiné : .claude/raffinage/production-it1.plan.md.",
+				"status": "done"
+			},
+			{
+				"id": 2,
+				"goal": "À la fin de cette itération, l’artisane tape sur n'importe quelle ligne de Production — au clic ou au clavier — pour rouvrir la séance visée dans l'écran de clôture existant (mode déjà dérivé du statut, aucun changement à EcranCloture) ; revenir restitue Production ET l'Accueil exactement comme elle les a laissés (position de défilement, saisie en cours, données à jour), via un nouveau Router.pile() + brain/hooks/useRafraichirAuRetour — les écrans restent montés (masqués), jamais démontés. CA-LST-2 · CA-NAV-6. 2 lots : (1) contrat — Router.pile(), brain/hooks/useRafraichirAuRetour, câblage cross-feature EcranAccueil.tsx (rafraîchit useSeanceCourante sans nouveau code dans ce hook) ; (2) App.tsx réarchitecturé en couches empilées, LigneSeance activée (clic+clavier), EcranProduction rafraîchit useListeSeances au retour. Plan raffiné : .claude/raffinage/production-it2.plan.md.",
+				"status": "done"
+			},
+			{
+				"id": 3,
+				"goal": "À la fin de cette itération, l’artisane crée une séance depuis le bouton « + » de l'en-tête de Production, la démarre tout de suite (« Créer et démarrer ») ou la laisse en attente (« Créer sans démarrer ») pour la démarrer plus tard depuis la liste, sans jamais tomber sur un écran mort — créer ou démarrer pendant qu'une autre séance tourne la met automatiquement en pause au lieu de refuser (KR-010 levé). CA-LST-5 · CA-NAV-7 (0 et 4 suggestions) · CA-FRM-6 (jamais de cul-de-sac, ajouté au raffinage). 2 lots : (1) contrat — SeanceService.creerSansDemarrer/demarrer, absorption séance→séance sur creerEtDemarrer/reprendre, réécriture du pointeur chrono/seance-courante par demarrer(), CoquilleEcran.finEnTete, promotion ReferenceField/ShortcutPill en brain/components/, ET le branchement statut nouveau → BlocDemarrageSeance dans EcranCloture.tsx (KR-027, cloture rattachée au lot contrat — désaccord #4 du raffinage) ; (2) EcranNouvelleSeance + bouton « + » Production + câblage routes.ts/App.tsx. Plan raffiné : .claude/raffinage/production-it3.plan.md.",
+				"status": "done"
+			},
+			{
+				"id": 4,
+				"goal": "À la fin de cette itération, l’artisane balaie n'importe quelle ligne de Production — quel que soit son statut — pour révéler puis confirmer sa suppression, chronomètre arrêté proprement si la séance tournait. CA-LST-3, -4. brain/components/LigneBalayable (geste contrôlé par l'appelant, cf. resolved_decisions) promu directement en commun. 2 lots : (1) contrat — LigneBalayable, SeanceService.supprimer élargi (retrait.ts), tokens --size-swipe-action/--duration-swipe, shim PointerEvent (jest.setup.ts) ; (2) EcranProduction (état de révélation, interception du retour) + DialogueSuppressionSeance (texte par statut, verrou KR-009). Plan raffiné : .claude/raffinage/production-it4.plan.md.",
+				"status": "done"
+			},
+			{
+				"id": 5,
+				"goal": "À la fin de cette itération, retour utilisateur ADD-01 (2026-08-13) : depuis l'écran de détail d'une séance 'en pause' ou 'terminée' (ouvert depuis Production, CA-LST-2 inchangé), l’artisane tape « Reprendre cette séance » — la séance redevient 'en cours' (nouvelle transition terminé→démarré, 7ᵉ entrée de TRANSITIONS, amendée d'abord dans la spec consolidée § 1.3 puis CLAUDE.md § Domain rules/roadmap décision 15), toute autre séance active passe 'en pause', tout chrono Autre s'arrête (même exclusivité que CA-CHR-6), et l’artisane revient sur Production dont la liste se rafraîchit. Quantité et prix déjà enregistrés restent pré-remplis et modifiables à la prochaine clôture, jamais réinitialisés (CA-LST-9, déjà garanti par le préremplissage existant de useFormulaireSeance, verrouillé par un test dédié). CA-LST-8, CA-LST-9. 2 lots : (1) contrat — amendement de la spec consolidée + CLAUDE.md/ROADMAP, 7ᵉ transition TRANSITIONS, SeanceService.reprendre élargi (statuts pause/termine, réécriture de chrono/seance-courante, garde défensive sur intervalle incohérent), commentaire de précondition périmé dans cloture/useFormulaireSeance.ts + test de non-régression ; (2) placement de l'affordance — POSÉ D'ABORD sur la ligne Production (raffiné et tech-lead-approuvé), CORRIGÉ avant commit après retour utilisateur direct : 'Reprendre' vit dans l'écran de détail de la séance (cloture/BlocReprendreSeance), jamais sur la ligne de liste (revenue à l'identique de l'itération 4). Raffiné le 2026-08-14 : plan validé dans .claude/raffinage/production-it5.plan.md — § 3/§ 8 désaccords #1/#7 (placement sur la ligne) invalidés par la correction, voir resolved_decisions et production-it5.revue.md.",
+				"status": "done"
+			}
+		],
+		"known_risks": [
+			"KR-025 — supprimer() s'élargit de termine/archive à tous les statuts (CA-LST-3 sur liste multi-statuts) ; la séance visée peut avoir un intervalle actif en cours (chrono/intervalle-actif) et/ou être la séance courante (chrono/seance-courante) — famille inversée de KR-011/KR-023 : ici il FAUT toucher chrono/*, pas l'éviter. Mitigation : purge atomique des deux clés UNIQUEMENT si elles visent idSeance, dans la même transaction que l'effacement de la séance ; le dialogue de confirmation nomme explicitement l'arrêt du chronomètre en cours. Test sur les clés ÉCRITES, pas seulement lues.",
+			"KR-026 — App.tsx rend un seul écran à la fois (if/return) : pousser 'cloture' par-dessus 'production' démonte la liste, ce qui casse CA-NAV-6 (position de défilement restituée au pixel) dès que Production est une vraie liste défilante — invisible jusqu'ici car l'Accueil ne défile pas. Corollaire : useSeanceCourante (chronometre) ne souscrit à aucun événement et compte sur le remontage de l'Accueil pour se rafraîchir au retour — garder les écrans montés (seule parade à CA-NAV-6) supprime ce rafraîchissement gratuit et peut rendre un événement nécessaire. Les deux décisions se tranchent ENSEMBLE, dans l'itération 2, jamais séparément.",
+			"KR-027 — TRANSITIONS (regles.ts, table dorée) ne porte aucune transition nouveau + terminer : une séance nouveau (atteignable seulement à partir de it3, via creerSansDemarrer) ouverte en mode clôture présenterait un CTA qui lève. Mitigation : it3 doit poser explicitement un chemin pour démarrer une séance nouveau existante (CTA dédié ou action de ligne), jamais un dead-end ; exact mécanisme laissé au raffinage d'it3 (voir open_questions).",
+			"KR-009 (rappel, chronometre) — double-tap/double-clic : la famille du verrou useRef s'étend à toute ligne cliquable de Production (it2) et au bouton de suppression après balayage (it4) ; le durcissement de Router.pousser (it1, no-op même sommet) mitige déjà le cas navigation, le verrou composant reste nécessaire pour les écritures (créer/supprimer).",
+			"KR-012 (rappel, cloture) — listerSeances balaie journee/ pour dater chaque séance : filtrer sur le dernier segment de clé, jamais includes(), même risque que detailSeance/supprimer.",
+			"KR-014 (rappel, cloture) — supprimer() élargi doit continuer à délester (jamais effacer) les entrées Autre liées, y compris pour une séance non terminée.",
+			"KR-028 — Raffinage it2 : useReferencesFrequentes (chronometre) n'expose aucun rafraichir() et se périme par le même changement d'architecture que useSeanceCourante/useListeSeances (KR-026, écrans gardés montés) — staleness cosmétique (classement des raccourcis de l'Accueil qui dérive), pas une rupture. Reporté hors périmètre de production-it2 (introduit tardivement au tour 2 du raffinage, jamais contre-lu par les trois autres rôles) ; à traiter dans une itération chronometre dédiée.",
+			"KR-036 — BUG-048 (2026-08-13, regression post-livraison) : LigneBalayable.module.css .enveloppe (position:relative) ne posait aucun z-index propre, donc le z-index:1 de .contenu fuyait jusqu'a la racine du document et battait le portail Radix de DialogueConfirmation (position:fixed, z-index:auto) -- la dialogue de suppression s'affichait sous les lignes de la liste. Mitigation : .enveloppe gagne z-index:0, referme le contexte d'empilement local. Herite par tout futur consommateur de LigneBalayable (creneaux, vacances).",
+			"KR-039 — BUG-056/BUG-057 (2026-08-14) : LigneBalayable.handleFocus (brain/components) revele la ligne pour tout focus() programmatique externe qui n'est pas restitue par son propre mecanisme interne (restitutionFocusRef, prive) -- une ligne revelee par accident avale ensuite le premier clic suivant (handlePointerUp, franchi || revele), meme sans geste de balayage reel. PAS un risque seulement hypothetique pour de futurs consommateurs : confirme dans le mecanisme de restitution de focus AU RETOUR de production, en place depuis l'iteration 2 (idLigneOuverteRef/attenteRestitutionRef, EcranProduction.tsx), reste latent jusqu'a ce qu'un parcours ouvre une ligne, revienne, puis rouvre la MEME ligne (BUG-057). Mitigation : tout appelant qui pose focus() sur un element a l'interieur de LigneBalayable doit neutraliser idLigneRevelee (setState null) dans le meme tick -- applique aux DEUX sites de production (retour KR-026 ET, brievement, a la reprise depuis la liste avant son retrait, voir resolved_decisions). Herite par tout futur consommateur de LigneBalayable (creneaux, vacances), meme portee que KR-036."
+		]
+	},
+	"implementation": {
+		"iterations_log": [
+			{
+				"id": 1,
+				"label": "menu-et-liste",
+				"completed_at": "2026-08-10",
+				"architecture_choices": [
+					"Split mecanique de SeanceService.ts (771->643 lignes) : lectures pures deplacees verbatim vers brain/seance/lectures.ts (KR-015), listerSeances y ajoute, aucun appelant existant touche.",
+					"Tri antichronologique isole en fonction pure (brain/utils/ordreSeances.ts, CleTriSeance + comparerParDernierTravail) plutot que laisse en ligne dans le service -- entre au perimetre du score de mutation, mesure 100% (12 mutants) des la pose.",
+					"brain/components/MenuPrincipal : logement seul (voile, tiroir, piege de focus, echappement clavier), la liste des six destinations (ENTREES_MENU) vit dans src/routes.ts -- brain/ ne connait aucun ecran du produit.",
+					"App.tsx porte l'aria-hidden du fond pendant que le menu est ouvert (ni MenuPrincipal, qui ne possede pas l'arbre du dessous, ni CoquilleEcran, dont aria-disabled a un sens different)."
+				],
+				"deviations_from_plan": [
+					"LigneSeance.module.css : plan §3.C nommait --color-border pour la bordure de ligne, corrige en --color-divider apres divergence detectee a l'integration (canonique l.398 = rgba(73,70,50,.14)) -- plan lui-meme annote.",
+					"Icones Vacances (cercle) et Reglages (neuf lignes) converties en d de <path> pour respecter le contrat EntreeMenu.tracesIcone (path uniquement) -- geometrie verifiee identique au canonique.",
+					"Etat vide (EcranProduction) : line-height 1.6 (token --line-height-paragraph) au lieu du 1.55 litteral du plan, regle transverse du doc de criteres §9 (1,6 minimum) primant sur la valeur copiee au plan.",
+					"Deux tests ajoutes hors liste du plan §7 apres QA mode B : ENTREES_MENU (donnees reelles) verrouille a une seule entree active vers une route enregistree (BUG-025).",
+					"Revue tech-lead (PR) : 1 majeur (BUG-027, aucun test bout-en-bout sur la demo reelle burger->Production) + 3 mineurs (BUG-028 retombee App.tsx non gardee, BUG-029 focus MenuPrincipal sur noeud detache, BUG-030 code-knowledge.json nommait un fichier inexistant) -- tous corriges avant presentation utilisateur, cf. bug_history.json et production-it1.revue.md."
+				],
+				"test_coverage": {
+					"unit": "553/553 tests, 39 suites, 95.5%+ global (apres corrections tech-lead)",
+					"e2e": "non applicable a ce stade (pas de parcours navigateur pour cette feature)"
+				}
+			},
+			{
+				"id": 2,
+				"label": "ligne-ouvrante-ecrans-montes",
+				"completed_at": "2026-08-11",
+				"architecture_choices": [
+					"Router.pile() ajoute (sommet en dernier), rend la variable interne telle quelle -- meme reference tant que rien n'a change, nouvelle reference seulement apres pousser/retour/presenter qui modifie reellement la pile (KR-018, consommable par useSyncExternalStore sans boucle).",
+					"App.tsx rend desormais une couche par entree de Router.pile() (jamais un if/else if a un seul ecran) : couches sous le sommet en visibility:hidden+aria-hidden, jamais display:none -- resout KR-026 structurellement, plus aucun ecran ne se demonte tant qu'il reste dans la pile.",
+					"brain/hooks/useRafraichirAuRetour(auSommet, rafraichir) : nouveau hook brain/, declenche au passage auSommet false->true uniquement -- consomme par EcranAccueil (useSeanceCourante.rafraichir, deja expose, non modifie) et EcranProduction (useListeSeances.rafraichir).",
+					"useReferencesFrequentes (chronometre) laisse hors perimetre (KR-028, reporte) -- introduit tardivement au tour 2 du raffinage, staleness cosmetique, pas une rupture."
+				],
+				"deviations_from_plan": [
+					"Critere #6 (etiquete bout-en-bout au plan) n'etait couvert qu'au niveau composant par le lot 1 -- ecart trouve par QA mode B, ferme par un test bout-en-bout ajoute avant presentation utilisateur (BUG-035).",
+					"Deux tests nommes du plan §7 vivent sous un nom/fichier different de la lettre du plan sans perte de la propriete prouvee : le test useListeSeances vit dans EcranProduction.test.tsx (fichier useListeSeances.test.ts hors liste du lot) ; le test KR-009 'depuis une ligne' n'a pas de test dedie, la garde Router.pousser (deja posee it1) etant structurelle et deja couverte generiquement.",
+					"Focus de repli sur la sortie d'en-tete implemente par requete DOM directe (CoquilleEcran n'expose aucun ref) -- signale fragile mais legitime par l'integrateur, non bloquant, note pour une iteration future."
+				],
+				"test_coverage": {
+					"unit": "576/576 tests, 40 suites, aucune regression chronometre/cloture",
+					"e2e": "non applicable a ce stade (pas de parcours navigateur pour cette feature)"
+				}
+			},
+			{
+				"id": 3,
+				"label": "creation-sans-demarrer-et-demarrage",
+				"completed_at": "2026-08-11",
+				"architecture_choices": [
+					"demarrer(idSeance) pose comme methode DEDIEE de SeanceService (nouveau + demarrer -> demarre), partageant l'absorption avec creerEtDemarrer/reprendre via des primitives communes (seance/demarrage.ts) mais jamais fusionnee avec reprendre -- TRANSITIONS distingue deux ActionSeance, les fusionner aurait sorti la machine a etats du registre franchir().",
+					"demarrer() reecrit chrono/seance-courante DANS LA MEME TRANSACTION que chrono/intervalle-actif -- point dur signale au raffinage (Tech Lead), verifie ligne a ligne en QA mode B.",
+					"KR-027 ferme par un branchement AVANT FormulaireSeance dans EcranCloture.tsx (statut 'nouveau' -> BlocDemarrageSeance), jamais une 3e valeur de ModeSaisieSeance -- FormulaireSeance.tsx/useFormulaireSeance.ts intouches.",
+					"Le correctif cloture (BlocDemarrageSeance + branchement EcranCloture.tsx) rattache au lot CONTRAT plutot qu'a un lot feature separe -- seule case exemptee de la regle 'une feature a la fois' du raffinage, la capacite (creer une seance en attente + pouvoir la reprendre) etant structurellement indivisible par feature depuis que CA-LST-2 (it2) route toute ligne vers EcranCloture.",
+					"ReferenceField/ShortcutPill promus de features/chronometre/ vers brain/components/ (2e consommateur reel), CoquilleEcran gagne le logement finEnTete."
+				],
+				"deviations_from_plan": [
+					"src/brain/seance/demarrage.ts (nouveau, hors liste du plan) : bascules.ts atteignait 996 lignes apres les ajouts, au-dessus du bloqueur de fusion de 800 (KR-015) -- scinde selon le patron deja etabli par retrait.ts/lectures.ts.",
+					"src/brain/tests/seanceServiceFactice.ts (modifie, hors liste) : deux stubs ajoutes, forces par tsc sur le type SeanceService elargi.",
+					"BlocDemarrageSeance livre sans la prop reference du pseudo-code du plan -- non utilisee, la reference est deja affichee par EcranCloture via enTeteTitre.",
+					"Test CA-NAV-7 initial (scrollHeight - clientHeight = 0) trouve tautologique en jsdom par la QA mode B (aucun moteur de layout) -- corrige avant presentation, meme doctrine deja actee sur cloture-it3. Voir RETOUR-COMITE de production-it3.revue.md.",
+					"Revue tech-lead (PR) : 1 majeur (garde d'idempotence de demarrer() qui ne verifiait pas le statut avant de rendre un succes silencieux -- KR-027 reintroduit sur la branche anomalie, corrige avec un test dedie, BUG-042) + 6 mineurs (code-knowledge.json KR-010/KR-027 rediges au futur ou inverses par rapport au comportement livre ; etiquette de test perimee dans SeanceService.test.ts ; BUG-041 non journalise pour la correction CA-NAV-7 ; README.md/CHANGELOG.md en retard sur cloture 5/5 et sur les deux versions 0.1.11/0.1.12 sans entree ; KR-019 non amende malgre la touche d'EcranAccueil.tsx, BUG-043) -- tous corriges avant presentation utilisateur, cf. bug_history.json et production-it3.revue.md."
+				],
+				"test_coverage": {
+					"unit": "44 suites / 616 tests, ~95.8% global, aucune regression",
+					"e2e": "non applicable a ce stade -- CA-NAV-7 (tenue en hauteur reelle) reste hors de portee de jest/jsdom, reporte comme pour cloture-it3"
+				}
+			},
+			{
+				"id": 4,
+				"label": "balayage-suppression",
+				"completed_at": "2026-08-12",
+				"architecture_choices": [
+					"brain/components/LigneBalayable pose CONTROLE (revele/onRevelerChange en props, seuil de balayage interne) plutot qu'un etat interne -- seul moyen de tenir CA-LST-4 (le geste retour referme une ligne revelee) depuis EcranProduction ; arbitrage entre UX (etat interne, tour 1) et Tech Lead (controle, tour 1), converge en tour 2 sans escalade.",
+					"SeanceService.supprimer elargi a tous les statuts, garde de statut retiree ; purge conditionnelle de chrono/seance-courante et chrono/intervalle-actif UNIQUEMENT si elles visent la seance retiree, meme transaction, ancre en dernier -- ecoule de l'intervalle purge abandonne, jamais verse dans une journee.",
+					"Shim PointerEvent extends MouseEvent ajoute a jest.setup.ts (jsdom ne l'expose pas) -- KR-029, rend event.button fidele et expose que 2 tests existants (DialogueConfirmation, EcranCloture) fermaient un Dialog Radix par artefact d'environnement plutot que par un vrai geste ; corriges dans le meme lot.",
+					"--color-alert-strong (pas --color-alert brut) sur le fond du bouton de suppression revele -- meme correctif de contraste que KR-020, generalise a toute paire --color-alert + texte clair."
+				],
+				"deviations_from_plan": [
+					"2 fichiers hors liste de lot corriges par le lot contrat (src/brain/tests/DialogueConfirmation.test.tsx, src/features/cloture/tests/EcranCloture.test.tsx, +2 lignes chacun) -- consequence directe du shim PointerEvent, verifie par l'integrateur et la QA mode B (aucun autre site de test affecte).",
+					"2 fichiers reformates par prettier --write . (npm run format, tourne sur tout le depot) sans lien avec cette iteration (src/brain/tests/MenuPrincipal.test.tsx, src/features/chronometre/components/FormulaireCreation.tsx) -- zero changement semantique, trou d'attribution note en BUG-045.",
+					"Seuil de balayage (30px) et taille d'icone (var(--text-17)) non donnes par le plan -- relus sur le canonique (project/Atelier Artisan.dc.html l.919/l.931) et sur l'idiome deja pose par BlocActionsSeance.module.css, respectivement.",
+					"Revue tech-lead (PR, 1er passage) : 1 majeur (BUG-046 -- le focus restitue par DialogueConfirmation au bouton Suppr. rouvrait la revelation sur l'id d'une seance supprimee, avalant le geste retour suivant ; corrige par idRevele derive en ligne + repli de focus sur la sortie accessible) + 5 mineurs (sondes manquantes sur le focus rouvert, le repli de focus, touch-action, la borne du seuil, et le chiffre de couverture perime) -- tous corriges avant presentation utilisateur, cf. bug_history.json et production-it4.revue.md. Le test du majeur passait au vert AVEC le correctif desactive tant que le mock de rafraichissement resolvait immediatement -- reecrit pour retenir la promesse et forcer l'ordre reel."
+				],
+				"test_coverage": {
+					"unit": "47 suites / 651 tests (648 apres l'essaim, +1 correctif tech-lead BUG-046, +2 sondes de ses constats mineurs), aucune regression sur production/cloture/chronometre",
+					"e2e": "non applicable -- limite d'instrument jsdom sur le geste physique (transform reelle, capture de pointeur, geste retour OS) explicitement nommee en tete de LigneBalayable.test.tsx, patron CA-NAV-7"
+				}
+			},
+			{
+				"id": 5,
+				"label": "reprise-detail-seance",
+				"completed_at": "2026-08-14",
+				"architecture_choices": [
+					"SeanceService.reprendre() elargi (statuts pause ET termine, pas une methode dediee) : reecrit desormais TOUJOURS chrono/seance-courante (alignement sur demarrerImpl -- l'ancienne precondition, valable seulement quand reprendre() etait appelee sur la seule seance deja pointee par l'Accueil, cesse d'etre vraie des qu'une ligne de liste peut viser une AUTRE seance). Verbe d'action 'reprendre' reutilise pour la 7e transition (termine+reprendre->demarre) plutot qu'un verbe distinct -- un service/verbe jumeau aurait cree deux regles d'absorption divergentes sur le meme contrat (spec consolidee §1.3 l.58).",
+					"Garde defensive ajoutee : un intervalle actif visant une seance dont le statut n'a jamais franchi vers demarre (stockage incoherent) fait LEVER reprendre(), jamais une reparation silencieuse -- meme classe d'anomalie que la garde deja posee sur demarrerImpl (it3).",
+					"Sens d'ecriture respecte de bout en bout pour la 7e transition : project/uploads/specifications-consolidees-app-artisan (1).md §1.3 amendee EN PREMIER (ligne 'Terminé | Reprendre | Démarré' ajoutee en fin de tableau, note ADD-01), puis CLAUDE.md §Domain rules et docs/ROADMAP.md decision 15, puis regles.ts/regles.golden.test.ts -- jamais l'inverse.",
+					"SUPERSEDÉ (correction post-approbation, voir deviations_from_plan) -- LigneSeance.tsx : racine <button> unique remplacee par un conteneur <div> a deux boutons FRERES (jamais parent/enfant) -- .zoneOuverture reste le premier bouton focalisable (contrainte de EcranProduction.querySelector('button') et de LigneBalayable.SELECTEUR_FOCALISABLE, qui prennent tous deux le premier trouve), .boutonReprendre conditionnel (rendu uniquement statut pause/termine, ABSENT ailleurs, jamais aria-disabled). Ce code a ete retire ; LigneSeance.tsx est revenu a l'identique de l'iteration 4.",
+					"SUPERSEDÉ dans son emplacement, RETENU dans son principe (correction post-approbation, voir deviations_from_plan) -- Affordance 'Reprendre' resolue ABSENTE (pas inerte) sur nouveau/demarre/archive -- ecart assume au precedent it1 desaccord #1 (inertie) : celui-la protege une capacite pas encore livree, ici l'action n'a jamais de sens sur ces statuts (nouveau passe par BlocDemarrageSeance, demarre est deja en cours). Le principe est repris a l'identique par BlocReprendreSeance (feature cloture), qui ne se rend que sur pause/termine.",
+					"CA-LST-9 (quantite/prix preserves a la reprise d'une terminee) tenait deja par construction (useFormulaireSeance pre-remplit depuis detail.seance.quantite/.prixUnitaire quel que soit le mode derive) -- seul le commentaire de precondition perime de ce hook (qui affirmait qu'en mode cloture les deux champs valent toujours null) a ete corrige, zero ligne de logique changee. Verrouille par un test de non-regression dedie + un parcours bout-en-bout (App.test.tsx)."
+				],
+				"deviations_from_plan": [
+					"Une 3e assertion de SeanceService.test.ts (non nommee au plan) a du etre etendue en consequence mecanique du contrat elargi : un test qui epinglait la liste exacte des operations d'ecriture de reprendre() (3) en compte desormais 4 (cleSeanceCourante() insere au rang 2) -- pas un retournement, une extension directe du §4 du plan.",
+					"CLAUDE.md a touche une seconde ligne hors §Domain rules : le couple CLAUDE.md+WORKFLOW.md etait a 6 octets de son plafond de budget de contexte (51 194/51 200) avant l'amendement de la machine a etats (+53 o) -- compacte dans le meme lot (entree d'index 'Where to look' reduite, information deja portee par l'ordre d'autorite plus haut dans le fichier), net +2 o, couple a 51 196 o. Conforme a WORKFLOW.md §Budget de contexte (compaction dans le meme lot que le franchissement).",
+					"Citations de numero de ligne perimees (l'ajout d'une 7e ligne au tableau §1.3 decale tout ce qui suit, +3 systematique verifie ligne a ligne contre git show HEAD) : trouvees incompletes par la revue tech-lead PR (4 citees dans le lot 1 lui-meme, ~33 au total sur 15 fichiers de brain/) -- toutes corrigees par l'orchestrateur dans ce meme lot de cloture, aucune report.",
+					"src/features/production/specification.json (ce fichier) est modifie hors des deux listes de lot §5 -- attendu et non un ecart : ce fichier est tenu par l'orchestrateur (raffinage etape 7, essaim etape 6), jamais par un lot, precedent deja pose et documente en RETOUR-COMITE de chronometre-it1.revue.md.",
+					"Lot 2 : premiere version du CSS posait le padding/plancher tactile sur le conteneur .ligne plutot que sur .zoneOuverture, ce qui aurait reduit la cible cliquable d'ouverture a ~36px (sous --size-touch-min) sur les lignes SANS bouton Reprendre -- regression invisible a jsdom (aucun CSS charge), trouvee et corrigee par l'ouvrier lui-meme avant de rendre la main, jamais livree. Consequence assumee : les lignes pause/termine restent a 56px plutot que de grandir a ~64px comme envisage au §3 du plan -- accepte explicitement par le plan lui-meme (CA-LST-7 est un plancher, pas une valeur fixe).",
+					"QA mode B (contexte neuf) a trouve les criteres et le code solides mais des trous de clôture de processus avant sa remontee : aucun dossier de revue, specification.json pas finalise (statut/iterations_log), docs/ROADMAP.md desynchronise (colonne Statut encore a 4/5) -- tous corriges par l'orchestrateur avant presentation utilisateur (cette entree, docs/ROADMAP.md, CHANGELOG.md, README.md, features_history.json).",
+					"Revue tech-lead PR (1er passage) : 3 majeurs -- (1) l'insertion de l'entree CHANGELOG.md 0.1.21 avait efface le titre '## 0.1.20', corrige (titre restitue) ; (2) le lot 1 avait mis a jour la seule citation TRANSITIONS de regles.ts/regles.golden.test.ts, oubliant les citations SMIC (l.73->l.76) et STATUTS (l.131->l.135) dans les MEMES fichiers, corrige ; (3) le focus perdu apres une reprise reussie (bouton demonte, aucune restitution) -- BUG-055, corrige par un nouvel effet (idSeanceRepriseRef), qui a lui-meme revele un second defaut en le corrigeant : LigneBalayable.handleFocus revele la ligne sur tout focus() externe non restitue par elle-meme, avalant le clic suivant -- BUG-056, KR-039, corrige par setIdLigneRevelee(null) dans le meme tick. 3 mineurs : les ~29 autres citations de ligne perimees (finalement toutes corrigees, voir plus haut), EcranProduction.tsx au-dessus du signal de 400 lignes (BoutonCreerSeance.tsx et EtatVideProduction.tsx extraits, meme patron que CarteSeanceActive.tsx/FormulaireCreation.tsx), README.md chronometre encore a 7/8 (corrige a 8/9). Tous corriges, re-gate complet (tsc+lint+format+909 tests), avant presentation utilisateur -- voir bug_history.json BUG-055/BUG-056 et code-knowledge.json KR-039. 2e passage (meme agent, diff re-stage) : APPROVE avec 6 citations encore fausses (drift pre-existant sur des plages deja imprecises avant cette iteration + sites jumeaux non repercutes), corrigees ; APPROVE plein confirme sans nouveau passage complet. Detail : production-it5.revue.md § Ecarts assumes #3/#8.",
+					"CORRECTION POST-APPROBATION (2026-08-14, retour utilisateur direct, avant commit) : l'affordance « Reprendre » posee sur la ligne Production (raffinee, tech-lead-approuvee, testee -- desaccords §8 #1/#7 du plan) est DEPLACEE vers l'ecran de detail de la seance, apres relecture par l'utilisatrice du rendu reel (\"le bouton devient un bouton majeur, hors ce n'est pas un comportement de premier plan\"). LigneSeance.tsx/LigneSeance.module.css/EcranProduction.tsx restaures a l'identique de l'iteration 4 (git show HEAD, aucune reconstruction a la main) -- SEULE l'extraction BoutonCreerSeance.tsx/EtatVideProduction.tsx (finding tech-lead, independant de Reprendre) est reappliquee par-dessus. Nouveau brain composant cote cloture : BlocReprendreSeance.tsx/.module.css (meme famille que BlocDemarrageSeance, meme icone dupliquee localement, meme absence de dialogue), compose par EcranCloture.tsx dans le logement `actions` de FormulaireSeance pour un statut pause OU termine (calcule sur detail.seance.statut, jamais sur `mode` qui confond pause et demarre) -- coexiste avec BlocActionsSeance en mode edition, jamais l'un a la place de l'autre. onReprise reutilise onEnregistree (meme precedent que BlocDemarrageSeance.onDemarree, production-it3). CA-LST-8 (doc de criteres) reformule en consequence : \"depuis l'ecran de detail\" plutot que \"depuis la liste... en plus d'ouvrir sa cloture\". Lot 1 (contrat) INCHANGE : SeanceService.reprendre() elargi, 7e transition, amendement spec consolidee -- rien de tout cela ne dependait de l'emplacement du bouton. En corrigeant, le mecanisme de restitution de focus AU RETOUR (idLigneOuverteRef/attenteRestitutionRef, EcranProduction.tsx, en place depuis it2/KR-026) s'est revele porter le MEME defaut que BUG-056 (KR-039) sur un chemin de code PRE-EXISTANT, jamais exerce jusqu'ici par un test qui rouvre la meme ligne juste apres un retour -- BUG-057, corrige au meme site, probe (retrait/restauration, rouge confirme). Nouveaux tests : BlocReprendreSeance.test.tsx (4 tests, patron BlocDemarrageSeance.test.tsx), EcranCloture.test.tsx (+5 tests -- presence/absence par statut, coexistence avec BlocActionsSeance, cablage onEnregistree), App.test.tsx (2 tests bout-en-bout remplacant l'ancien describe \"reprise depuis Production\"). Re-gate complet (tsc+lint+format+908 tests) et nouvelle revue tech-lead PR apres la correction."
+				],
+				"test_coverage": {
+					"unit": "63 suites / 908 tests apres la correction post-approbation (LigneSeance/EcranProduction restaures a l'identique d'it4 -22 tests de reprise-sur-la-ligne, +4 BlocReprendreSeance.test.tsx, +5 EcranCloture.test.tsx, App.test.tsx : ancien describe reprise-liste remplace par 2 tests reprise-depuis-detail), 0 echec, aucune regression sur production/cloture/chronometre -- rejoue apres la correction ET apres la nouvelle revue tech-lead PR qui a suivi",
+					"mutation": "sans objet -- aucun fichier du perimetre mutate (stryker.config.json) touche par cette iteration (regles.ts est un registre couvert par la table doree, pas par le score de mutation) ; sonde manuelle de la table doree executee par la QA (mutation d'un champ de la 7e entree TRANSITIONS -> rouge nommant le champ -> restauration par copie -> md5 identique)",
+					"e2e": "parcours bout-en-bout CA-LST-9 (cloture 12/28 -> retour Production -> reprise DEPUIS LE DETAIL de la seance -> ajout de temps -> re-cloture sans toucher aux champs -> 12/28 inchanges) couvert dans src/tests/App.test.tsx ; second parcours (reprise en pause, exclusivite KR-001) couvre l'absorption d'une autre seance active"
+				}
+			}
+		],
+		"resolved_decisions": [
+			"RETOUR UTILISATRICE 2026-08-28 (0.3.14) : la rangee de pastilles de « Nouvelle seance » est RETIREE (CA-CHR-4 abroge, CA-CAT-4 reduit a son menu). L'ecran gagne les 52 px que sa reserve de hauteur immobilisait. useSuggestionsReference perd `limite` et `libelles`. Detail : doc de criteres § 14 point 25.",
+			"Cadrage (2026-08-10) : décision utilisateur explicite de construire production (4) avant reglages (3), écart au numérotage séquentiel du roadmap — production ne dépend techniquement que de cloture (2), déjà livrée. Actée dans docs/ROADMAP.md §0.",
+			"Cadrage : périmètre de la liste Production = tous statuts (nouveau, démarré, pause, terminé), archivées exclues — recoupé avec cloture/specification.json it4 (CTA Terminer réservé à production). Confirmé sans désaccord.",
+			"Cadrage : présentation Production = push, Nouvelle séance = modale — tranché par preuve d'icône (tracé de sortie), pas par le nom des handlers du mock (artefact de l'outil de design). Cohérent CA-NAV-3.",
+			"Cadrage : découpage en 4 itérations, pas 6 (PM retire sa proposition tour 2) — « ouvrir une ligne terminée/non terminée » a un diff nul (mode déjà dérivé du statut, cloture-it4). CA-LST-6 intégré à it1 (règle transverse, pas du polish). Raisonnement complet : .claude/raffinage/production-cadrage.",
+			"Cadrage, désaccord tranché : suppression d'une séance active (démarré/pause) depuis le balayage — AUTORISÉE (option Tech Lead/QA) avec purge de chrono/*, interdiction du PM REJETÉE (CA-FIN-8 non transposable à une ligne de liste). Raisonnement complet : .claude/raffinage/production-cadrage (revue de cadrage).",
+			"Cadrage : brain/components/LigneBalayable (le GESTE seul, pas le contenu de ligne) promu en brain/ dès sa création (it4) — exception documentée, futurs consommateurs déjà nommés (ROADMAP §2 : créneaux, vacances). Raisonnement complet : .claude/raffinage/production-cadrage.",
+			"Cadrage : le menu (CA-NAV-1) se construit en it1 avec UNE SEULE entrée active (Production), les cinq autres aria-disabled — ni le menu complet (CA-NAV-2, honnête seulement une fois toutes les destinations construites), ni son absence totale. Consensus sans désaccord.",
+			"Cadrage : App.tsx.handleTerminerSeance remplacé (pas dupliqué) par ouvrirSeance(idSeance) — son corps ne contenait rien de propre à « terminer ». Deux appelants : EcranAccueil, EcranProduction (it2).",
+			"Cadrage : clé de tri de listerSeances = dernierJour ?? cleJour(seance.creeeLe), décroissant, départage creeeLe décroissant — répond au cas d'une séance créée « sans démarrer » qui n'a encore aucune JournéeTravail. Deux tests nommés distincts requis au raffinage d'it1 (repli sur creeeLe ; départage à dernierJour identique), pas un seul test générique.",
+			"Raffinage it1, désaccord #1 : le CTA de l'état vide et LigneSeance sont RENDUS mais inertes (aria-disabled, cursor:default), jamais omis — option UX/PM retenue, doctrine d'inertie déjà appliquée ailleurs dans le dépôt.",
+			"Raffinage it1, désaccord #2 : les libellés de sous-texte de ligne vivent dans un registre NEUF LIBELLES_STATUT_LIGNE, séparé de LIBELLES_ETAT — extension de LIBELLES_ETAT rejetée (axes différents, romprait sa table dorée). Source : production-it1.plan.md §3.D.",
+			"Raffinage it1, désaccord #4 : le burger de l'Accueil est rendu inerte (aria-hidden sur un conteneur d'écran dans App.tsx) tant que MenuPrincipal est ouvert par-dessus — porté par App.tsx, seul point qui voit EcranAccueil/EcranProduction et MenuPrincipal comme frères ; ni MenuPrincipal ni CoquilleEcran (son aria-disabled a un sens différent).",
+			"Raffinage it1, désaccord #5 : listerSeancesImpl réutilise brain/utils/temps.ts → totaliserFabricationSeanceMs pour le total par séance, ne réimplémente jamais la somme — évite une deuxième arithmétique hors du périmètre muté par Stryker.",
+			"Raffinage it2, désaccord #1 : mécanisme retenu pour KR-026 = écrans gardés montés (visibility:hidden+aria-hidden), pas une sauvegarde de scrollTop (piste du PM rejetée, invérifiable en jsdom). Nouveau contrat brain/ : Router.pile() + useRafraichirAuRetour. Source : production-it2.plan.md §8-1.",
+			"Raffinage it2, désaccord #2 : useReferencesFrequentes (chronometre) reste HORS périmètre d'it2 malgré sa staleness par la même architecture — reporté en KR-028 (cosmétique, pas une rupture), introduit trop tard au tour 2 pour une contre-lecture des trois autres rôles. Source : production-it2.plan.md §8-2.",
+			"Raffinage it2, désaccord #3 : une ligne supprimée entre-temps, tapée avant rafraîchissement, ne lève PAS d'exception — detailSeance() rend null, EcranCloture affiche un écran vide avec sortie active. Source : production-it2.plan.md §8-3.",
+			"Raffinage it2, désaccord #4 : le câblage cross-feature EcranAccueil.tsx (prop auSommet + useRafraichirAuRetour) vit dans le lot CONTRAT, jamais le lot feature — même précédent que onOuvrirMenu à it1. Source : production-it2.plan.md §8-4.",
+			"Raffinage it3 (2026-08-11), désaccord #1 : le mécanisme KR-027 est un branchement du même écran de clôture (EcranCloture.tsx → BlocDemarrageSeance), jamais un nouvel écran — confirmé aux deux tours par PM/Tech Lead/UX, aucun nouveau data-screen-label, aucune nouvelle route. Source : production-it3.plan.md §3/§8-1.",
+			"Raffinage it3, désaccord #4 : fermer KR-027 touche cloture en plus de production — scinder en it3a/it3b REJETÉ (capacité indivisible par feature, CA-LST-2 route déjà toute ligne vers cloture), correctif rattaché au lot CONTRAT. Source : production-it3.plan.md §8-4.",
+			"Raffinage it3 : demarrer(idSeance) posé comme méthode DÉDIÉE (pas une extension de reprendre) — TRANSITIONS distingue deux ActionSeance, les fusionner sortirait la machine à états du registre. reprendre() dispensée de réécrire chrono/seance-courante CETTE itération-là — élargi depuis, voir décision it5 ci-dessus. Source : production-it3.plan.md §4/§8-3/§8-5.",
+			"Raffinage it3 : promotion de ReferenceField/ShortcutPill (chronometre → brain/components/) et nouveau logement finEnTete sur CoquilleEcran — consensus Tech Lead/UX sans opposition aux deux tours. Source : production-it3.plan.md §8-6/§8-7.",
+			"Raffinage it3 : docs/Atelier - critères d'acceptance.md, CA-NAV-7 (l.44) corrigé pour lister l'écran « Nouvelle séance » parmi les écrans mesurés — citation invalide relevée par la QA (l'écran en était absent de la méthode). Édition directe, .md seul. Source : production-it3.plan.md §8-8.",
+			"Raffinage it4, désaccord #2/#3 : LigneBalayable CONTRÔLÉ (revele/onRevelerChange en props), jamais un état interne — CA-LST-4 exige qu'un composant extérieur ferme une révélation. Source : production-it4.plan.md §8-2/§8-3.",
+			"Raffinage it4, désaccord #7 : fond du bouton de suppression révélé = --color-alert-strong, jamais --color-alert brut — même contraste sous AA déjà mesuré par KR-020 sur le dialogue de clôture (≈3,2:1 avec du blanc). Généralise KR-020 à toute paire --color-alert + texte clair, pas seulement DialogueConfirmation. Source : production-it4.plan.md §8-7.",
+			"Raffinage it4, désaccord #1 : l'écoulé de l'intervalle chrono/* purgé par une suppression est ABANDONNÉ, jamais versé dans une journée (contrairement au réflexe KR-003) — la journée réceptrice est effacée dans la même transaction. Source : production-it4.plan.md §8-1.",
+			"Raffinage it4, désaccords #6/#11 : pas de prop desactive sur LigneBalayable (le geste n'écrit pas, le verrou KR-009 vit sur le bouton Confirmer du dialogue) ; aucune généralisation de LigneBalayable pour ses futurs consommateurs (créneaux, vacances) avant leur appelant réel. Source : production-it4.plan.md §8-6/§8-11.",
+			"SUPERSEDÉ dans son emplacement, RETENU dans son principe (voir correction post-approbation) — Raffinage it5, désaccord #1 : affordance ABSENTE (jamais aria-disabled) sur nouveau/demarre/archive, jamais inerte (écart assumé au précédent it1 #1). Repris tel quel par BlocReprendreSeance. Source : production-it5.plan.md §3/§8-1.",
+			"Raffinage it5, désaccord #2 : la 7ᵉ transition (terminé→démarré) est amendée D'ABORD dans project/uploads/specifications-consolidees-app-artisan (1).md § 1.3, avant tout code — CLAUDE.md n'en est que la propagation. QA et Tech Lead convergent indépendamment ; séquencé en tête du lot contrat plutôt qu'en désaccord entre rôles. Source : production-it5.plan.md §4 bis/§8-2.",
+			"Raffinage it5, désaccord #3 : un intervalle actif visant une séance dont le statut n'a jamais franchi vers demarre (stockage incohérent) fait LEVER reprendre(), jamais une réparation silencieuse — même classe d'anomalie que la garde déjà posée dans demarrerImpl (production-it3). Source : production-it5.plan.md §4/§8-3.",
+			"SUPERSEDÉ/RETENU — it5 désaccord #4 : après une reprise, l’artisane reste sur Production, via BlocReprendreSeance.onReprise === onEnregistree. Source : production-it5.plan.md §2/§8-4.",
+			"Raffinage it5, désaccord #5 : aucun dialogue de confirmation pour reprendre — même registre que attenteAutre/CA-CHR-6 (chronometre-it5, KR-010 levé), ni destructif ni irréversible au sens de CLAUDE.md § Dangerous Actions. Source : production-it5.plan.md §2/§8-5.",
+			"Raffinage it5, désaccord #6 : src/features/cloture/hooks/useFormulaireSeance.ts (commentaire de précondition périmé, l.133-138) et son test de non-régression rejoignent le lot CONTRAT plutôt que d'être scindés par feature — 3e occurrence du même précédent (production-it2 désaccord #4, it3 désaccord #4) : zéro changement de logique, le préremplissage existant couvre déjà CA-LST-9. Source : production-it5.plan.md §5/§8-6.",
+			"SUPERSEDÉ — Raffinage it5, désaccord #7 : LigneSeance devenait un conteneur à deux boutons frères. Retour utilisateur a invalidé le placement lui-même : LigneSeance.tsx restauré à l'identique d'it4 (git show HEAD). Source : production-it5.plan.md §3/§4/§8-7.",
+			"Raffinage it5 : SeanceService.reprendre() élargi (statuts pause ET termine) plutôt qu'une méthode dédiée, verbe d'action 'reprendre' réutilisé pour la 7ᵉ transition plutôt qu'un verbe distinct — un service/verbe jumeau créerait deux règles d'absorption divergentes sur le même contrat (spec consolidée §1.3 l.58). chrono/seance-courante est désormais TOUJOURS réécrit par reprendre() (alignement sur demarrerImpl, précondition qui n'était vraie que tant que reprendre() n'était appelée que sur la séance déjà pointée). Source : production-it5.plan.md §4/§8-9.",
+			"Revue tech-lead PR it5 : un rejet de seanceService.reprendre() depuis EcranProduction.handleReprendre échoue SILENCIEUSEMENT (aucun message affiché) — décision assumée, pas un oubli : le bouton n'est rendu QUE sur pause/termine (LigneSeance), les seuls statuts que reprendre() refuse (nouveau, archive, séance inconnue, stockage incohérent) n'y sont donc jamais atteignables en usage normal ; le catch est une garde défensive écran-ne-casse-pas, pas un chemin à instrumenter d'un message comme EcranAccueil.ECHEC_BASCULE. AMENDÉ (correction post-approbation) : le principe (échec silencieux acceptable, statuts refusés jamais atteignables) tient à l'identique, mais le composant qui garde la précondition est désormais BlocReprendreSeance (feature cloture, rendu par EcranCloture uniquement sur pause/termine), pas LigneSeance/EcranProduction (revenus à l'identique de l'itération 4).",
+			"CORRECTION POST-APPROBATION (2026-08-14, retour utilisateur direct — « le bouton devient un bouton majeur, hors ce n'est pas un comportement de premier plan ») : l'affordance « Reprendre » déplacée de la ligne Production vers l'écran de détail de la séance (BlocReprendreSeance, feature cloture), APRÈS que le plan a été raffiné, exécuté et approuvé par le tech-lead (2 passages, APPROVE) — un jugement humain sur le RENDU RÉEL, à la porte 2 (revue du diff avant commit), qui n'appartient à aucun rôle du comité (raffinage-iteration § Deux portes). Deux options nommées par l'utilisateur : dans le balayage à côté de Suppr. (rejetée, mélangerait une action positive avec une action destructive dans la même zone tactile) ou dans le détail de la séance (retenue). CA-LST-8 (doc de critères) reformulé en conséquence. Lot 1 (contrat, SeanceService.reprendre()/7ᵉ transition) INCHANGÉ — la correction ne touche que le PLACEMENT de l'UI, jamais le contrat de service. Détail complet : production-it5.revue.md § Correction post-approbation.",
+			"CORRECTION POST-APPROBATION #2 (2026-08-14, retour utilisateur direct — « le bouton reprendre la séance doit être de la meme couleur que archiver, ce n'est pas le CTA a mettre en avant ») : BlocReprendreSeance.module.css reprend le TON de BoutonActionDangereuse ton='primaire' (Archiver) -- contour --color-border, fond --color-surface, texte --color-ink -- jamais l'aplat --color-primary (lime) posé au premier jet. BoutonActionDangereuse lui-meme non reutilise (impose un dialogue de confirmation, ecarte par le desaccord #5) : seul son DESSIN est duplique. Detail : production-it5.revue.md.",
+			"Revue tech-lead PR (3e passage, sur la correction post-approbation), question portée à l'utilisatrice : sur une séance PAUSE, taper « Reprendre cette séance » quitte l'écran (onReprise = onEnregistree) sans avertir si quantité/prix ont déjà été tapés — rien de PERSISTÉ n'est perdu, seulement la saisie à l'écran. TRANCHÉ par l'utilisatrice (2026-08-14) : AUCUN avertissement — même registre que les autres sorties d'écran du produit (Annuler/Retour), reprendre n'est ni destructif ni irréversible au sens de CLAUDE.md § Dangerous Actions."
+		],
+		"open_questions": [
+			"RÉSOLU — la valeur de --color-scrim-menu est vérifiée dans tokens.garde.test.ts (describe « voile du tiroir de menu ») depuis it1 ; jamais retirée de cette liste à l'époque (revue du 2026-08-13). Trace gardée une itération, à retirer au prochain touché de ce fichier.",
+			"REPORTÉ — propriétaire : la prochaine feature qui rouvre CoquilleEcran.module.css — .burger/.sortie n'ont pas de cursor homogène avec les affordances inertes neuves de it1 production (cursor:default). Condition de réouverture : la prochaine itération, de n'importe quelle feature, qui rouvre ce fichier.",
+			"REPORTÉ — propriétaire : la première itération qui ouvre un DialogueConfirmation par-dessus MenuPrincipal, ou qui pose un 3e plan z explicite — DialogueConfirmation n'a aucun z-index propre (auto) et perdrait contre les plans 45/46 de MenuPrincipal.module.css. Injoignable aujourd'hui : MenuPrincipal.tsx enchaîne onFermer() avant toute navigation, menu et dialogue ne coexistent jamais. Condition de réouverture : ce jour-là, une échelle de plans z dans les tokens plutôt qu'une valeur de plus.",
+			"RÉSOLU — l'affordance manquante identifiée au raffinage de chronometre it8 (2026-08-13) est levée par le raffinage de production it5 (2026-08-14) : bouton « Reprendre » sur les lignes pause/terminée de Production, CA-LST-8/9. Détail : production-it5.plan.md."
+		]
+	}
+}

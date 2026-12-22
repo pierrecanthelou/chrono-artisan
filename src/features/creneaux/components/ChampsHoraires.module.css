@@ -1,0 +1,87 @@
+/*
+ * Rangée Début / Fin + « Durée comptée » -- canonique
+ * project/Atelier Artisan.dc.html l.448-452 (écran « Nouveau créneau »).
+ * Tokens uniquement -- src/styles/tokens/tokens.garde.test.ts balaie ce
+ * fichier.
+ */
+
+.groupe {
+	display: flex;
+	flex-direction: column;
+}
+
+.grille {
+	display: grid;
+	grid-template-columns: 1fr 1fr;
+	gap: var(--gap-10);
+}
+
+.colonne {
+	min-width: 0;
+}
+
+.libelle {
+	display: block;
+	margin-bottom: var(--gap-6);
+	font-family: var(--font-body);
+	font-weight: var(--weight-regular);
+	font-size: var(--text-10);
+	letter-spacing: var(--letter-spacing-micro);
+	text-transform: uppercase;
+	color: var(--color-ink-muted);
+}
+
+.champ {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: var(--size-input);
+	/* 16px : padding horizontal relevé tel quel (canonique l.449-450), même
+	   précédent que `.champFormulaire` de ReferenceField.module.css. */
+	padding: 0 16px;
+	font-family: var(--font-body);
+	font-weight: var(--weight-regular);
+	font-size: var(--text-15);
+	color: var(--color-ink);
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-field);
+}
+
+/* Champ fautif après une première tentative (CA-FRM-1) -- les DEUX champs
+   d'heure ensemble, jamais l'un sans l'autre (contrat de design §3.D). */
+.champEnErreur {
+	border-color: var(--color-alert);
+}
+
+.champ:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}
+
+/*
+ * Bloc « Durée comptée » (canonique l.452). 20px de marge haute repris par sa
+ * VALEUR via --inset-screen-side, pas par son sens d'origine -- même
+ * précédent que `.pied` de CoquilleEcran.module.css (« repris par sa VALEUR,
+ * pas par son sens d'origine »). 14px de padding haut -> --gap-14, exact.
+ */
+.dureeComptee {
+	margin-top: var(--inset-screen-side);
+	border-top: 1px solid var(--color-divider);
+	padding-top: var(--gap-14);
+	display: flex;
+	justify-content: space-between;
+	align-items: baseline;
+}
+
+.libelleDuree {
+	font-size: var(--text-13);
+	color: var(--color-ink-muted);
+}
+
+.valeurDuree {
+	font-family: var(--font-heading);
+	font-weight: var(--weight-semibold);
+	font-size: var(--text-20);
+	font-variant-numeric: tabular-nums;
+	color: var(--color-ink);
+}

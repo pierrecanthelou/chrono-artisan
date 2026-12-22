@@ -1,0 +1,12 @@
+/*
+ * Couche de tokens — point d'entrée unique.
+ *
+ * Toute feuille de style du produit consomme ces variables et n'écrit jamais une
+ * valeur littérale : `src/styles/tokens/tokens.garde.test.ts` balaie `src/**\/*.css`
+ * hors de ce répertoire et échoue sur le moindre hex / rgb() / hsl().
+ */
+
+@import './couleurs.css';
+@import './typographie.css';
+@import './dimensions.css';
+@import './mouvement.css';

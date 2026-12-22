@@ -1,0 +1,197 @@
+/*
+ * Écran Accueil — deux régions toujours affichées depuis l'itération 16
+ * (.claude/raffinage/chronometre-it16.plan.md §3.1/§3.5), « Nouvelle création »
+ * puis « Séances en cours ». Valeurs relevées sur project/Atelier Artisan.dc.html,
+ * tokens uniquement — `tokens.garde.test.ts` balaie ce fichier.
+ *
+ * Écarts entre éléments frères posés en `gap`, jamais en marges individuelles
+ * (doc de critères § 9) : `.corps` porte l'écart entre les deux `<section>`
+ * (`--gap-10`, budget §3.5) ; `.sectionFormulaire` porte celui, plus large, entre
+ * son en-tête, le champ, les raccourcis et le bouton (`--gap-14`) ; `.enTete`
+ * porte celui, plus resserré, entre le titre et le sous-titre.
+ */
+
+.corps {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	gap: var(--gap-10);
+	min-height: 0;
+}
+
+/* Région « Nouvelle création » (§3.1) — hauteur naturelle, ne grandit ni ne
+   rétrécit : le budget §3.5 la chiffre à somme fixe. */
+.sectionFormulaire {
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap-14);
+}
+
+/* Région « Séances en cours » (§3.1) — seule à grandir : `flex:1`/`min-height:0`
+   laissent `.ligneAction` (flex:1 lui aussi) consommer tout l'espace restant de
+   `.corps`. */
+.sectionZone {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	min-height: 0;
+}
+
+/* Placard — état vide de la zone d'occupants (§3.3, D5, D8) : occupe
+   l'emplacement d'une carte, jamais celui d'« Autre ». Non interactif :
+   aucune cible de 44px n'est due (texte seul, jamais un contrôle). */
+.placard {
+	flex: 1;
+	margin: 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+	border: 1px dashed var(--color-border);
+	border-radius: var(--radius-button);
+	font-family: var(--font-body);
+	font-size: var(--text-13);
+	color: var(--color-ink-muted);
+}
+
+.enTete {
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap-6);
+}
+
+.titre {
+	margin: 0;
+	font-family: var(--font-heading);
+	font-weight: var(--weight-semibold);
+	font-size: var(--text-26);
+	line-height: var(--line-height-title);
+	color: var(--color-ink);
+}
+
+.sousTitre {
+	margin: 0;
+	font-family: var(--font-body);
+	font-weight: var(--weight-regular);
+	font-size: var(--text-13);
+	color: var(--color-ink-muted);
+}
+
+/* L'aplat d'action plein (HeroEmptyAction, itération 2) et la carte de séance
+   active (ActiveSessionCard, itération 3) portent chacun leur propre flex:1 sur
+   eux-mêmes (contrat de design §3) : c'est le bouton qui remplit l'espace
+   restant de `.corps`, jamais un élément à hauteur fixe. Leur CSS respectif vit
+   dans HeroEmptyAction.module.css et ActiveSessionCard.module.css. */
+
+/* Regroupe l'élément primaire (HeroEmptyAction ou ActiveSessionCard) et le
+   SecondaryRowButton (« Autre », itération 5, CA-CHR-6/7/8) — empilés,
+   `--gap-10` entre eux (project/Atelier Artisan.dc.html l.180/l.190/l.218, pas
+   `--gap-14` : écart resserré propre à cette paire, contrat de design it5 §3).
+   `flex:1` : c'est ce groupe, et non plus HeroEmptyAction/ActiveSessionCard
+   seuls, qui remplit l'espace restant de `.corps` — SecondaryRowButton porte sa
+   propre hauteur fixe (--size-secondary-button, SecondaryRowButton.module.css),
+   c'est l'élément primaire qui absorbe le `flex:1 1 auto` intérieur au groupe. */
+.ligneAction {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	gap: var(--gap-10);
+	min-height: 0;
+}
+
+/* `.blocFrequents`, `.titreFrequents` et `.rangeePills` ont été retirées le
+   2026-08-28 avec le bloc « Les créations les plus courantes » (demande
+   utilisatrice, CA-CHR-4 abrogé). Le formulaire y gagne la hauteur du bloc :
+   un micro-libellé (--text-10), --gap-6 et une rangée de pastilles. */
+
+/* Zone d'action divisée (it12, CA-CHR-2 amendé) — 1er emplacement de
+   `.ligneAction` quand une séance est active : porte 1 à 3 `ActiveSessionCard`
+   empilés, `--gap-10` entre eux (même token que `.ligneAction`, contrat de
+   design it12 §3, aucun token neuf). `flex:1`/`min-height: --size-hero-min`
+   (196) : c'est ce conteneur, jamais `.ligneAction` seul, qui garantit le
+   plancher de hauteur en toute configuration — chaque occupant divise cet
+   espace via son propre `flex:1`, jamais `flex:none`. Depuis it14, l'enfant
+   direct n'est plus `.carte` mais `.enveloppe` (qui porte la croix de
+   fermeture) : ce sont `.enveloppe`/`.enveloppeCompacte` qui portent désormais
+   ce `flex:1` et ce plancher, la carte les recopiant à l'intérieur
+   (ActiveSessionCard.module.css). */
+.zoneOccupants {
+	display: flex;
+	flex-direction: column;
+	flex: 1;
+	gap: var(--gap-10);
+	min-height: var(--size-hero-min);
+}
+
+/* Fondu enchaîné de la zone quand la séance qui TOURNE change de place (it14,
+   demande utilisatrice 2026-08-24) — sans lui, la promotion en tête est une
+   permutation instantanée que rien n'annonce : deux cartes ont échangé leur
+   position, et l'œil ne sait pas laquelle il regarde.
+
+   DEUX noms d'animation strictement identiques, alternés par l'appelant à
+   chaque changement de tête : changer le NOM est ce qui relance l'animation.
+   Reposer la même classe ne relancerait rien (le navigateur ne redémarre pas
+   une animation dont le nom n'a pas changé), et remonter le sous-arbre pour
+   forcer le redémarrage ferait perdre le focus du bouton que l'artisane vient de
+   taper — c'est exactement ce que `CarteSeanceActive` répare par ailleurs.
+   `.fonduA`/`.fonduB` n'ont donc pas de contenu propre : c'est leur ALTERNANCE
+   qui porte l'information, pas leur définition.
+
+   Le creux, pas un simple fondu entrant : à l'ouverture de l'animation le DOM
+   porte DÉJÀ le nouvel ordre — un `opacity: 0 -> 1` se lirait comme une
+   apparition, jamais comme un échange. Le passage par un creux profond fait
+   lire les deux états comme un enchaînement. Un vrai fondu croisé (l'ancien
+   ordre s'efface pendant que le nouveau paraît) demanderait de RETENIR l'ordre
+   précédent le temps de la transition, donc d'afficher un état périmé pendant
+   260 ms sur un écran de chronomètre : refusé. */
+.fonduA {
+	animation: fonduZoneA var(--duration-fondu) ease-in-out;
+}
+
+.fonduB {
+	animation: fonduZoneB var(--duration-fondu) ease-in-out;
+}
+
+@keyframes fonduZoneA {
+	0% {
+		opacity: 1;
+	}
+	45% {
+		opacity: 0.08;
+	}
+	100% {
+		opacity: 1;
+	}
+}
+
+@keyframes fonduZoneB {
+	0% {
+		opacity: 1;
+	}
+	45% {
+		opacity: 0.08;
+	}
+	100% {
+		opacity: 1;
+	}
+}
+
+/* Même traitement que la pastille pulsée d'ActiveSessionCard : le mouvement
+   disparaît, jamais l'information — l'ordre reste le bon, il change juste sans
+   transition. */
+@media (prefers-reduced-motion: reduce) {
+	.fonduA,
+	.fonduB {
+		animation: none;
+	}
+}
+
+/* Message d'échec de bascule (KR-003) — sous la carte, jamais dans le bouton
+   (chronometre-it3.plan.md §3, réemploi verbatim du texte echec_creation). */
+.messageEchec {
+	margin: 0;
+	font-family: var(--font-body);
+	font-weight: var(--weight-regular);
+	font-size: var(--text-13);
+	color: var(--color-ink-muted);
+}

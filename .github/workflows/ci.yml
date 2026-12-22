@@ -1,0 +1,25 @@
+# Intégration continue minimale : la même porte que le hook de commit
+# (.claude/hooks/pre-commit-gate.sh), rejouée sur une machine qui n'est pas celle
+# qui a produit le code. Aucun déploiement : ce dépôt n'a pas de production.
+name: ci
+
+on:
+    push:
+        branches: [main]
+    pull_request:
+
+jobs:
+    porte-qualite:
+        runs-on: ubuntu-latest
+        timeout-minutes: 20
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: 22
+                  cache: npm
+            - run: npm ci
+            - run: npx prettier --check .
+            - run: npm run typecheck
+            - run: npx eslint .
+            - run: npx jest --ci --silent --coverage

@@ -1,0 +1,100 @@
+{
+	"bugs": [
+		{
+			"id": "BUG-059",
+			"date": "2026-08-16",
+			"feature": "catalogue",
+			"discovered_at": "iteration-4",
+			"symptom": "A l'issue du lot contrat de catalogue it4, code-knowledge.json mesurait 11 096 o pour un plafond de 10 240 o (docs/WORKFLOW.md § Budget de contexte) -- depassement non vu par le lot lui-meme, signale par la verification qa mode B.",
+			"root_cause": "Le lot avait bien code-knowledge.json dans sa liste de fichiers (ajout de KR-040), mais ni le plan (.claude/raffinage/catalogue-it4.plan.md) ni la definition de fini du lot ne demandaient explicitement de remesurer le budget du fichier apres l'ecriture -- seule la definition de fini DU PLAN GLOBAL le mentionnait, jamais lue par l'ouvrier du lot lui-meme.",
+			"fix": "Compaction editoriale de code-knowledge.json par l'orchestrateur (mots de liaison retires, mitigations des risques Fermes/Resolus resserrees a leur strict minimum -- KR-010/019/025/026/027 -- detail complet verifie present mot pour mot dans la specification.json de chaque feature d'origine avant coupe). Fichier ramene a 10 238 o. jest rejoue en entier apres coup (65 suites, 959 tests, 0 echec).",
+			"mitigation": "Tout lot qui ecrit dans un fichier sous plafond de budget de contexte (code-knowledge.json, specification.json d'une feature, CLAUDE.md+WORKFLOW.md) doit remesurer ce fichier (wc -c) dans sa PROPRE definition de fini, pas seulement dans celle du plan global -- sinon la verification qui l'attrape arrive apres coup, comme ici.",
+			"regression_test": "Aucun (defaut de processus documentaire, pas de code de production) -- aucun test automatise ne peut le voir ; la garde est la definition de fini du prochain plan qui touche un fichier a plafond serre.",
+			"severity": "minor"
+		},
+		{
+			"id": "BUG-060",
+			"date": "2026-08-17",
+			"feature": "chronometre",
+			"discovered_at": "iteration-10",
+			"symptom": "Apres livraison du lot 1 de l'iteration 10 (promotion-autre-avec-seance-active), la pastille pulsee restait affichee sur la seance repliee en ligne compacte (ActiveSessionCard, etat attenteAutre) alors que c'est Autre, desormais dans l'emplacement hero (HeroEmptyAction), qui tourne reellement -- signale par l'utilisateur en cours de revue, avant tech-lead PR.",
+			"root_cause": "pastilleActive = etat === 'enCours' || etat === 'attenteAutre' (ActiveSessionCard.tsx) datait d'avant it10 (desaccord #8 du plan it5) : correct tant que la carte gardait son gabarit plein en attenteAutre, jamais reexamine quand it10 a introduit le repli en ligne compacte -- la condition de pulsation n'a pas suivi le changement de qui represente 'quelque chose tourne' a cet emplacement. HeroEmptyAction, de son cote, n'avait jamais eu de mecanisme de pastille, meme pour son usage pre-existant (branche sans seance active, FormulaireCreation).",
+			"fix": "pastilleActive reduit a etat === 'enCours' seul dans ActiveSessionCard.tsx (attenteAutre ne pulse plus). HeroEmptyAction.tsx/.module.css gagnent une pastille pulsee (motif/keyframe copies de ActiveSessionCard.module.css), rendue uniquement a etat === 'autreActif' -- s'applique du meme coup a l'usage pre-existant sans seance active (coherence des deux branches, meme si hors du perimetre initial du lot).",
+			"mitigation": "Les contraintes non negociables d'un lot doivent etre relues a la lumiere des changements structurels du MEME lot (ici : le repli en ligne compacte change ce que 'pulse' signifie a cet emplacement), pas seulement recopiees telles quelles depuis l'iteration precedente.",
+			"regression_test": "src/features/chronometre/tests/ActiveSessionCard.test.tsx > 'rendu de l etat attenteAutre : gabarit compact, pastille figee, jamais aria-disabled' ; src/features/chronometre/tests/HeroEmptyAction.test.tsx > 'etat autreActif : ...' (assertion pastille) + assertions negatives sur bloque/pret/enCours ; src/features/chronometre/tests/EcranAccueil.test.tsx > 'depuis une seance active, Autre occupe le hero...'.",
+			"severity": "minor"
+		},
+		{
+			"id": "BUG-061",
+			"date": "2026-08-17",
+			"feature": "chronometre",
+			"discovered_at": "iteration-10",
+			"symptom": "Trouve en revue de PR tech-lead (1er passage) : au 1er comme au 3e emplacement de CarteSeanceActive.tsx, le bouton que l’artisane vient de taper (demarrer/arreter Autre, ou reprendre depuis la ligne compacte) disparait avec le focus dessus des que la bascule d'autreEnCours change le TYPE de composant rendu a cet emplacement -- React demonte le sous-arbre, le focus retombe sur document.body, sans restitution.",
+			"root_cause": "it10 fait permuter le COMPOSANT occupant le 1er et le 3e emplacement selon autreEnCours (HeroEmptyAction <-> ActiveSessionCard, SecondaryRowButton <-> ActiveSessionCard) -- avant it10, chaque emplacement gardait toujours le meme type de composant (seules ses props/classes changeaient), donc aucun demontage ne survenait jamais sur une bascule. Precedent deja connu du depot pour la meme classe de defaut : EcranProduction.tsx (production-it4 SS8-8, idSeanceSupprimeeRef) -- non applique par anticipation lors de l'ecriture du lot 1.",
+			"fix": "CarteSeanceActive.tsx gagne un ref sur le conteneur .ligneAction + un useEffect([autreEnCours, courante.statut]) qui, si document.activeElement === document.body, focalise le premier <button> du conteneur (toujours celui du 1er emplacement). Arme uniquement par un geste reel (2e passage de revue) : gesteEnCoursRef, mis a true dans des gestionnaires locaux (handleBasculer/handleBasculerAutre) qui enveloppent onBasculer/onBasculerAutre avant de les appeler -- jamais au montage ni sur un rafraichissement externe qui changerait ces props sans geste sur ce conteneur.",
+			"mitigation": "Tout emplacement dont la primitive rendue peut changer de TYPE selon une prop merite une revue explicite de restitution de focus avant livraison -- ne pas attendre la revue de PR pour le chercher, le precedent EcranProduction.tsx est deja dans le depot.",
+			"regression_test": "src/features/chronometre/tests/EcranAccueil.test.tsx > 'conserve le focus dans la ligne d action apres chaque bascule Autre, jamais sur document.body' (les 3 sens de bascule) et > 'ne force jamais le focus sur la carte au montage, meme avec une seance deja active' (non-regression du perimetre de l'armement).",
+			"severity": "major"
+		},
+		{
+			"id": "BUG-062",
+			"date": "2026-08-17",
+			"feature": "chronometre",
+			"discovered_at": "iteration-10",
+			"symptom": "Trouve en revue de PR tech-lead (1er passage) : --color-pill-on-attenuated (src/styles/tokens/couleurs.css) n'a plus aucun consommateur CSS depuis que le lot 1 a retire .piluleAttenteAutre (ActiveSessionCard.module.css) -- deux tests de tokens.garde.test.ts continuaient de mesurer un contraste qui ne se rend plus nulle part, un vert qui ne mesure plus rien.",
+			"root_cause": "Le retrait de .piluleAttenteAutre (consequence directe du repli en ligne compacte, it10) a rendu le token orphelin, mais src/styles/tokens/couleurs.css n'etait pas dans la liste de fichiers du lot -- personne n'avait la vue d'ensemble token -> consommateur au moment du retrait.",
+			"fix": "--color-pill-on-attenuated retire de couleurs.css ; les deux tests de contraste dedies retires de tokens.garde.test.ts (canauxRgba/composite conserves, reutilises par d'autres compositions du fichier).",
+			"mitigation": "Retirer une classe CSS qui consomme un token doit systematiquement declencher une verification grep du token lui-meme dans tout src/ -- pas seulement dans le fichier du lot.",
+			"regression_test": "Aucun (retrait de code mort, rien a regresser) -- la suite tokens.garde.test.ts complete reste verte sans ces deux tests.",
+			"severity": "minor"
+		},
+		{
+			"id": "BUG-063",
+			"date": "2026-08-18",
+			"feature": "chronometre",
+			"discovered_at": "iteration-10",
+			"symptom": "Trouve en revue de PR tech-lead (4e passage, sur l'ajout post-approbation du gabarit autreActif) : specification.json affirmait qu'accroche_aplat_it2_autre_actif restait affichee pour les etats bloque/pret/enCours de HeroEmptyAction -- faux, ces trois etats rendent un AUTRE texte (accroche_aplat_it2). La resolved_decision d'it2 sur le nom accessible compose (accroche+libelle) etait, elle, devenue fausse pour autreActif specifiquement, sans amendement.",
+			"root_cause": "Le gabarit autreActif ajoute apres l'approbation tech-lead a retire accroche du rendu de cet etat, mais la documentation (textes_exacts, resolved_decisions) ecrite dans le MEME geste n'a pas ete relue contre ce que le code fait reellement pour les AUTRES etats du meme composant -- l'annotation a suppose plutot que verifie.",
+			"fix": "textes_exacts.accroche_aplat_it2_autre_actif corrige (retiree du rendu dans TOUS les etats, pas seulement autreActif -- accroche_aplat_it2, texte distinct, sert bloque/pret/enCours). resolved_decisions it2 amendee (nom accessible desormais different pour autreActif). ACCROCHE_AUTRE_ACTIF annotee morte a l'appel dans CarteSeanceActive.tsx/FormulaireCreation.tsx, retrait structurel reporte en open_questions.",
+			"mitigation": "Toute annotation de contrat de design ecrite en meme temps qu'un changement de rendu doit citer explicitement CE QUE chaque etat voisin affiche reellement, jamais une formule generique (\"reste pour les autres etats\") qui suppose sans verifier.",
+			"regression_test": "Aucun test de code (defaut documentaire) -- src/features/chronometre/tests/HeroEmptyAction.test.tsx > 'etat autreActif : gabarit ligne d etat + nom + pilule, accroche absente du rendu' verifie deja le comportement reel ; la garde ici est la relecture de specification.json contre le code, faite en revue de PR.",
+			"severity": "major"
+		},
+		{
+			"id": "BUG-064",
+			"date": "2026-08-19",
+			"feature": "chronometre",
+			"discovered_at": "iteration-9",
+			"symptom": "Trouve en revue de PR tech-lead : code-knowledge.json (plafond serre 10 kio, 'ne remonte pas') mesure a 10 830 o, au-dessus du plafond -- meme defaut que BUG-059 (2026-08-16), sur le meme fichier. Le franchissement n'est pas cause par it9 (la modification de KR-019, un seul champ mitigation, n'ajoute que ~30 o) : le fichier etait deja au-dessus du plafond avant cette session, sans avoir ete remesure depuis sa derniere compaction connue.",
+			"root_cause": "Aucun geste anterieur (feature ou itération) n'a remesure code-knowledge.json apres y avoir ajoute des KR successifs -- meme cause racine que BUG-059 : la definition de fini du plan qui ecrit dans ce fichier ne force pas sa propre remesure, seule la definition de fini DU PLAN GLOBAL le mentionne.",
+			"fix": "26 entrees resserrees (risk+mitigation, meme discipline que la compaction initiale de BUG-059) -- aucune information structurante perdue, risque/mitigation/source conserves pour chacune. Fichier ramene a 10 088 o. jest rejoue en entier apres coup (69 suites, 1001 tests, 0 echec).",
+			"mitigation": "BUG-059 avait deja pose cette mitigation (remesurer dans la definition de fini DU LOT, pas seulement du plan global) -- visiblement pas encore appliquee partout. Ajout : tout ajout a code-knowledge.json doit etre suivi d'un wc -c immediat, pas differe a la prochaine revue de PR qui le remarquera par hasard.",
+			"regression_test": "Aucun (defaut de processus documentaire, pas de code de production) -- meme limite que BUG-059 : aucun test automatise ne peut le voir, la garde est la discipline de mesure au moment de l'ecriture.",
+			"severity": "minor"
+		},
+		{
+			"id": "BUG-065",
+			"date": "2026-08-19",
+			"feature": "catalogue",
+			"discovered_at": "iteration-7",
+			"symptom": "Releve par la QA en mode B : le test du critere 1 (EcranModele.test.tsx, 'modele actif : bouton Demarrer present...') asserte toHaveBeenCalledWith('Vache') mais pas toHaveBeenCalledTimes(1). Le critere dit 'appele une fois' ; le test ne le disait pas -- la garantie n'y tenait qu'implicitement, du fait qu'un seul clic est joue.",
+			"root_cause": "Un test ecrit pour prouver l'argument d'un appel, pas son unicite. Le critere portait les deux ; l'unicite etait couverte ailleurs (critere 6, useDemarrageModele.test.ts) et l'auteur s'est repose dessus, laissant le test du critere 1 plus faible que le critere qu'il nomme.",
+			"fix": "Ajout de expect(creerEtDemarrer).toHaveBeenCalledTimes(1) dans ce test, avec le commentaire du motif. src/features/catalogue/tests/EcranModele.test.tsx.",
+			"mitigation": "Un test dont le libelle nomme un critere doit asserter TOUT ce que le critere affirme -- l'unicite d'un appel ne se deduit pas du nombre de clics joues, elle s'asserte. Verification a l'auto-revue : relire chaque critere a cote du corps du test qui le porte, pas de son libelle.",
+			"regression_test": "src/features/catalogue/tests/EcranModele.test.tsx -- 'modele actif : bouton Demarrer present, appelle creerEtDemarrer avec le libelle exact, puis onDemarree' (le test corrige est sa propre garde).",
+			"severity": "minor"
+		},
+		{
+			"id": "BUG-066",
+			"date": "2026-08-19",
+			"feature": "catalogue",
+			"discovered_at": "iteration-7",
+			"symptom": "Trouve en revue de PR tech-lead : le bouton « Demarrer {nom} » du pied de la fiche interpole un nom de creation de longueur libre dans un <span> sans garde de troncature. Un nom long passe a la ligne, le bouton depasse --size-input, .pied grandit, et .ecran { overflow: hidden } coupe le bas de .contenu -- qui ne defile pas -- emportant le bouton Supprimer/Archiver de CA-CAT-5 juste au-dessus.",
+			"root_cause": "La feuille de style est une copie au pixel de BlocReprendreSeance.module.css, dont le libelle est la CONSTANTE STATIQUE 'Reprendre cette seance'. Le dessin a ete copie, la difference de nature du libelle (interpole vs statique) ne l'a pas ete. Le plan §7 classait meme le cas limite 'tres long' comme sans objet : c'est cette ligne du plan qui etait fausse, pas le code du lot.",
+			"fix": "Classe .libelleDemarrer (min-width:0, overflow:hidden, text-overflow:ellipsis, white-space:nowrap) dans EcranModele.module.css, portee par le <span> du bouton dans EcranModele.tsx. L'aria-label reste intact au caractere pres : l'ellipse est une troncature de rendu, pas du noeud texte.",
+			"mitigation": "Copier une feuille de style depuis un composant a libellé STATIQUE vers un composant a libellé INTERPOLE exige de rejouer la garde de troncature -- c'est ce que le prochain copieur doit lire, pas 'ajouter la CSS'. Huitieme occurrence de cette parade dans le depot (SecondaryRowButton, ActiveSessionCard, HeroEmptyAction, ShortcutPill, LigneCatalogue, LigneSeance, EcranCloture) : it8 recopiera ce meme dessin sur la ligne du Catalogue et doit la reporter.",
+			"regression_test": "src/features/catalogue/tests/EcranModele.test.tsx -- describe 'garde anti-collision du libelle Demarrer (BUG-066)' : regex sur le bloc .libelleDemarrer du fichier CSS, PLUS le contre-test qui prouve que le detecteur mord (patron ActiveSessionCard.test.tsx).",
+			"severity": "major"
+		}
+	]
+}

@@ -1,0 +1,100 @@
+{
+ "bugs": [
+  {
+   "id": "BUG-106",
+   "date": "2026-08-29",
+   "feature": "statistiques",
+   "discovered_at": "iteration-2",
+   "symptom": "Un marche et une boutique saisis le meme jour aux heures par DEFAUT (09:00-19:00) donnaient 10 h a l'un et 0 h a l'autre au rapport, la ligne servie dependant de l'ORDRE DE SAISIE. Total juste, donc CA-STA-5 vert : seule basculait la ventilation par ligne, le nombre que l’artisane lit.",
+   "root_cause": "dureesDePlageParCategorie triait sur debut SEUL — pas un ordre total. sort etant stable, deux plages de meme minute de debut gardent l'ordre de keys(PREFIXE_CRENEAU), donc de saisie, et le balayage donne toute l'intersection a la premiere. Le docbloc affirmait l'inverse ; la source l'exige (§ 14 pt 14 cas 10, « le seul partage independant de l'ordre de saisie »). Les 3 tests d'ordre-independance livres n'avaient que des debuts DISTINCTS, ou le tri est deja total.",
+   "fix": "comparerPlagesABalayer (utils/rapport.ts) : debut croissant, puis rang dans CATEGORIES_RAPPORT (rangDeCategorie lit le registre, jamais un index local). A debut egal le marche absorbe, ecrit dans le docbloc. Forme « soustraction + || » et non les if francs d'ordreCreneaux : non exporte, donc ses egalites de rang y seraient des mutants EQUIVALENTS.",
+   "mitigation": "QUELLE categorie absorbe est une convention de calcul, pas une regle metier — la source est muette sur deux creneaux de meme debut. Remonte pour arbitrage produit (partager plutot qu'attribuer) au lieu d'etre fige en silence, KR-066.",
+   "regression_test": "rapport.test.ts — « cas 8 ter — deux creneaux de MEME heure de debut » (les 2 permutations, valeurs exactes) et « cas 8 quater — l ordre CHRONOLOGIQUE prime sur l ordre du registre ». Sonde : sous l'ancien tri, cas 8 ter et lui seul rougit ; l'invariant CA-STA-5 reste vert, ce qui est le point.",
+   "severity": "major"
+  },
+  {
+   "id": "BUG-107",
+   "date": "2026-08-29",
+   "feature": "statistiques",
+   "discovered_at": "iteration-2",
+   "symptom": "Un rejet de sourcesPeriode (Dexie, quota, base fermee) figeait useRapportSemaine a 'chargement' pour de bon : le panneau Rapport rend null, donc un panneau BLANC permanent (§ Empty states), et la rejection s'echappait.",
+   "root_cause": "void .then(...) sans .catch() — seul chargement au montage du depot sans cette garde (usePeriodeExistante, useModeleExistant, EcranCatalogue, EcranVacances, useSeanceCourante la portent). Defaut deja paye une fois, PR it4 de chronometre.",
+   "fix": ".catch() sur la chaine, sous la MEME garde `annule`, repli sur RAPPORT_VIDE = agregerPeriode([], 0) — quatre lignes a zero DEMANDEES au calcul, jamais recopiees, l'intitule de semaine restant juste (il vient des bornes, calculees avant l'appel).",
+   "mitigation": "Patron d'EcranVacances / usePeriodeExistante, nomme dans le docbloc : l'ecran sait deja habiter un rapport sans une minute travaillee.",
+   "regression_test": "EcranStatistiques.test.tsx — « lecture de periode en echec : le panneau Rapport se degrade en rapport vide, jamais un panneau blanc ». Sonde : sans le .catch(), ce test et lui seul rougit. « Aucune rejection ne s'echappe » n'est PAS asserte, et c'est mesure : un process.on('unhandledRejection') ne voit rien depuis le realm jsdom de jest (sonde restee verte sur un Promise.reject nu) — l'assertion aurait ete verte quoi qu'il arrive. Motif ecrit dans le test.",
+   "severity": "major"
+  },
+  {
+   "id": "BUG-108",
+   "date": "2026-08-29",
+   "feature": "statistiques",
+   "discovered_at": "iteration-2",
+   "symptom": "brain/SeanceService.ts a atteint 881 lignes — au-dela du BLOQUEUR DE FUSION de 800 (WORKFLOW § Component size limits, KR-019). Seuil deja franchi sur main, aggrave de 66 lignes par le contrat sourcesPeriode.",
+   "root_cause": "Le fichier portait les types de donnees (docblocs longs par construction ici) ET l'interface + la file serialisante : chaque contrat ajoute grossit les deux moities.",
+   "fix": "Split MECANIQUE, service non re-decoupe : les 10 types de donnees partent avec leurs docblocs dans brain/seance/contrats.ts (213 l.) et sont re-exportes par SeanceService.ts, 881 -> 721 l. Aucun chemin d'import d'appelant ne change (44 modules), aucun comportement ne bouge.",
+   "mitigation": "6e split du meme contrat (apres bascules, demarrage, lectures, retrait, referencesClassees) : un fichier neuf, jamais un agrandissement continu. L'interface reste dans l'hote — c'est la facade. lectures.ts (789 l.) non touche.",
+   "regression_test": "Aucun (refactorisation sans changement de comportement) — la preuve est negative et complete : tsc vert sur les 44 appelants, suite entiere verte, aucun test modifie.",
+   "severity": "minor"
+  },
+  {
+   "id": "BUG-109",
+   "date": "2026-08-29",
+   "feature": "statistiques",
+   "discovered_at": "iteration-2",
+   "symptom": "Sur horloge REGRESSIVE et journee SANS creneau, Sigma lignes != totalMs : le retour anticipe D === 0 rend Sigma ventile = verseMs (negatif) quand totaliserJourMs plancher a zero. Le docbloc affirmait l'exactitude sans reserve.",
+   "root_cause": "BUG-104 vu de l'autre bout : max(unionPlagesMs([]), verse) se comporte en Math.max(0, ...) sans plage, ce que la ventilation ne reproduit pas.",
+   "fix": "AUCUN changement de calcul, delibere : aligner demanderait de decider A QUELLE ligne s'impute la ms manquante quand aucune plage ne peut la porter — arbitrage produit absent de la source. Le regime est NOMME dans le docbloc de ventilerJourMs, avec renvoi a l'open_question « plancher a zero ».",
+   "mitigation": "Le § 2 du plan interdit de rouvrir totaliserJourMs (BUG-104 ferme) ; le docbloc n'affirme plus l'exactitude sans reserve et pointe la question ouverte.",
+   "regression_test": "Aucun (defaut assume : le corriger serait trancher une regle metier absente de la source) — le regime nominal reste epingle a la ms par rapport.invariant-total.test.ts, sur les 11 cas de la table.",
+   "severity": "minor"
+  },
+  {
+   "id": "BUG-110",
+   "date": "2026-08-29",
+   "feature": "statistiques",
+   "discovered_at": "iteration-2",
+   "symptom": "Math.round(part * 100) ecrit DEUX fois dans VueRapport.tsx — le texte « NN % » et la largeur de la barre pouvaient diverger a la premiere retouche.",
+   "root_cause": "formaterPart() rendait la chaine entiere, donc la largeur ne pouvait pas la reutiliser et re-calculait l'arrondi.",
+   "fix": "Arrondi calcule UNE fois dans LigneDeRapport (const pourcentage), lu par les deux usages ; formaterPart disparait, la chaine se compose en JSX.",
+   "mitigation": "Docbloc du fichier : la seule arithmetique de cette vue est un arrondi d'AFFICHAGE, ecrit une fois par ligne.",
+   "regression_test": "VueRapport.test.tsx — « rend un total nul sans division par zero, quatre lignes a 0 min et 0 pourcent » (les quatre « 0 % » restent lus malgre les deux noeuds de texte du JSX). Aucun test d'egalite des deux usages : c'est la meme valeur, il n'y a plus rien a comparer.",
+   "severity": "minor"
+  },
+  {
+   "id": "BUG-111",
+   "date": "2026-08-29",
+   "feature": "statistiques",
+   "discovered_at": "iteration-2",
+   "symptom": "Le commentaire de VueRapport.module.css annoncait « les cinq classes de remplissage » ; le fichier en porte quatre, et quatre est CORRECT (aucune ligne Vacances).",
+   "root_cause": "Le commentaire suivait le registre (cinq categories) au lieu de suivre le fichier.",
+   "fix": "« QUATRE classes », avec la raison : les vacances ne sont pas du temps de travail et l'unite de leur bande n'est pas tranchee (KR-070). Une 5e classe serait du style mort faisant croire a une ligne rendue.",
+   "mitigation": "Le commentaire renvoie a l'open_question KR-070 plutot qu'a un compte.",
+   "regression_test": "Aucun (commentaire CSS) — la contrainte reelle est tenue par rapport.test.ts « rend exactement les quatre categories de temps, jamais vacances » et VueRapport.test.tsx « rend les quatre lignes dans l ordre du registre ».",
+   "severity": "minor"
+  },
+  {
+   "id": "BUG-112",
+   "date": "2026-08-29",
+   "feature": "statistiques",
+   "discovered_at": "iteration-2",
+   "symptom": "height: 5px en dur dans VueRapport.module.css (.piste) — seule dimension non tokenisee de la tranche, la ou la pastille voisine porte var(--size-dot-categorie).",
+   "root_cause": "Valeur relevee au canonique et posee directement dans le module, hors de la couche de tokens que le § 9 declare fermee.",
+   "fix": "Token --size-barre-rapport: 5px dans styles/tokens/dimensions.css, source citee (canonique l.338 et l.378, piste et remplissage a la meme valeur) ; .piste le consomme.",
+   "mitigation": "Token DISTINCT de --size-dot-categorie (9px) et le commentaire dit pourquoi : l'un dit une categorie sur un point, l'autre mesure une part sur une longueur.",
+   "regression_test": "tokens.garde.test.ts — « declare litteralement 5px, la valeur du canonique l.338 et l.378 » : une dimension posee dans un module CSS n'a aucun tsc derriere elle.",
+   "severity": "minor"
+  },
+  {
+   "id": "BUG-113",
+   "date": "2026-08-29",
+   "feature": "statistiques",
+   "discovered_at": "iteration-2",
+   "symptom": "Les trois role=tab partagent un aria-controls unique — ecart au motif WAI-ARIA « Tabs ». L'ecart est DELIBERE (CA-NAV-7, un seul panneau rendu) mais le docbloc ne justifiait que le panneau unique, pas le partage.",
+   "root_cause": "Le docbloc nommait la consequence sans nommer l'ecart qu'elle entraine.",
+   "fix": "Une phrase de docbloc dans EcranStatistiques.tsx, AUCUN code touche : viser un id absent serait une reference pendante annoncee a la synthese vocale, pire que le partage ; le rattrapage est aria-labelledby={idTab(ongletActif)}.",
+   "mitigation": "L'ecart est ecrit la ou un futur agent le lirait avant de « corriger » en montant deux panneaux masques, ce que CA-NAV-7 interdit.",
+   "regression_test": "EcranStatistiques.test.tsx — « une seule sortie (fleche), le titre Statistiques, trois onglets dont un seul aria-selected, un seul panneau » : c'est l'invariant du panneau unique qui tient l'ecart, et il est asserte.",
+   "severity": "minor"
+  }
+ ]
+}

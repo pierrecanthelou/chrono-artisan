@@ -1,0 +1,86 @@
+/*
+ * FicheModele — fiche lecture seule d'un modèle existant (CA-CAT-5).
+ * Tokens uniquement — src/styles/tokens/tokens.garde.test.ts balaie ce
+ * fichier.
+ *
+ * Nom/Prix : mêmes tokens visuels que les champs de saisie qu'ils
+ * remplacent en lecture seule (`ReferenceField` variante `formulaire` pour
+ * le Nom, `ChampMontant` pour le Prix — catalogue-it3.plan.md §3), jamais les
+ * composants de saisie eux-mêmes.
+ */
+
+.corps {
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap-14);
+}
+
+.libelleChampNom {
+	margin: 0 0 var(--gap-6) 0;
+	font-family: var(--font-body);
+	font-weight: var(--weight-medium);
+	font-size: var(--text-11);
+	letter-spacing: var(--letter-spacing-micro);
+	color: var(--color-ink-muted);
+}
+
+.champNom {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: var(--size-input);
+	padding: 12px 16px;
+	font-family: var(--font-body);
+	font-weight: var(--weight-semibold);
+	font-size: var(--text-15);
+	color: var(--color-ink);
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-field);
+}
+
+.texteVerrou {
+	margin: var(--gap-6) 0 0;
+	font-family: var(--font-body);
+	font-weight: var(--weight-regular);
+	font-size: var(--text-11);
+	line-height: var(--line-height-paragraph);
+	color: var(--color-ink-muted);
+}
+
+.libelleChampPrix {
+	display: block;
+	margin: 0 0 var(--gap-6);
+	font-family: var(--font-body);
+	font-weight: var(--weight-medium);
+	font-size: var(--text-10);
+	letter-spacing: var(--letter-spacing-micro);
+	text-transform: uppercase;
+	color: var(--color-ink-muted);
+}
+
+.champPrix {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: var(--size-input);
+	/* Symétrique, pas l'asymétrique `0 0 0 var(--gap-14)` de ChampMontant.module.css
+	 * (l.42) : ce champ n'a pas de case de suffixe séparée à sa droite, revue
+	 * tech-lead catalogue-it3, mêmes tokens que ReferenceField.module.css l.16. */
+	padding: 0 var(--gap-14);
+	font-family: var(--font-heading);
+	font-weight: var(--weight-semibold);
+	font-size: var(--text-26);
+	font-variant-numeric: tabular-nums;
+	color: var(--color-ink);
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-field);
+}
+
+.texteSousBouton {
+	margin: var(--gap-6) 0 0;
+	font-family: var(--font-body);
+	font-weight: var(--weight-regular);
+	font-size: var(--text-11);
+	line-height: var(--line-height-paragraph);
+	color: var(--color-ink-muted);
+}

@@ -1,0 +1,114 @@
+/*
+ * Vue « Moyennes » — canonique project/Atelier Artisan.dc.html l.373-384, rendu
+ * SEULEMENT (KR-051/013 : ni ses nombres ni ses textes). Contrat de design
+ * `.claude/raffinage/statistiques-it5.plan.md` § 3. Tokens uniquement --
+ * src/styles/tokens/tokens.garde.test.ts balaie ce fichier.
+ *
+ * La jauge est délibérément NEUTRE (nº 4/10 du registre des désaccords) :
+ * piste `--color-attenuated-surface`, remplissage `--color-ink-muted`,
+ * distingués au contraste de valeur, jamais à la teinte -- aucun `composes`
+ * depuis CategoriesData.module.css ni VueRapport.module.css.
+ */
+
+.vue {
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap-8);
+}
+
+.entete {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin: 0;
+	font-family: var(--font-heading);
+	font-size: var(--text-10);
+	font-weight: var(--weight-regular);
+	letter-spacing: var(--letter-spacing-micro);
+	text-transform: uppercase;
+	color: var(--color-text-attenuated);
+}
+
+.liste {
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap-8);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.carte {
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap-8);
+	padding: var(--gap-12) var(--gap-14);
+	background: var(--color-surface);
+	border: 1px solid var(--color-divider);
+	border-radius: var(--radius-field);
+}
+
+.ligneHaut {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--gap-8);
+}
+
+.identite {
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+}
+
+.nom {
+	margin: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+	font-size: var(--text-13);
+	font-weight: var(--weight-medium);
+	color: var(--color-ink);
+}
+
+.compte {
+	margin: 0;
+	font-size: var(--text-11);
+	font-weight: var(--weight-regular);
+	color: var(--color-ink-muted);
+}
+
+.duree {
+	flex-shrink: 0;
+	margin: 0;
+	font-family: var(--font-heading);
+	font-size: var(--text-20);
+	font-weight: var(--weight-semibold);
+	font-variant-numeric: tabular-nums;
+	text-align: right;
+	color: var(--color-ink);
+}
+
+.dureeVide {
+	color: var(--color-ink-muted);
+}
+
+.piste {
+	height: var(--size-barre-rapport);
+	border-radius: var(--radius-pill);
+	background: var(--color-attenuated-surface);
+	overflow: hidden;
+}
+
+.remplissage {
+	height: 100%;
+	border-radius: var(--radius-pill);
+	background: var(--color-ink-muted);
+}
+
+.notePied {
+	margin: 0;
+	font-size: var(--text-11);
+	color: var(--color-ink-muted);
+}

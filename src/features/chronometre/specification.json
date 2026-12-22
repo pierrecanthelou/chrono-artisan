@@ -1,0 +1,614 @@
+{
+	"feature": "chronometre",
+	"created_at": "2026-08-06",
+	"status": "in-progress",
+	"plan": {
+		"goal": "Permettre à l’artisane de chronométrer une séance de fabrication étalée sur plusieurs jours, depuis l'Accueil.",
+		"design_contract": {
+			"reference_canonique": "project/Atelier Artisan.dc.html — data-screen-label=\"Accueil\" (l.175-224). L'écran « Nouvelle séance » (l.294-313) est hors périmètre — voir implementation.resolved_decisions. Le canonique affiche encore « objet » dans son texte figé (non modifié) : le vocabulaire contractuel réel est « Création » depuis le raffinage de l'it1 (roadmap §0 décision 10) — le design fait foi sur le rendu visuel, pas sur ce mot précis.",
+			"tokens_nouveaux": {
+				"--color-text-attenuated": "#5C5844 — point ouvert n°6 du doc de critères, 5,09:1 sur --color-attenuated-surface (#DCDACB), remplace #83806A/2,8:1",
+				"--duration-fondu": "260ms (it14) — fondu enchaine de la zone d action au changement de premier occupant. Pose src/styles/tokens/mouvement.css, le fichier que dimensions.css s etait promis « le jour ou une deuxieme duree existe » ; --duration-swipe y demenage, valeur inchangee."
+			},
+			"tokens_reutilises": [
+				"--color-ground #ECEBE4",
+				"--color-surface #FFFFFF",
+				"--color-ink #494632",
+				"--color-ink-muted #6B6752",
+				"--color-primary #6C7C03",
+				"--color-text-on-primary #FFFFFF",
+				"--color-secondary #EC9F05",
+				"--color-text-on-secondary #332F1C",
+				"--color-attenuated-surface #DCDACB",
+				"--color-border rgba(73,70,50,.22)",
+				"--color-divider rgba(73,70,50,.14)",
+				"--radius-field 16px",
+				"--radius-hero-field 18px",
+				"--radius-button 18px",
+				"--radius-pill 999px",
+				"--size-touch-min 44px",
+				"it15 — --text-17, --font-heading, --weight-semibold, --line-height-numeral : le chrono de carte porte la typographie de NOMBRE du produit, comme le cumul du jour (BlocCumulJour). Aucun token neuf."
+			],
+			"primitives": {
+				"brain/components/CoquilleEcran": "it1 — seule primitive brain/ de la feature, chrome de navigation, affordance de sortie dérivée de `presentation`",
+				"features/chronometre/components/ReferenceField (variant hero)": "it1",
+				"features/chronometre/components/HeroEmptyAction": "it2 (CA-CHR-2/3) — plan validé, raffinage .claude/raffinage/chronometre-it2.plan.md",
+				"features/chronometre/components/ActiveSessionCard": "it3 (CA-CHR-5)",
+				"features/chronometre/components/ShortcutPill": "it4 (CA-CHR-4) — min-height 44px, jamais 38px comme le prototype",
+				"features/chronometre/components/SecondaryRowButton": "it5 (CA-CHR-6/8), variantes tone=\"neutral\"|\"gold-active\""
+			},
+			"textes_exacts": {
+				"titre_sans_nom": "Quelle création ?",
+				"souscroche_sans_ref": "Un petit pas aujourd'hui, un métier demain.",
+				"accroche_aplat_it2": "Chaque création commence par une séance.",
+				"accroche_aplat_it2_autre_actif": "Le temps qui n'est pas de la fabrication. -- retiree du rendu a it10 (2026-08-18) : plus affichee dans aucun etat. accroche reste rendue pour bloque/pret/enCours, avec accroche_aplat_it2 (texte distinct).",
+				"placeholder_reference": "vache, mobile forêt…",
+				"bouton_attenue": "Choisis un nom de création",
+				"bouton_actif": "Démarrer",
+				"echec_creation": "Échec de l'enregistrement. Réessaie. (texte arrêté au raffinage it2, rendu construit à l'it3 — role=\"alert\", --color-ink-muted, --text-13, entre ReferenceField et l'aplat)",
+				"bloc_frequents": "Les créations les plus courantes",
+				"bouton_autre_off": "Autre",
+				"bouton_autre_on": "Arrêter « Autre »",
+				"libelles_etat_carte": [
+					"En cours",
+					"En pause",
+					"En attente · autre en cours"
+				],
+				"libelle_etat_autre": "En cours (ligne d etat du gabarit autreActif de HeroEmptyAction, it10 2026-08-18 -- registre feature-local, autreActif n est pas un EtatCarteSeance)",
+				"nom_autre": "Autre (nom affiche au centre du gabarit autreActif, it10 2026-08-18 -- litteral, jamais une reference de seance)"
+			},
+			"etats_vides": "Aucun modèle connu (hasModels faux) : bloc « Les plus courants » masqué entièrement, le placeholder du champ Référence suffit comme amorce.",
+			"accessibilite": "Bouton atténué : aria-disabled=\"true\" + gestionnaire no-op, jamais disabled (reste annonçable au lecteur d'écran).",
+			"annexe_complete": ".claude/raffinage/chronometre-cadrage/tour1-ux.md"
+		},
+		"acceptance_criteria": [
+			"CA-CHR-1 — cumul de la journée affiché en très gros, toutes catégories confondues, à la minute, réactualisé tout seul toutes les 5 minutes tant que l'écran reste ouvert (it9 : ouvert = auSommet ET document visible, jamais pendant l'occultation OS) — jamais un compteur qui avance seconde par seconde (it6 ; rafraîchissement périodique amendé ADD-01, code it7 ; retour d'arrière-plan OS it9 ; complet aux features 6, 7, 9).",
+			"CA-CHR-2 — sans séance en cours, l'aplat d'action plein porte l'accroche et remplit l'espace disponible (it2)",
+			"CA-CHR-3 — Démarrer bloqué sans nom de création, bouton atténué qui nomme le manque (it2)",
+			"CA-CHR-4 — raccourcis vers au plus 5 créations les plus fréquentes, triées par fréquence décroissante, ≥ 44px (it4)",
+			"CA-CHR-5 — carte de séance en cours, état affiché = état interne après chaque bascule Pause/Reprendre (it3)",
+			"CA-CHR-6 — Production et Autre mutuellement exclusifs, jamais deux compteurs actifs simultanément (it5)",
+			"CA-CHR-7 — Autre actif = couleur propre #EC9F05/#332F1C (it5)",
+			"CA-CHR-8 — échange de rang des deux boutons de l'Accueil quand Autre tourne (it5)",
+			"CA-CHR-9 — mettre une séance en pause puis démarrer une séance pour une création différente : la première reste 'en pause' sans limite de nombre, une seule séance 'en cours' à la fois (comportement déjà livré it1-5 par construction — nouveau critère et test de non-régression au retour utilisateur ADD-01, 2026-08-13, it7)",
+			"CA-TEC-1 — thème déclare les échelles §9 sans valeur arbitraire ; instrument reformulé au cadrage : lint sur littéraux hex hors src/styles/tokens/ + test jest de garde (it1)",
+			"CA-TEC-2 — aucun style importé d'une bibliothèque de composants (it1)",
+			"CA-TEC-3 — chronomètre sur horodatages absolus, jamais un compteur incrémenté ; vérifié en simulation jsdom (horloge fake), pas en conditions d'appareil réel (it1)",
+			"CA-TEC-4 — séance en cours, temps Autre et catalogue survivent à la fermeture et au rechargement ; vérifié en simulation jsdom (remontage de composant + relecture de PersistenceService) (it1)",
+			"CA-TEC-5 — entièrement utilisable hors ligne (it1)",
+			"CA-TEC-6 — schéma Dexie versionné (it1)",
+			"CA-TEC-7 — installable, manifeste, icônes ; vérification réelle sur appareil Android/iOS hors jest, manuelle (it1)",
+			"CA-TEC-9 — artefact statique, aucune donnée sortante (it1)",
+			"CA-TEC-8 — budget de charge, mesuré à chaque livraison, pas seulement à l'it1",
+			"CA-CHR-10 — le cumul et l'état de la carte se relisent immédiatement au retour d'arrière-plan du système (verrouillage/déverrouillage), tant que l'écran reste au sommet, sans attendre le tic des 5 min (it9, 2026-08-18) ; étranglement réel du minuteur par l'OS non vérifiable en jsdom."
+		],
+		"brain_contracts": [
+			{
+				"type": "service",
+				"name": "Router",
+				"direction": "emits",
+				"notes": "creerRouter(routes: TableRoutes): { presenter(id), pousser(id), retour() }. Table injectée (src/routes.ts, lot de composition), jamais une constante de module. Affordance de sortie dérivée de presentation: 'racine'|'push'|'modale'. Aucune destination réelle livrée par chronometre : push et modale prouvés par test sur table fictive."
+			},
+			{
+				"type": "service",
+				"name": "SeanceService",
+				"direction": "emits",
+				"notes": "creerSeanceService({ persistance, bus, maintenant: Horloge sans valeur par défaut }). StatutSeance complet dès it1 (nouveau|demarre|pause|termine|archive). Seance.quantite/prixUnitaire nullable (saisis à la clôture, CA-FIN-2/-3). CibleChrono union discriminée ({type:'seance',idSeance}|{type:'autre'}), 2e membre implémenté à l'it5."
+			},
+			{
+				"type": "service",
+				"name": "PersistenceService",
+				"direction": "consumes",
+				"notes": "get/set/remove/keys async + nouvelle écriture transactionnelle multi-clés (nom exact fixé au raffinage it1), requise par creerEtDemarrer qui écrit seance/<id> et chrono/intervalle-actif atomiquement. Tout mock de test à mettre à jour."
+			},
+			{
+				"type": "service",
+				"name": "persistenceKeys.ts",
+				"direction": "emits",
+				"notes": "Constructeurs de clés (cleSeance, cleJournee...). Clé unique chrono/intervalle-actif portant l'exclusivité structurelle de CA-CHR-6."
+			},
+			{
+				"type": "event",
+				"name": "seance:creee",
+				"direction": "emits",
+				"payload": {
+					"idSeance": "string",
+					"reference": "string",
+					"instant": "number"
+				}
+			},
+			{
+				"type": "event",
+				"name": "chrono:demarre",
+				"direction": "emits",
+				"payload": {
+					"cible": "CibleChrono",
+					"debut": "number"
+				}
+			},
+			{
+				"type": "event",
+				"name": "chrono:arrete",
+				"direction": "emits",
+				"payload": {
+					"cible": "CibleChrono",
+					"debut": "number",
+					"fin": "number",
+					"jour": "JourISO",
+					"dureeMs": "number"
+				}
+			},
+			{
+				"type": "event",
+				"name": "seance:statut-change",
+				"direction": "emits",
+				"payload": {
+					"idSeance": "string",
+					"avant": "StatutSeance",
+					"apres": "StatutSeance"
+				}
+			},
+			{
+				"type": "event",
+				"name": "journee:maj",
+				"direction": "emits",
+				"payload": {
+					"idSeance": "string",
+					"jour": "JourISO",
+					"dureeMs": "number"
+				}
+			},
+			{
+				"type": "service",
+				"name": "brain/components/CoquilleEcran",
+				"direction": "emits",
+				"notes": "Seule primitive visuelle brain/ posée à l'it1 ; chrome de navigation, affordance de sortie dérivée de presentation."
+			}
+		],
+		"walking_skeleton": "L’artisane installe l'app, tape « vache », démarre le chrono, tue l'app, la rouvre — la séance est là, avec sa durée. Traverse : tokens CSS → Accueil (champ + bouton à 2 états) → brain/Router (table de routes injectée, push+modale prouvés par test, aucune destination réelle livrée) → brain/EventBus → SeanceService (horloge injectée sans défaut, écriture transactionnelle) → PersistenceService asynchrone → Dexie schéma v1 → service worker + manifeste → artefact construit et installable en local, prêt à déployer (le déploiement Cloudflare Pages est un geste humain, hors périmètre). Emporte l'outillage de construction (Vite, tsconfig strict, ESLint avec les règles hex-littéral et horloge-ambiante, Prettier, jest) et la table dorée (STATUTS/TRANSITIONS — raffinée à l'it1 ; LIBELLES_ETAT reporté à l'it3, sourcing § 1.3 initial invalide pour ce registre).",
+		"n": 16,
+		"iterations": [
+			{
+				"id": 1,
+				"goal": "Squelette global : l’artisane installe l'app, tape un nom de création, démarre le chrono, tue l'app, la rouvre — la séance est là, avec sa durée. Pose l'outillage de construction et les huit critères techniques du squelette (CA-TEC-1,2,3,4,5,6,7,9). Raffiné le 2026-08-07 : plan validé dans .claude/raffinage/chronometre-it1.plan.md.",
+				"status": "done"
+			},
+			{
+				"id": 2,
+				"goal": "L'Accueil sans séance en cours affiche son aplat d'action plein (HeroEmptyAction) avec l'accroche, et bloque Démarrer tant qu'aucun nom de création n'est saisi, en nommant ce qui manque (CA-CHR-2, CA-CHR-3) — jamais deux séances créées sur un double-clic (KR-009). Raffiné le 2026-08-07 : plan validé dans .claude/raffinage/chronometre-it2.plan.md.",
+				"status": "done"
+			},
+			{
+				"id": 3,
+				"goal": "Une séance en cours s'affiche en carte (ActiveSessionCard) et l’artisane bascule son état d'un geste — En cours ⇄ En pause (CA-CHR-5, partiel : l'état « en attente · autre en cours » arrive à l'it5). Raffiné le 2026-08-07 : plan validé dans .claude/raffinage/chronometre-it3.plan.md.",
+				"status": "done"
+			},
+			{
+				"id": 4,
+				"goal": "L’artisane remplit le champ Référence en un tap depuis un raccourci vers l'une de ses créations les plus fréquentes (CA-CHR-4), au plus 3. Plan : chronometre-it4.plan.md ; détail : chronometre-it4.revue.md.",
+				"status": "done"
+			},
+			{
+				"id": 5,
+				"goal": "L’artisane bascule sur « Autre » depuis l'Accueil dans les deux sens, sans jamais deux chronomètres à la fois (CA-CHR-6/7/8) ; le temps Autre est persisté (CA-TEC-4). Plan : chronometre-it5.plan.md ; détail : chronometre-it5.revue.md.",
+				"status": "done"
+			},
+			{
+				"id": 6,
+				"goal": "L'Accueil affiche, dans l'en-tête, la date du jour et le cumul du temps déjà travaillé aujourd'hui — fabrication et Autre confondus à ce stade, écoulé de l'intervalle actif inclus, jamais un ticker (CA-CHR-1). Raffiné le 2026-08-08 : plan validé dans .claude/raffinage/chronometre-it6.plan.md.",
+				"status": "done"
+			},
+			{
+				"id": 7,
+				"goal": "Le cumul du jour se réactualise tout seul toutes les 5 minutes tant que l'écran reste au sommet — jamais seconde par seconde (CA-CHR-1 amendé). Plan : chronometre-it7.plan.md ; détail : chronometre-it7.revue.md.",
+				"status": "done"
+			},
+			{
+				"id": 8,
+				"goal": "CA-CHR-9 — comportement déjà livré (it1-5), prouvé par un test de non-régression, aucun fichier de production touché. Plan : chronometre-it8.plan.md ; détail : chronometre-it8.revue.md.",
+				"status": "done"
+			},
+			{
+				"id": 9,
+				"goal": "Arrière-plan OS / visibilitychange -- au sommet et visible (useVisibilitePage, useSyncExternalStore) compose avec auSommet pour armer les hooks de rafraichissement deja caibles (useRafraichirAuRetour/useRafraichirPeriodiquement), aucun contrat brain/ touche. Raffine et valide le 2026-08-18 : plan .claude/raffinage/chronometre-it9.plan.md.",
+				"status": "done"
+			},
+			{
+				"id": 10,
+				"goal": "Quand Autre tourne pendant qu'une séance est en pause, Autre occupe le slot hero et la séance se replie en ligne compacte reprenable d'un tap (décision utilisateur 2026-08-17). Plan : chronometre-it10.plan.md ; détail : chronometre-it10.revue.md.",
+				"status": "done"
+			},
+			{
+				"id": 11,
+				"goal": "Le CTA d'ActiveSessionCard passe du bas de la carte à la droite de la ligne d'état, parité imposée à HeroEmptyAction.autreActif — retour utilisateur 2026-08-16, aucun changement de comportement. Plan : chronometre-it11.plan.md ; détail : chronometre-it11.revue.md.",
+				"status": "done"
+			},
+			{
+				"id": 12,
+				"goal": "L’artisane reprend d'un geste l'une des trois séances que la zone d'action de l'Accueil lui montre. La zone porte 1 à 3 séances 'demarre'/'pause' et divise sa hauteur à parts égales, hauteur TOTALE inchangée (CA-CHR-2 amendé 2026-08-23) ; au-delà de trois, les suivantes ne figurent que dans Production. Occupants restreints à {demarre, pause} — les 'nouveau' exigeraient un second geste (Démarrer), reporté. Ordre = celui de listerSeances() (CA-LST-1), aucune promotion de la séance en cours, seulement sa présence garantie. « Autre » en cours conserve le rendu it10/it11, aucune division (objet de l'it13). 1 lot feature, aucun fichier brain/. Raffiné et validé le 2026-08-23 : plan .claude/raffinage/chronometre-it12.plan.md.",
+				"status": "done"
+			},
+			{
+				"id": 13,
+				"goal": "Chaque carte de la zone d action divisee retrouve le dessin de la carte unique — pastille, mot d etat, reference, pilule — et la pilule perd le nom de la creation (point ouvert 16 (a)+(c), demande utilisatrice du 2026-08-23). Un seul gabarit reduit pour 2 et 3 occupants, hauteur de zone inchangee, aucun fichier brain/. Hors perimetre : 16 (b), (d), (e). « Autre prend une place » re-cible vers it14 a la porte humaine du 2026-08-24. Detail : iterations_log id 13 + chronometre-it13.plan.md / .revue.md.",
+				"status": "done"
+			},
+			{
+				"id": 14,
+				"goal": "Le bouton unique « Terminer la seance » disparait ; chaque carte porte sa croix de fermeture, coin superieur droit, qui passe SON identifiant (point 16 (b)). La seance qui TOURNE est toujours en tete de la zone, et un fondu enchaine annonce le changement de place (point 18). Utilisatrice 2026-08-24, sans comite : revue .claude/raffinage/chronometre-it14.revue.md.",
+				"status": "done"
+			},
+			{
+				"id": 15,
+				"goal": "Chaque carte porte le CHRONO de sa creation, vivant a la minute quand elle tourne et fige en pause (point 19), et se deplie sur DEUX lignes — etat + chip en haut, nom de reference en dessous, sur plusieurs lignes (point 20). Utilisatrice 2026-08-24, sans comite : revue .claude/raffinage/chronometre-it15.revue.md.",
+				"status": "done"
+			},
+			{
+				"id": 16,
+				"goal": "Le formulaire de creation est TOUJOURS affiche en haut de l'Accueil, hauteur reduite et bouton compact : l’artisane peut demarrer une creation alors que des seances sont deja ouvertes. L'ecran cesse de brancher sur « existe-t-il une seance courante », la zone porte de ZERO a trois seances, et le controle « Autre » a un proprietaire unique (la zone, jamais le formulaire). Point 16 (e) du doc de criteres + cavalier point 22 (LIMITE_PROPOSITIONS 5 -> 4). Plan : chronometre-it16.plan.md.",
+				"status": "done"
+			}
+		],
+		"known_risks": [
+			"KR-001 — double chronomètre : sans exclusivité structurelle, deux intervalles pourraient rester ouverts simultanément (CA-CHR-6). Mitigation : clé de persistance unique chrono/intervalle-actif.",
+			"KR-002 — horloge ambiante : Date.now()/new Date() lus directement dans un calcul de durée cassent CA-TEC-3 et le rendent non testable. Mitigation : horloge injectée sans valeur par défaut + règle ESLint no-restricted-syntax.",
+			"KR-003 — écriture non atomique entre le flush de la journée de travail et l'effacement de chrono/intervalle-actif lors d'une pause/arrêt : risque de double comptage du temps. Mitigation : écriture transactionnelle multi-clés ; ordre exact à trancher au raffinage de l'it3.",
+			"KR-009 — double soumission UI : deux clics/Entrée rapides (référence non vide) avant résolution de la première écriture déclenchent deux appels creerEtDemarrer, la seconde écriture écrasant chrono/intervalle-actif et laissant un enregistrement seance/<id> orphelin. Distinct de KR-001 (exclusivité au niveau schéma, après coup) et KR-003 (ordre d'écriture pause/arrêt, it3). Mitigation : verrou useRef<boolean> synchrone dans EcranAccueil, relâché en finally. Non-régression discriminante : EcranAccueil.test.tsx › \"deux Entree rapides...\" (le chemin clavier, où ReferenceField.handleKeyDown n'a aucune garde de présentation, isole réellement le useRef) — le cas \"deux clics rapides\" sur le bouton ne discrimine pas le useRef dans le harnais RTL actuel (trouvé en revue de PR it2).",
+			"KR-038 — useSeanceCourante.charger() n'avait aucune garde de séquence : les trois appelants existants de rafraichir() (soumettre/basculerSeance/basculerAutre) sont chacun verrouillés côté geste, donc deux charger() ne se chevauchaient jamais. Le rafraîchissement périodique (it7) est le premier appelant que rien ne verrouille : un tic émis avant un geste peut résoudre après lui et écraser l'état plus récent avec une donnée périmée. Mitigation : compteur de génération dans charger() (incrémenté à l'entrée, comparé après l'await, appliqué au corps ET au .catch() de l'effet de montage) — jamais un verrou, qui gèlerait le rafraîchissement si un geste échoue.",
+			"Poser un SECOND controle sur une surface qui EST deja un <button> : l imbriquer n est ni valide ni annoncable. Voir KR-062.",
+			"Un nombre qui AVANCE a l ecran fait rebrancher un rafraichissement de persistance sur le tic. Voir KR-063."
+		]
+	},
+	"implementation": {
+		"iterations_log": [
+			{
+				"id": 1,
+				"label": "walking-skeleton",
+				"completed_at": "2026-08-07",
+				"architecture_choices": [
+					"PersistenceService.ecrireAtomiquement(operations) : transaction Dexie tout ou rien. Cle unique chrono/intervalle-actif -- ce qui fait de l exclusivite CA-CHR-6 une propriete du SCHEMA, jamais une regle applicative.",
+					"Detail complet : .claude/raffinage/chronometre-it1.revue.md."
+				],
+				"deviations_from_plan": [],
+				"test_coverage": {
+					"unit": "86,17% (seuil 80%)",
+					"e2e": "installation PWA reelle et budget de charge sur appareil non verifies."
+				}
+			},
+			{
+				"id": 2,
+				"label": "aplat-action",
+				"completed_at": "2026-08-07",
+				"architecture_choices": [
+					"HeroEmptyAction a 3 etats (bloque/pret/enCours) : ne connait ni reference ni trim() -- EcranAccueil reste seul proprietaire de la saisie.",
+					"Detail complet : .claude/raffinage/chronometre-it2.revue.md."
+				],
+				"deviations_from_plan": [
+					"BUG-008/BUG-009 : test structurel CA-CHR-2 promis non ecrit, verrou useRef non discrimine, chemin clavier non couvert."
+				],
+				"test_coverage": {
+					"unit": "135/135 tests, 12 suites",
+					"e2e": "rendu reel de CA-CHR-2 non verifiable en jsdom."
+				}
+			},
+			{
+				"id": 3,
+				"label": "carte-seance-active",
+				"completed_at": "2026-08-07",
+				"architecture_choices": [
+					"Pointeur chrono/seance-courante, distinct de chrono/intervalle-actif (absent en pause) ; cleJournee(jour, idSeance) axe jour-premier pour le chemin chaud (KR-003).",
+					"KR-009 etendu cote service : file serialisante + precondition idempotente, distincte du verrou useRef du composant. cumulerIntervalle pure (perimetre de mutation), LIBELLES_ETAT en table doree.",
+					"Detail complet : .claude/raffinage/chronometre-it3.revue.md."
+				],
+				"deviations_from_plan": [
+					"RETOUR-COMITE : specification.json est tenu par l orchestrateur, jamais par un lot. BUG-010 (contraste ~3,37:1), BUG-011, BUG-012."
+				],
+				"test_coverage": {
+					"unit": "174/174 tests, 14 suites, 91,08%",
+					"mutation": "temps.ts 100% (7/7).",
+					"e2e": "rendu reel non verifie."
+				}
+			},
+			{
+				"id": 4,
+				"label": "raccourcis-frequents",
+				"completed_at": "2026-08-07",
+				"architecture_choices": [
+					"referencesFrequentes(limite) adossee a classerReferences (pure) : comptage sur toutes les cles seance/, archivees comprises, regroupement casse-insensible. frequences.ts entre au perimetre de mutation.",
+					"LIMITE_RACCOURCIS = 3, amende A LA PORTE HUMAINE (le comite avait raffine 5) : plafond de densite d ecran, conforme au « au plus 5 » de CA-CHR-4.",
+					"Detail complet : .claude/raffinage/chronometre-it4.revue.md."
+				],
+				"deviations_from_plan": [
+					"Critere #5 (ellipse) sans test structurel dedie, verifie par lecture de code en QA mode B."
+				],
+				"test_coverage": {
+					"unit": "188/188 tests, 17 suites",
+					"mutation": "frequences.ts 100% (18/18) ; temps.ts 100% (7/7).",
+					"e2e": "rendu reel des pilules verifie par calcul, pas par jest."
+				}
+			},
+			{
+				"id": 5,
+				"label": "bascule-autre",
+				"completed_at": "2026-08-08",
+				"architecture_choices": [
+					"demarrerAutre()/arreterAutre() : absorption reciproque de l intervalle actif -- reprendre()/creerEtDemarrer() absorbent une cible autre (KR-010), mais levent toujours sur une cible seance etrangere (absorption seance->seance = perimetre production). Cle cleAutre(jour,id), entite EntreeAutre, CibleChrono elargi.",
+					"SecondaryRowButton (primitive neuve) : deux tone + booleen inerte ORTHOGONAL. ActiveSessionCard.etat migre vers le registre brain EtatCarteSeance.",
+					"Detail complet : .claude/raffinage/chronometre-it5.revue.md."
+				],
+				"deviations_from_plan": [
+					"SeanceService.ts a 731 lignes, sous le bloqueur 800 -- surveille a it6. BUG-013/BUG-014/BUG-015 (minor)."
+				],
+				"test_coverage": {
+					"unit": "223/223 tests, 18 suites",
+					"mutation": "non applicable.",
+					"e2e": "rendu reel non verifie."
+				}
+			},
+			{
+				"id": 6,
+				"label": "cumul-jour",
+				"completed_at": "2026-08-08",
+				"architecture_choices": [
+					"SeanceService.cumulDuJour() : lecture pure, UNE seule lecture d horloge pour le jour affiche et l ecoule. totaliserJourMs/formaterDureeHeuresMinutes ajoutes a temps.ts (perimetre mutation).",
+					"CoquilleEcran gagne debutEnTete ; formaterDateCourte construit par composants numeriques, jamais new Date(chaine ISO) ; l horloge quitte l ecran.",
+					"Detail complet : .claude/raffinage/chronometre-it6.revue.md."
+				],
+				"deviations_from_plan": [
+					"SeanceService.ts franchit le BLOQUEUR de 800 lignes (821) -- split reporte hors perimetre, porte explicitement au commit.",
+					"BUG-016 (major) : cumulDuJour() isole par .catch(()=>null) dans le Promise.all de charger() -- motif reemploye par it12 pour listerSeances()."
+				],
+				"test_coverage": {
+					"unit": "259/259 tests, 21 suites, 94,09% lignes",
+					"mutation": "temps.ts 100% (23 mutants) ; frequences.ts 100% (18/18).",
+					"e2e": "rendu reel non verifie."
+				}
+			},
+			{
+				"id": 7,
+				"label": "rafraichissement-periodique-accueil",
+				"completed_at": "2026-08-13",
+				"architecture_choices": [
+					"useRafraichirPeriodiquement(actif, periodeMs, rafraichir) : hook feature-local, useRef + deux useEffect (Timer Safety regle 5, sur en StrictMode) -- symetrique de brain/useRafraichirAuRetour mais NON promu avant un vrai second consommateur. actif = auSommet, pas simplement monte.",
+					"Compteur de generation dans charger() (KR-038), jamais un verrou. Garde de non-effacement par setEtat fonctionnel -- trou revele a it12 : elle ne protege que le regime etabli, pas l amorcage (BUG-086).",
+					"Detail complet : .claude/raffinage/chronometre-it7.revue.md."
+				],
+				"deviations_from_plan": [
+					"QA mode B a trouve un trou reel apres la premiere livraison : la garde de generation du .catch() de montage n etait exercee par AUCUN test (mutation manuelle, 72/72 restaient verts). Corrige avant integration."
+				],
+				"test_coverage": {
+					"unit": "depot entier 56 suites, 796 tests, 0 echec.",
+					"component_e2e": "8/8 criteres verifies en mode B, 2 tours."
+				}
+			},
+			{
+				"id": 8,
+				"label": "exclusivite-seances-en-pause",
+				"completed_at": "2026-08-13",
+				"architecture_choices": [
+					"Chaine de test construite avec creerSansDemarrer/demarrer/pauser, la mise en pause obtenue par ABSORPTION interne a demarrer() -- jamais un pauser() explicite apres coup, no-op inoffensif qui rendrait le test vert sans rien prouver. Cardinalite verifiee par deux voies a chaque etape.",
+					"Detail complet : .claude/raffinage/chronometre-it8.revue.md."
+				],
+				"deviations_from_plan": [
+					"BUG-052 (majeur), revue tech-lead 1er tour : le describe CA-CHR-9 n assertait jamais le registre journee/ (le temps credite) -- un bug creditant la mauvaise seance serait reste indetecte. Assertions de grand livre ajoutees."
+				],
+				"test_coverage": {
+					"unit": "113 tests, 0 echec ; depot 56 suites, 801 tests.",
+					"component_e2e": "4/4 criteres (mode B) ; aucun test composant, rendu ecran explicitement « non verifie par personne »."
+				}
+			},
+			{
+				"id": 10,
+				"label": "promotion-autre-avec-seance-active",
+				"completed_at": "2026-08-18",
+				"architecture_choices": [
+					"CarteSeanceActive choisit seule la primitive de chaque emplacement selon autreEnCours : HeroEmptyAction (reemploye) au 1er, ActiveSessionCard en attenteAutre (gabarit compact) au 3e. Position et ordre de tabulation inchanges. Retour du 2026-08-18 : « Autre » et « Creation » ne different plus que par la couleur.",
+					"Detail complet : .claude/raffinage/chronometre-it10.revue.md."
+				],
+				"deviations_from_plan": [
+					"Cinq ecarts traces et fermes : perimetre elargi a HeroEmptyAction (BUG-060), perte de focus au slot-swap (BUG-061, major, corrigee par un ref arme sur un geste reel), token orphelin (BUG-062), texte declare livre sans l etre (BUG-063, major -- referme a it16)."
+				],
+				"test_coverage": {
+					"unit": "67 suites, 988 tests, 0 echec.",
+					"mutation": "sans objet.",
+					"component_e2e": "6/6 criteres (mode B) ; incident de propriete de fichiers signale et corrige (plan §5 amendement, BUG-060)."
+				}
+			},
+			{
+				"id": 9,
+				"label": "retour-arriere-plan-accueil",
+				"completed_at": "2026-08-18",
+				"architecture_choices": [
+					"useVisibilitePage() sur useSyncExternalStore (references stables au niveau module) -- zero useState/useEffect/minuteur. `ecranActif = auSommet && pageVisible`, calcule en ligne, injecte dans les trois hooks de rafraichissement, qui restent intacts. Nouveau CA-CHR-10 : aucun critere existant ne couvrait le retour d arriere-plan OS.",
+					"Detail complet : .claude/raffinage/chronometre-it9.revue.md."
+				],
+				"deviations_from_plan": [
+					"Quatre trouvailles de revue de PR, toutes fermees -- dont deux tests qui ne testaient rien (chemin de production reel non couvert ; hidden+visible coalesces par React dans un meme act()). KR-019 rouvert (EcranAccueil.tsx 414 l.), hors perimetre du lot."
+				],
+				"test_coverage": {
+					"unit": "69 suites, 1001 tests, 0 echec (13 tests dans le lot).",
+					"mutation": "sans objet.",
+					"component_e2e": "6/6 criteres (mode B, sonde de non-vacuite reproduite independamment)."
+				}
+			},
+			{
+				"id": 11,
+				"label": "cta-en-ligne-haute",
+				"completed_at": "2026-08-19",
+				"architecture_choices": [
+					"Wrapper .ligneHaut pose a l identique dans les deux .module.css, jamais partage (doctrine it10) ; garde anti-collision sur un span dedie .libellePilule. Proprietes inchangees a l octet pres.",
+					"Detail complet : .claude/raffinage/chronometre-it11.revue.md."
+				],
+				"deviations_from_plan": [
+					"§7 du plan portait un selecteur incoherent avec son §3 -- corrige a l execution, aucun ecart de comportement. Aucun fichier de parite inter-composants cree : assertions miroir."
+				],
+				"test_coverage": {
+					"unit": "69 suites, 1007 tests, 0 echec.",
+					"mutation": "sans objet.",
+					"component_e2e": "6/6 (mode B) ; position pixel reelle du CTA non verifiable (jsdom, meme statut que CA-CHR-2)."
+				}
+			},
+			{
+				"id": 12,
+				"label": "zone-action-divisee",
+				"completed_at": "2026-08-23",
+				"architecture_choices": [
+					"Densite decidee par le PARENT (seul a connaitre le nombre d occupants et autreEnCours), mappee vers .carte/.carteCompacte par l enfant -- aucune regle de compte en CSS.",
+					"nonTerminees pose en 4e entree du Promise.all EXISTANT : c est ce qui lui fait heriter de la garde de generation KR-038 et de la garde de non-effacement. basculer(cible) accepte une cible explicite. 0 fichier brain/.",
+					"Detail complet : .claude/raffinage/chronometre-it12.revue.md."
+				],
+				"deviations_from_plan": [
+					"Perimetre elargi d UN fichier (src/tests/App.test.tsx portait une assertion codant le contrat d AVANT it12) ; critere #8 prouve au CLIC seulement, le chemin clavier etant irreproductible en jsdom (test scinde plutot que maquille).",
+					"Revue de PR : NON APPROUVE au 1er tour. Major BUG-086 -- listerSeances() qui rejette AU MONTAGE laissait la zone VIDE pendant qu un chronometre tourne. BUG-087/088/089 corriges, deux points portes en open_questions sans correctif."
+				],
+				"test_coverage": {
+					"unit": "87 suites, 1306 tests, 0 echec (porte rejouee a chaque tour).",
+					"e2e": "5 points du §7 restent non verifiables en l etat, recopies dans la revue."
+				}
+			},
+			{
+				"id": 13,
+				"label": "carte-reduite-etat-action",
+				"completed_at": "2026-08-24",
+				"architecture_choices": [
+					"Branche fusionnee d it12 SCINDEE : attenteAutre gele dans LigneAttenteAutre, densite === 'compacte' redessinee a cote. UN SEUL gabarit reduit pour 2 ET 3 occupants, densite binaire : le point 16 (a) demande le MEME dessin, pas un qui change avec le compte -- et le palier moyen ne tenait pas (100 > 93).",
+					"La pilule reste un <span> sans onClick, role ni tabindex : l action du point 16 est un LIBELLE, pas une seconde cible < 44 px DANS une cible (CA-A11Y-2).",
+					"Detail complet : .claude/raffinage/chronometre-it13.revue.md."
+				],
+				"deviations_from_plan": [
+					"Report d it12 ferme EN SENS INVERSE : la fusion .carteAttenteAutre / .carteCompacte, annoncee « pour it13 », est REJETEE et les deux commentaires qui la promettaient sont partis dans le lot.",
+					"FAUX VERT nomme d avance et toujours ouvert (KR-060) : jsdom ne rend ni overflow ni text-overflow, CA-CHR-5 n est PAS compte verifie au palier compact avant la porte humaine."
+				],
+				"test_coverage": {
+					"unit": "87 suites, 1310 tests, 0 echec -- porte rejouee trois fois. Mutation sans objet, verifie SUR LE DIFF.",
+					"e2e": "PORTE HUMAINE (KR-060) : mot d etat lisible et non tronque, quatre blocs tenus sur ~362 px, a 2 ET 3 occupants."
+				}
+			},
+			{
+				"id": 14,
+				"label": "croix-de-cloture-par-carte",
+				"completed_at": "2026-08-24",
+				"architecture_choices": [
+					"ENVELOPPE plutot qu un controle imbrique : la carte EST un <button>, la croix ne peut pas vivre dedans -- .enveloppe position:relative, deux soeurs, aucun z-index (KR-036, KR-062).",
+					"onTerminerSeance prend un idSeance : chaque carte passe le SIEN. Le bouton unique ne savait viser que `courante`, que rien ne designe a 2 ou 3 occupants.",
+					"Promotion de la seance qui TOURNE en tete (point 18) : `promouvoirEnCours`, pure, composee avec la selection en UN point de sortie. Deplace UNE carte, ne retrie pas. Fondu par deux classes et deux @keyframes alternees, etat ajuste PENDANT le rendu -- jamais un useEffect.",
+					"Detail complet : .claude/raffinage/chronometre-it14.revue.md."
+				],
+				"deviations_from_plan": [
+					"Aucun plan de comite : tranche arbitree directement par l utilisatrice le 2026-08-24. Le point 18 renverse le desaccord #4 du plan it12 -- la source est la decision, ecrite au doc de criteres AVANT d etre codee.",
+					"Trois elargissements de perimetre, chacun sur une promesse deja ecrite : decoupe vers GabaritsSeance.tsx, pose de src/styles/tokens/mouvement.css, scission de bug_history.json a son plafond.",
+					"Consequence assumee, epinglee : pauser la carte promue la fait REDESCENDRE a son rang chronologique. Si la derniere seance TRAVAILLEE doit rester en tete, c est un autre critere, pas un correctif.",
+					"Revue de PR : NON APPROUVE au 1er tour (BUG-090 major, anneau de focus lime sur lime ; BUG-091), APPROVE au 2e."
+				],
+				"test_coverage": {
+					"unit": "87 suites, 1334 tests, 0 echec ; 100 % sur les composants touches. Trois tests portent la tranche : les TROIS croix cliquees pour trois identifiants DISTINCTS ; la seance qui tourne est la PLUS ANCIENNE des trois ; le fondu alterne ses classes sur trois bascules.",
+					"e2e": "App.test.tsx tape « Terminer la seance vache » de bout en bout. PORTE HUMAINE (KR-060)."
+				}
+			},
+			{
+				"id": 15,
+				"label": "chrono-de-la-creation-et-carte-deux-lignes",
+				"completed_at": "2026-08-24",
+				"architecture_choices": [
+					"Le chrono N ACCUMULE RIEN : `dureeFabricationVueMs` (temps.ts, pure, perimetre de mutation) rejoue une soustraction entre deux instants absolus. Un onglet qui a dormi rend la bonne duree sans avoir tique. Le tic NE LIT RIEN : `useHorlogeCourante` echantillonne l horloge et re-rend, sans une lecture -- sinon x5 sur une charge deja sous surveillance (CA-TEC-8, KR-063).",
+					"`SeanceService.maintenant()` -- SEUL membre synchrone du contrat, et c est ce qui referme KR-002 : le seul « maintenant » legitime est celui que le service utilise deja pour ECRIRE. `totalFabricationMs: null` = NON LU, la carte n affiche rien plutot qu un « 0 min » faux.",
+					"CarteCompacte + CartePleine FUSIONNENT en `CarteSeance` : meme structure demandee, elles ne differaient plus que par trois noms de classe. `flex: 1 0 auto` sur l enveloppe compacte -- grandir oui, RETRECIR jamais.",
+					"Detail complet : .claude/raffinage/chronometre-it15.revue.md."
+				],
+				"deviations_from_plan": [
+					"Aucun plan de comite. Points 19 et 20 livres ensemble : le second FAIT DE LA PLACE au premier. Conflit chip / croix tranche par l utilisatrice AVANT ecriture.",
+					"La DUREE n entre PAS dans le nom accessible du bouton, qui nomme l ACTION du tap. Contrepartie assumee : un lecteur d ecran ne l annonce pas. Portee en question ouverte.",
+					"Le cumul du JOUR et la duree d une CARTE peuvent afficher le meme texte : assertions d en-tete ancrees sur `.cumul` -- un getAllByText(...)[0] passerait au vert en lisant la mauvaise valeur (KR-061).",
+					"Revue de PR : NON APPROUVE au 1er tour, 2 major. BUG-092 -- deux porteurs de la meme reserve de croix s additionnaient, la garde CSS etait VERTE en epinglant chaque jambe ISOLEMENT. BUG-094 -- `instantLecture` preleve APRES le Promise.all mettait la latence entre les deux moities de la paire : le chrono pouvait RECULER, et aucun test ne pouvait le voir."
+				],
+				"test_coverage": {
+					"unit": "89 suites, 1355 tests, 0 echec ; 100 % sur les fichiers neufs et touches. Trois tests portent le poids : le chrono avance SANS que listerSeances soit rappele ; un appel unique apres une heure vaut soixante appels espaces ; 1 minuteur en pause contre 2 en cours.",
+					"mutation": "100 % -- 238 tues, 0 survivant, 0 RuntimeError. temps.ts : 35 mutants notes (23 a it6, 6 a la pose), AUCUN fichier en recul. `break` inchange a 90.",
+					"e2e": "PORTE HUMAINE (KR-060). Compromis explicite : un debordement VISIBLE plutot qu une troncature silencieuse -- ~413 px demandes pour ~650 disponibles."
+				}
+			},
+			{
+				"id": 16,
+				"label": "le-formulaire-ne-disparait-plus",
+				"completed_at": "2026-08-24",
+				"architecture_choices": [
+					"L ecran CESSE DE BRANCHER sur « existe-t-il une seance courante » : deux <section aria-label> rendues INCONDITIONNELLEMENT, le ternaire tombe. Le defaut du 2026-08-23 (cloturer la seance en avant faisait disparaitre les autres) tombe SANS correctif propre -- il etait une consequence du branchement. Critere #2 pose la garde (veto QA D13).",
+					"`HeroEmptyAction` gagne un SECOND GABARIT (`compact`) plutot qu un `tone` sur SecondaryRowButton : le bouton porte `bloque`/aria-disabled (CA-CHR-3) et `enCours`/aria-busy (KR-009), absents du bouton secondaire -- les y rapatrier dupliquerait la machine a etats. Geometrie identique, aucun token neuf.",
+					"« Autre » a un PROPRIETAIRE UNIQUE -- la zone, jamais le formulaire (veto D4) ; sans lui, deux « Autre » et deux « Démarrer » cohabitaient. `conteneurRef` reste sur .ligneAction, JAMAIS remonte sur .corps (D7) : querySelector('button') y attraperait le Demarrer du formulaire.",
+					"Les deux noms de region sont FIGES par le plan : ancres within() de tous les tests (KR-061). `screen.*` non ancres : 174 -> 0. `courante` devient nullable, ce qui rend atteignable un etat NEUF -- « Autre » en cours ET zero occupant (D8) ; la zone sans occupant porte un placard a l emplacement d une CARTE, jamais un blanc.",
+					"Detail complet : .claude/raffinage/chronometre-it16.revue.md."
+				],
+				"deviations_from_plan": [
+					"Budget de hauteur a MARGE NULLE assumee -- 741 px demandes pour 741 disponibles, contrepartie du rejet D2 (replier les raccourcis des qu une seance tourne = un retrait de valeur maquille en repli de mise en page, decision PM). Le critere #8 est une SOMME DE TOKENS, pas une preuve de rendu. PORTE HUMAINE TENUE : tenue d ecran verifiee sur appareil le 2026-08-24, a 0/1/2/3 occupants, avec et sans « Autre ».",
+					"REGRESSION echappee a la porte de feature : le lot B n a joue que `jest src/features/chronometre` (182 tests) ; src/tests/App.test.tsx attendait encore le nom accessible COMPOSE du bouton Demarrer. Vue par l integrateur sur la suite complete. Fichier liste dans AUCUN lot, rattache au lot B par la regle de repli d appartenance -- juge legitime par la QA. RETOUR-COMITE : un lot qui touche un libelle partage doit grepper tout src/ avant de se declarer fini.",
+					"Ambiguite du plan tranchee par le lot contrat : `autreActif` n a JAMAIS lu `accroche` (son nom est `{libelle} · Autre, en cours` depuis it10). Le repli sur le libelle seul ne concerne donc que bloque/pret/enCours -- la suppression d ACCROCHE_AUTRE_ACTIF est SANS EFFET DE BORD. BUG-063 clos.",
+					"Trois tests ont CHANGE DE SENS, pas ete supprimes (BUG-013 et deux tests de rafraichissement dont le signal d attente etait le bouton Demarrer, qui ne varie plus avec l etat de la zone -- D14). Les trois epinglent encore un comportement reel, verifie un par un par la QA.",
+					"D9 REPORTE (retrait d accroche, renommage de HeroEmptyAction) : celui-ci ELARGIT la signature sans casser un appelant, ce qui n ouvre pas la refonte. D10 et D11 amendent CA-CHR-2 et CA-CHR-8 -- a porter au doc de criteres."
+				],
+				"test_coverage": {
+					"unit": "90 suites, 1368 tests, 0 echec -- portes REJOUEES par la QA en mode B, aucun compte rendu pris pour acquis. EcranAccueil.tsx a 371 lignes (< 400, KR-019). Le test qui porte le poids : HeroEmptyAction.test.tsx pose un CONTROLE POSITIF a cote des deux « onDemarrer non appele » -- sans lui, les deux passeraient au vert sur un composant qui n appelle jamais rien.",
+					"mutation": "SANS OBJET, verifie SUR LE DIFF : aucun fichier du perimetre mute (src/brain/utils/temps.ts) n y apparait. Aucune valeur metier ajoutee. LIMITE_PROPOSITIONS = 4 est une constante de mise en page (point 22), ni registre ni table doree.",
+					"e2e": "App.test.tsx tape le Demarrer compact de bout en bout. PORTE HUMAINE (KR-060) TENUE : tenue d ecran verifiee sur appareil le 2026-08-24, a 0/1/2/3 occupants, avec et sans « Autre » — le budget a marge nulle passe. Contraste reel du placard confirme au meme moment (CA-A11Y-1)."
+				}
+			}
+		],
+		"resolved_decisions": [
+			"RETOUR UTILISATRICE 2026-08-28 (hors iteration, 0.3.14) : le bloc de raccourcis « Les creations les plus courantes » est RETIRE de l'Accueil et CA-CHR-4 ABROGE (doc de criteres § 14 point 25). Ne pas le reproposer : la rangee ne se resserrait PAS sur la frappe et l'utilisatrice ne s'en servait pas. Ce qui reste est le menu d'autocompletion (CA-CAT-4), qu'elle avait demande le 2026-08-21. useReferencesFrequentes ne lit plus que suggestionsCatalogue() et perd son parametre limite ; LIMITE_RACCOURCIS disparait (LIMITE_PROPOSITIONS, sans rapport, reste). Police : Cormorant sort, Jost partout (§ 14 point 24).",
+			"Écran « Nouvelle séance » retiré du périmètre de chronometre, réassigné à production (4) — aucun CA-CHR ne le cite, déclencheur non câblé dans le design canonique, entrée réelle = CA-LST-5.",
+			"CA-CHR-6+7+8 regroupées en it5 : trois facettes d'un même événement (bascule Autre), pas trois comportements indépendants.",
+			"CA-CHR-1 programmée après CA-CHR-6/7/8 (it6) : démonstration honnête sur deux catégories, pas une somme à un terme.",
+			"Point ouvert n°6 du doc de critères tranché : --color-text-attenuated:#5C5844 (5,09:1 sur #DCDACB), option (a) — foncer le libellé, pas l'aplat.",
+			"CA-TEC-1 : instrument reformulé (lint hex + garde jest CSS) au lieu de Tailwind, écarté par la décision roadmap #6 déjà actée — ne rouvre pas cette décision.",
+			"Primitives visuelles feature-locales par défaut (src/features/chronometre/components/) ; promotion vers brain/components/ seulement au 1er consommateur d'une AUTRE feature. Seule primitive brain/ à l'it1 : CoquilleEcran.",
+			"Exclusivité CA-CHR-6 posée comme propriété du schéma de persistance (clé unique chrono/intervalle-actif), jamais une règle applicative vérifiée après coup.",
+			"Router construit avec une table de routes injectée (creerRouter(routes)), jamais une constante de module : push et modale prouvés par test sur table fictive, aucune destination réelle livrée par chronometre.",
+			"Horloge sans valeur par défaut, câblée en ESLint plutôt que laissée à la seule convention de revue — voir KR-002 (code-knowledge.json).",
+			"Vocabulaire contractuel : « Objet » devient « Création » (roadmap §0 décision 10, 2026-08-07). Canonique affiche encore « objet » (texte figé) — écart assumé.",
+			"Raffinage it1 (2026-08-07), 6 arbitrages, dont deux qui tiennent encore : ecrireAtomiquement tout-ou-rien, rejet relaye jamais catche ; service worker network-first sur le document / cache-first sur les assets hashes. Detail : chronometre-it1.plan.md §8 + .revue.md.",
+			"Raffinage it2 (2026-08-07), 5 arbitrages, dont deux qui tiennent encore : nom accessible de HeroEmptyAction COMPOSE (accroche + libelle) ; verrou anti-double-soumission en useRef synchrone jamais useState, relache en finally (KR-009). Detail : chronometre-it2.plan.md §8 + .revue.md.",
+			"Raffinage it3 (2026-08-07), 8 arbitrages, dont ceux qui tiennent encore : chrono/seance-courante distinct de chrono/intervalle-actif (KR-001) ; ordre d ecriture de pauser, intervalle EN DERNIER (KR-003) ; LIBELLES_ETAT a la table doree. Detail : chronometre-it3.plan.md §8 + .revue.md.",
+			"Raffinage it4 (2026-08-07) : frequences.ts entre au perimetre du score de mutation bien que hors des 3 categories nommees ; decouverte KR-010, non atteignable avant production, tranche a it5. Detail : chronometre-it4.plan.md §8 + .revue.md.",
+			"Raffinage it4, amendé au porte 2 (directive utilisateur sur la maquette) : LIMITE_RACCOURCIS=3, pas 5 -- densité d'écran. Conforme à CA-CHR-4 (plafond, pas un compte fixe). Détail : chronometre-it4.revue.md.",
+			"Raffinage it5, 5 arbitrages, dont celui qui tient encore : CA-CHR-8 tranche comme une permutation de CONTENU, jamais un reordonnancement DOM. Detail : chronometre-it5.plan.md §8 + .revue.md.",
+			"Raffinage it6 (2026-08-08), 7 arbitrages, dont ceux qui tiennent encore : le cumul du jour inclut l ecoule de l intervalle actif, recalcule aux rafraichissements, JAMAIS un ticker ; date construite par composants numeriques, jamais new Date(chaine ISO). Detail : chronometre-it6.plan.md §8 + .revue.md.",
+			"Raffinage it7 (2026-08-13), 4 arbitrages, dont celui qui tient encore : « l ecran reste ouvert » (CA-CHR-1) = actif AU SOMMET de la pile, pas simplement monte. Detail : chronometre-it7.plan.md §8 + .revue.md.",
+			"Raffinage it8, 3 arbitrages, dont celui qui tient encore : le test composant propose par l UX a ete retire par elle-meme au tour 2, le test brain/ couvrant deja le risque — d ou l absence assumee de test d ecran sur CA-CHR-9. Detail : chronometre-it8.plan.md §8 + .revue.md.",
+			"Raffinage it10 (2026-08-17), 3 arbitrages : « Autre » devient l action principale avec seance active — ECART ASSUME au rendu canonique, decision utilisateur ; puis retour du 2026-08-18, « Autre » et « Creation » ne different que par la couleur. Detail : chronometre-it10.plan.md §8 + .revue.md.",
+			"Raffinage it9, 2 arbitrages : arriere-plan OS ferme par useVisibilitePage (ecranActif = auSommet && pageVisible), aucun contrat brain/ touche, nouveau CA-CHR-10. Detail : chronometre-it9.plan.md §8 + .revue.md.",
+			"Raffinage it11, 5 arbitrages, dont deux qui tiennent encore : test de parite inter-composants REJETE, assertions miroir ; wrapper .ligneHaut copie a l identique, jamais partage. Detail : chronometre-it11.plan.md §8 + .revue.md.",
+			"Raffinage it12 (2026-08-23), 7 arbitrages, dont ceux qui tiennent encore : occupants restreints a {demarre, pause} ; .carteCompacte (flex:1) distincte de .carteAttenteAutre (flex:none), densite decidee par le parent. La promotion en tete, refusee ici sur veto QA, est renversee a it14. Detail : chronometre-it12.plan.md §8 + .revue.md.",
+			"Raffinage it13 (2026-08-24), porte humaine : it13 re-ciblee sur le redessin des cartes (point 16 (a)+(c)) ; « Autre prend une place » repart en it14. Detail : chronometre-it13.plan.md.",
+			"Raffinage it13 : UN SEUL gabarit reduit en rangee pour 2 ET 3 occupants, densite reste binaire — le palier moyen a --text-26 ne tient pas (14+14+36+10+26 = 100 > 93). §8 desaccord 1.",
+			"Raffinage it13 : le mot d'etat n'est JAMAIS tronque ni ellipse ; la reference cede seule. Un libelle abrege serait une entree LIBELLES_ETAT neuve, donc un lot contrat. §8 desaccord 7.",
+			"Raffinage it13 : la pilule reste un <span>, jamais un controle — l'« action » du point 16 est un libelle, pas une seconde cible (CA-A11Y-2 ; la paire Pause|Arreter appartient a (b)/(d)). §8 desaccord 8.",
+			"Raffinage it13 : fusion .carteAttenteAutre / .carteCompacte REJETEE definitivement — desaccord #10 d'it12 ferme en sens inverse, les deux commentaires qui l'annoncaient partent dans le lot. §8 desaccord 6.",
+			"Raffinage it13 : assemblerNonTerminees inchangee — seanceCourante() et listerSeances() sont deux lectures SOEURS du meme enregistrement seance/<id>, parties du meme Promise.all ; elire courante echangerait un arbitraire contre un autre sans rien rendre plus frais. Correctif reel = lecture unique, reporte a it14. §8 desaccords 2-4.",
+			"Raffinage it13 : la lisibilite rendue du mot d'etat au palier compact est un FAUX VERT connu (jsdom ne rend ni overflow ni clip, KR-060) — CA-CHR-5 n'est pas compte verifie a ce palier avant la porte humaine sur telephone. §7.",
+			"Tranche it14 (2026-08-24, utilisatrice, sans comite), 4 arbitrages : le point 16 (b) est livre par une CROIX de fermeture par carte et non par la paire (Pause | Arreter) de 16 (d), qui reste OUVERT ; la croix OUVRE l ecran de cloture, elle n arrete pas le chronometre (reponse a l arbitrage (ii) du point 16, laisse ouvert par it13) -- navigation pure, le dialogue de confirmation vit sur la destination ; l etat attenteAutre garde sa croix, une seance qu on ne pourrait plus fermer parce qu Autre tourne serait un piege ; nom accessible « Terminer la seance {reference} » suffixe , {rang} sur {total} au-dela d un occupant, meme regle et meme seuil que le nom de la carte (reponse a l arbitrage (iii)). Detail : .claude/raffinage/chronometre-it14.revue.md.",
+			"Point 18 (2026-08-24, utilisatrice, meme tranche que la croix), 2 arbitrages : la seance qui TOURNE est en tete de la zone -- CA-CHR-2 amende, sa methode de QA porte desormais la clause d ordre, et la promotion deplace UNE carte sans retrier les autres ; « Autre arrete toujours la carte active » etait DEJA vrai (demarrerAutreImpl lit l intervalle actif dans le stockage), la demande naissait de la 1re moitie -- nomme et epingle par un test dedie plutot que corrige. Detail : .claude/raffinage/chronometre-it14.revue.md.",
+			"Fondu enchaine (2026-08-24, utilisatrice, 4e message de la meme tranche), 3 arbitrages : declenche au changement du PREMIER occupant seulement, jamais sur un re-rendu qui ne deplace rien ; CREUX d opacite et non fondu entrant ni vrai fondu croise, qui exigerait d afficher un ordre PERIME 260 ms ; duree en token, ce qui pose enfin src/styles/tokens/mouvement.css -- le fichier que dimensions.css promettait « le jour ou une deuxieme duree existe ». Detail : .claude/raffinage/chronometre-it14.revue.md.",
+			"Tranche it15 (2026-08-24, utilisatrice, sans comite), 4 arbitrages : le chrono d une creation est VIVANT (CA-CHR-5 amende) tandis que le cumul du JOUR reste relu toutes les 5 min (CA-CHR-1 INCHANGE) — deux nombres, deux regimes ; il avance sans relire la persistance et sans rien accumuler ; la carte compacte passe a DEUX lignes et prend la structure du palier plein, ce qui FUSIONNE les deux gabarits ; la croix garde son coin, le chip s arrete avant elle. Detail : .claude/raffinage/chronometre-it15.revue.md.",
+			"Raffinage it16 (2026-08-24), 14 arbitrages. Les structurants : le bouton Demarrer compact est un GABARIT de HeroEmptyAction (gabarit 'plein'|'compact', accroche requis -> optionnel), jamais un tone rajoute a SecondaryRowButton -- ce dernier n'a ni bloque/aria-disabled (CA-CHR-3) ni enCours/aria-busy (KR-009), les y rapatrier dupliquerait la machine a etats (D1, croisement UX/tech-lead au tour 2, chacun s'etant range a l'argument de l'autre sans le voir) ; PROPRIETAIRE UNIQUE du controle « Autre » = la zone, jamais le formulaire, veto tech-lead non conteste (D4) ; le repli des raccourcis quand une seance tourne est REJETE, decision PM -- « un retrait de valeur maquille en repli de mise en page » (D2), d'ou un budget de hauteur a MARGE NULLE assume, verifiable par la seule porte humaine (D3) ; 'Choisis un nom de creation' (CA-CHR-3) l'emporte sur le « > Choisis un nom... » du point 16 (e), qui decrit une icone et une troncature, pas un texte (D6) ; deux <section aria-label> (« Nouvelle creation », « Seances en cours ») sont les ancres within() de tous les tests, figees au plan (D12, veto QA) ; « Autre » en cours ET zero occupant est un etat NEUF qu'aucune note n'avait couvert, tranche par l'orchestrateur : aplat gold en 1er emplacement, placard en 2e (D8). Detail : .claude/raffinage/chronometre-it16.plan.md."
+		],
+		"open_questions": [
+			"OUVERT — propriétaire : non assigné, nécessite Playwright/E2E (absent du dépôt) — mesure pixel réelle du ratio CA-CHR-2 (aplat du bouton actif ≥3× le bouton secondaire Autre), jsdom ne chargeant aucun CSS. Chiffrages jsdom déjà faits (it4/it5), seule la mesure au rendu réel manque.",
+			"OUVERT — propriétaire : non assigné — useReferencesFrequentes sur-lit (balayage seance/ inutile) en branche carte de l'Accueil depuis it4 ; à traiter quand l'écran sera scindé par branche, ou sur un coût mesuré. Même endroit que la question CA-TEC-8.",
+			"OUVERT — propriétaire : non assigné — cumulDuJour (SeanceService.ts) compose journee/<jour>/ et autre/<jour>/ en ligne plutôt que via un constructeur de persistenceKeys.ts (mineur, sans défaut aujourd'hui). À traiter si persistenceKeys.ts est rouvert, ou si un jour mal formé devient atteignable. Détail : iterations_log id 6.",
+			"OUVERT — propriétaire : non assigné — formaterDateCourte (dateCourte.ts) lève sans ErrorBoundary si un jour mal formé l'atteint ; FORME_JOUR_ISO est triplée (persistenceKeys.ts, dateCourte.ts, cleJour). Inatteignable aujourd'hui. À traiter au jour d'un 2e appelant (extraire estJourISO). Détail : iterations_log id 6.",
+			"OUVERT — propriétaire : non assigné — LIBELLES_ETAT.attenteAutre (brain/regles.ts) n'a plus de surface d'affichage depuis it10 ; le registre reste juste, la table dorée continue de l'épingler. Confirmé encore hors périmètre à it11 (toucher brain/regles.ts pour une ligne de registre serait disproportionné). Réouverture : prochain lot qui touche brain/regles.ts pour une autre raison.",
+			"OUVERT — propriétaire : non assigné — retrait d'`accroche` de ProprietesHeroEmptyAction, suppression des états devenus non appelés en gabarit 'plein', et renommage de HeroEmptyAction. REPORTÉ au raffinage it16 (D9) : celui-ci ÉLARGIT la signature (`accroche` requis -> optionnel) sans casser un appelant, ce n'est pas une refonte. BUG-063 (ACCROCHE_AUTRE_ACTIF passée mais jamais rendue) se referme quand même à it16, dans ses deux sites (FormulaireCreation.tsx, CarteSeanceActive.tsx). Réouverture : prochain contact qui REFOND ProprietesHeroEmptyAction.",
+			"RÉSOLU (2026-08-24) — l'utilisatrice a tranché : c'est le CRITÈRE qui était trop large, pas le code. CA-CHR-2 dit désormais « démarrées ou en pause » et une séance 'nouveau' n'entre JAMAIS dans la zone ; `selectionnerNonTerminees` est inchangé, zéro développement. Détail : doc de critères, point 21.",
+			"OUVERT — propriétaire : non assigné — CA-TEC-8 (budget de charge) : depuis it12 l'Accueil déclenche `listerSeances()` (2 balayages de préfixe complets plus N `get`) à chaque tic de 5 min, à chaque bascule et à chaque retour au premier plan — là où il lisait 3 clés avant. Rien ne le mesure. it15 n'aggrave PAS (son tic ne lit rien, KR-063). À mesurer AVANT d'optimiser, au même endroit que la sur-lecture d'`useReferencesFrequentes`.",
+			"RÉSOLU (2026-08-24) — clôturer A pendant que B est en pause faisait DISPARAÎTRE B de l'Accueil (zone conditionnée à `courante !== null`). Livré à it16 : le point 16 (e) fait cesser le branchement lui-même, le défaut tombe SANS correctif propre. Gardé par le critère #2 et son test de non-régression nommé — un comportement corrigé sans garde n'a aucune protection contre son retour.",
+			"RÉSOLU (2026-08-24) — LIMITE_PROPOSITIONS porté de 5 à 4 dans FormulaireCreation.tsx à it16 (point 22). Le test de compte de l'Accueil suit ; celui d'EcranNouvelleSeance ne bouge pas (KR-058, QA nommée par écran).",
+			"REPORTE — proprietaire : non assigne (it14 a livre la croix, pas la lecture) — LECTURE UNIQUE de la zone. assemblerNonTerminees croise seanceCourante() et listerSeances(), deux lectures soeurs du meme seance/<id> parties du meme Promise.all, sans ordre garanti. La garde KR-038 ferme la fenetre pour toute ecriture du meme onglet ; residuel : une ecriture d un AUTRE onglet (Dexie partage) laisse un mot d etat faux jusqu au tic de 5 min. Reouverture : prochaine iteration qui refait la lecture de la zone.",
+			"RÉSOLU (2026-08-24) — fusionnée dans l'entrée ci-dessus au raffinage it16 : le renommage et BUG-063 avaient deux entrées pour une seule charge. BUG-063 se referme à it16, le renommage reste ouvert sous le porteur reformulé.",
+			"OUVERT — proprietaire : non assigne — composition de couleurs NEUVE et non mesuree depuis it13 : .pilule (--color-pill-on-primary, voile rgba) se pose pour la premiere fois sur --color-attenuated-surface (.carteCompactePause). Chiffres de la revue de PR, a confirmer par une garde et non a croire : texte --color-ink sur voile compose = 5,26:1 (CA-A11Y-1 tient), mais pilule contre fond de carte = 1,29:1 — la FORME de la pilule s efface sur les cartes en pause. Le mot et le triangle restent lisibles. La parade serait un token neuf, donc une iteration a part. Reouverture : prochain contact qui retouche .pilule ou --color-pill-on-primary.",
+			"OUVERT — proprietaire : non assigne — la DUREE affichee sur la carte n est PAS annoncee par un lecteur d ecran : `aria-label` nomme l action du tap et masque le contenu du bouton (arbitrage it15, assume). Reouverture : si l accessibilite lectrice d ecran devient une cible nommee.",
+			"OUVERT — proprietaire : non assigne — le gabarit `attenteAutre` (carte repliee pendant qu Autre tourne) n affiche AUCUNE duree, alors que le nombre existe et que la seance est en pause au sens du point 19. Gabarit gele depuis it13, une rangee unique sans ligne ou la poser. Reouverture : prochain contact qui degele ce gabarit.",
+			"OUVERT — proprietaire : utilisatrice (porte humaine) — depuis it15 la carte compacte ne se laisse plus comprimer (`flex: 1 0 auto`) : a trois occupants portant des noms tres longs, c est la ZONE qui deborde et non le nom qui se recoupe. Chiffre en revue de PR : ~413 px demandes pour ~650 disponibles, le cas nominal a donc de la marge — la reserve porte sur les cas extremes. Non mesurable en jsdom (KR-060). Reouverture : si l usage sur telephone montre un debordement reel.",
+			"RÉSOLU (2026-08-24) — PORTE HUMAINE TENUE : tenue d'écran vérifiée sur appareil par l'utilisatrice à 0, 1, 2 et 3 occupants, avec et sans « Autre ». Le budget de l'Accueil tient à MARGE NULLE après it16 (741 px demandés pour 741 disponibles), contrepartie assumée du rejet du repli des raccourcis (D2). Aucun instrument du dépôt ne le voit (KR-060). Réouverture : si l'usage montre un débordement réel.",
+			"RÉSOLU (2026-08-24) — les DEUX libellés sont portés au doc de critères à la livraison d'it16. (a) CA-CHR-2 : nouvel énoncé — la zone porte de ZÉRO à trois séances, sous le formulaire toujours affiché ; à zéro un placard, jamais un blanc ; les raccourcis restent affichés quel que soit le nombre d'occupants. (b) CA-CHR-8 : l'échange de rang se joue entre les deux emplacements de la ZONE, le Démarrer du formulaire n'y participe pas. Aucun changement de comportement."
+		]
+	}
+}

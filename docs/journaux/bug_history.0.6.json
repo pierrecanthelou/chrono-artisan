@@ -1,0 +1,28 @@
+{
+	"bugs": [
+		{
+			"id": "BUG-046",
+			"date": "2026-08-12",
+			"feature": "production",
+			"discovered_at": "iteration-4",
+			"symptom": "Apres confirmation d'une suppression, le premier geste retour suivant ne navigue pas -- il referme un etat de revelation deja invisible. Chaine : DialogueConfirmation restitue le focus au bouton \"Suppr.\" declencheur, encore monte si rafraichir() n'a pas resolu ; ce focus fait remonter LigneBalayable.handleFocus, qui rouvre la revelation sur l'id de la seance supprimee ; EcranProduction range cet id mort dans idLigneRevelee, ou il reste apres la disparition de la ligne.",
+			"root_cause": "idLigneRevelee etait lu tel quel, sans jamais etre recoupe avec la liste reelle -- rien ne filtrait un id devenu orphelin. Trouve par le tech-lead en revue de PR (lecture du code), sur le chemin nominal de l'iteration.",
+			"fix": "EcranProduction.tsx : idRevele derive en ligne (seances.some(...) ? idLigneRevelee : null), lu partout au lieu du brut. Second effet (idSeanceSupprimeeRef) qui replie le focus sur la sortie accessible si le focus retombe sur <body> apres la disparition de la ligne -- factorise la requete DOM deja existante plutot que dupliquee.",
+			"mitigation": "Une revelation ne peut plus survivre a la disparition de sa ligne, quel que soit ce qui la rouvre entre-temps.",
+			"regression_test": "EcranProduction.test.tsx -- 'le geste retour navigue apres une suppression, sans etre avale par la ligne effacee'. Sonde : rouge sans idRevele, mais seulement en retenant rafraichir() manuellement -- un mock a resolution immediate laisse le rafraichissement gagner la course et masque le defaut (faux vert au premier essai).",
+			"severity": "major"
+		},
+		{
+			"id": "BUG-047",
+			"date": "2026-08-12",
+			"feature": "catalogue",
+			"discovered_at": "iteration-1",
+			"symptom": "LigneCatalogue etait un <button type=\"button\"> sans onClick, mais son CSS declarait cursor:pointer et un style :focus-visible actif -- la ligne du catalogue affichait une affordance cliquable (curseur main, anneau de focus clavier) qui ne menait a aucune action, ni au clic ni a Entree/Espace.",
+			"root_cause": "Le contrat de design du plan (§3, repris du canonique par l'UX en raffinage) exigeait \"Entree/Espace ouvrent Modele d'objet\" sans verifier que ModeleService (livre par le lot contrat de la meme iteration) n'expose aucune methode modifier() -- ouvrir Modele d'objet sur une ligne existante n'aurait eu aucun verbe de service a appeler, et router vers le formulaire de creation vide aurait ete trompeur (echec immediat sur refuse-nom-existant). Le dev-lot a correctement omis le cablage, mais a laisse l'affordance visuelle du canonique en place. Trouve par la QA en verification mode B (contexte neuf), avant presentation utilisateur.",
+			"fix": "LigneCatalogue.tsx : <button disabled> plutot qu'un bouton nu (verifie contre CA-A11Y-4 -- un controle interactif doit garder un focus visible, donc un bouton SANS action ne peut pas rester tabbable avec un anneau de focus qui ne mene nulle part ; disabled sort l'element de la categorie interactive proprement, sans ce conflit). LigneCatalogue.module.css : cursor:pointer -> cursor:default, opacity:1 explicite (neutralise l'attenuation visuelle par defaut d'un bouton disabled -- la ligne affiche une vraie donnee, jamais grisee), regle :focus-visible retiree (morte, un bouton disabled ne peut plus recevoir le focus).",
+			"mitigation": "Ecart documente dans LigneCatalogue.tsx comme exception deliberee a la convention aria-disabled/jamais disabled natif du produit -- KR-017 et consorts protegent des CTA a etat VARIABLE avec un message a communiquer ; cette ligne n'a rien a communiquer, dans aucune modalite, tant qu'aucun onClick n'existe. L'ouverture d'un modele existant est reportee a it3 (Supprimer/Archiver, ou EcranModele doit de toute facon s'ouvrir sur un modele existant) -- catalogue-it1.revue.md.",
+			"regression_test": "Aucun test dedie (defaut d'affordance visuelle, pas de comportement a asserter) -- EcranCatalogue.test.tsx/App.test.tsx confirmes non-regresses (aucun ne verifiait curseur ni focus sur la ligne).",
+			"severity": "minor"
+		}
+	]
+}

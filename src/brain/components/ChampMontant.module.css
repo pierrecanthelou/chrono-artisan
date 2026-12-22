@@ -1,0 +1,91 @@
+/*
+ * Champ de saisie d'un montant — valeurs relevées sur
+ * project/Atelier Artisan.dc.html, écran « Terminer la séance » (l.246), tokens
+ * uniquement : src/styles/tokens/tokens.garde.test.ts balaie ce fichier.
+ *
+ * Les cinq règles viennent d'`EcranCloture.module.css` (classes `champPrix`,
+ * `champPrixInvalide`, `saisiePrix`, `suffixePrix`, `messageErreurPrix`),
+ * déplacées **telles quelles** à la promotion du composant — itération 1 de
+ * `catalogue`. Seuls les noms de classe perdent leur préfixe `…Prix` : la
+ * primitive ne connaît plus la nature de ce qu'elle saisit.
+ */
+
+.boite {
+	display: flex;
+	align-items: stretch;
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-inner);
+	overflow: hidden;
+}
+
+/*
+ * Champ fautif après une première tentative (CA-FRM-1) — bordure
+ * --color-border -> --color-alert. Posée uniquement quand l'appelant transmet
+ * un `messageErreur` non nul : jamais au premier rendu (règle des états vides,
+ * un champ vide au chargement n'est pas « en erreur »).
+ */
+.boiteEnErreur {
+	border-color: var(--color-alert);
+}
+
+.saisie {
+	flex: 1;
+	min-width: 0;
+	border: 0;
+	min-height: var(--size-input);
+	font-family: var(--font-heading);
+	font-weight: var(--weight-semibold);
+	font-size: var(--text-26);
+	background: transparent;
+	color: var(--color-ink);
+	padding: 0 0 0 var(--gap-14);
+}
+
+/* `opacity: 1` déclaré — voir ReferenceField.module.css, même motif CA-A11Y-1. */
+.saisie::placeholder {
+	color: var(--color-ink-placeholder);
+	opacity: 1;
+}
+
+/* Retour utilisateur (2026-08-12) — même patron sémantique que
+   ReferenceField.module.css : disparition au focus, `:focus` et non
+   `:focus-visible` (voir sa doc pour le motif complet). */
+.saisie:focus::placeholder {
+	opacity: 0;
+}
+
+.saisie:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}
+
+.suffixe {
+	/* 38px : aucun token de l'échelle ne couvre cette largeur (canonique l.246)
+	   — contrainte de mise en page, pas une valeur d'échelle. */
+	width: 38px;
+	display: grid;
+	place-items: center;
+	font-family: var(--font-heading);
+	font-weight: var(--weight-semibold);
+	font-size: var(--text-20);
+	color: var(--color-ink-muted);
+}
+
+/*
+ * Message inline du champ fautif (CA-FRM-1), relié par aria-describedby.
+ * `--color-ink` plutôt que `--color-alert` : sur --color-surface (blanc),
+ * --color-alert brut ne tient que 3,31:1 pour du texte courant (< 4,5:1,
+ * CA-A11Y-1 — même famille de défaut que --color-alert-strong, mais celui-ci
+ * est réservé à l'aplat du bandeau, pas à du texte sur fond clair). L'erreur se
+ * lit déjà à la bordure de `.boite` et au mot lui-même, pas seulement à sa
+ * couleur (CA-FIN-6, même principe).
+ */
+.message {
+	margin: var(--gap-6) 0 0;
+	font-family: var(--font-body);
+	font-weight: var(--weight-regular);
+	font-size: var(--text-11);
+	line-height: var(--line-height-paragraph);
+	color: var(--color-ink);
+}

@@ -1,0 +1,40 @@
+{
+	"bugs": [
+		{
+			"id": "BUG-126",
+			"date": "2026-09-01",
+			"feature": "statistiques",
+			"discovered_at": "iteration-6",
+			"symptom": "Le docbloc de tete de VueRapport.tsx, retouche par le lot 2, portait une LIGNE VIDE SANS SON ASTERISQUE au milieu du bloc JSDoc (rupture visuelle du bloc), et son paragraphe d iteration 6 etait ecrit SANS ACCENTS au milieu d un fichier entierement accentue - le docbloc de LigneVacances, ecrit par le meme lot vingt lignes plus bas, l est correctement.",
+			"root_cause": "Prettier ne reformate pas l INTERIEUR des commentaires : ni prettier --check, ni tsc, ni eslint, ni jest ne peuvent voir un bloc JSDoc rompu ou une incoherence de registre typographique. La porte de commit est structurellement aveugle a cette classe de defaut, qui n est donc rattrapable qu en relecture.",
+			"fix": "src/features/statistiques/components/VueRapport.tsx : ligne vide remplacee par ' *', paragraphe d it6 reecrit avec ses accents et aligne sur la notation du fichier (guillemets francais, sigles de section). Porte rejouee apres correction - prettier --check vert, tsc 0, jest 112 suites / 1769 tests.",
+			"mitigation": "Aucune automatisable : une regle de lint sur le contenu des commentaires se tromperait sur les blocs cites et serait desactivee dans le mois. Le remede est la relecture du diff de docbloc en self-review, au meme titre que l etat derive et les unions de litteraux - trois heuristiques que docs/WORKFLOW.md tient deja hors outillage pour la meme raison.",
+			"regression_test": "Aucun (defaut de commentaire, invisible a tout instrument du depot) - constate en self-review d orchestration apres la QA mode B, corrige avant la PR tech-lead.",
+			"severity": "minor"
+		},
+		{
+			"id": "BUG-127",
+			"date": "2026-09-01",
+			"feature": "statistiques",
+			"discovered_at": "iteration-6",
+			"symptom": "Trois defauts de LECTURE de la ligne « Vacances N j », vus a la porte humaine et par aucun instrument : (1) elle ouvrait le bloc, entre le total et les quatre cartes, si bien que la page commencait par les vacances au lieu du temps de travail ; (2) sa pastille etait desalignee de celles des cartes, la ligne n ayant aucun retrait la ou une carte pose bordure + remplissage ; (3) son texte etait en encre commune, sans rien qui le rattache a sa pastille, alors que la ligne n a ni piste ni pourcentage pour porter la teinte.",
+			"root_cause": "Le contrat de design du plan (§ 3) etait precis sur l ANATOMIE de la ligne (pastille, libelle, valeur, ni piste ni pourcentage) et MUET sur sa place dans la page et sur son alignement. L arbitrage n° 4 avait tranche un conflit de FICHIER (VueRapport contre PanneauRapport), que tout le comite a lu comme tranchant aussi la POSITION. Quatre roles ont signe ; l ordre de lecture n est vu par aucun test tant qu aucune assertion ne le nomme.",
+			"fix": "VueRapport.tsx : <LigneVacances> deplacee APRES le </ul>, toujours hors du <ul>. VueRapport.module.css : padding-left: calc(var(--gap-14) + 1px) sur .ligneVacances (reproduit remplissage + bordure de .carte, en calc pour suivre .carte si elle change) ; .libelleVacances et .valeurVacances passent a var(--color-data-vacances). Docblocs des deux fichiers corriges.",
+			"mitigation": "L ORDRE DEVIENT UN OBSERVABLE : VueRapport.test.tsx, « la ligne Vacances se lit APRES les quatre cartes, sous Boutique » compare les index dans la fratrie de .vue. Sans elle, un remaniement futur la remettrait en tete sans qu aucun test ne rougisse — c est exactement ce qui vient d arriver. L alignement et la teinte restent NON verifiables (KR-060) : porte humaine.",
+			"regression_test": "src/features/statistiques/tests/VueRapport.test.tsx — « la ligne Vacances se lit APRES les quatre cartes, sous Boutique » (ordre seul ; alignement et teinte hors de portee de jsdom).",
+			"severity": "minor"
+		},
+		{
+			"id": "BUG-128",
+			"date": "2026-09-01",
+			"feature": "statistiques",
+			"discovered_at": "iteration-6",
+			"symptom": "A zero jour, la ligne affichait « Vacances 0 j » dans la teinte vive des vacances, exactement comme un compte reel. Rien ne distinguait a l oeil une periode SANS fermeture d une periode qui en contient : meme marque, meme couleur, seul le chiffre changeait.",
+			"root_cause": "Le § 3 du plan avait tranche « zero est une MESURE, pas un etat vide » et en avait deduit qu il se rendait comme les autres comptes. La deduction est fausse : une mesure nulle reste une mesure — elle doit donc s afficher — mais elle n a pas a se PRESENTER comme une quantite. La regle des etats vides protege contre le vide, elle ne dit rien de la mise en forme du zero.",
+			"fix": "VueRapport.tsx : a zero, le texte devient « Pas de vacances » (sans unite) et la ligne prend .ligneVacancesAttenuee. brain/components/PastilleCategorie : prop ADDITIVE `attenuee` (defaut false, aucun consommateur existant change), qui substitue --color-attenuated-surface a la teinte de categorie. La couleur se declare desormais SUR la ligne, les deux <span> en heritent : une seule declaration bascule tout.",
+			"mitigation": "Deux tests encadrent le basculement : « zero affiche Pas de vacances, ligne et pastille attenuees » et son PENDANT A UN JOUR, qui verifie l absence de mode attenue. Sans la borne basse, un `<= 0` ecrit par erreur passerait au vert sur le seul cas a zero. La distinction avec joursVacances === null (lecture echouee, AUCUNE ligne) reste testee a part.",
+			"regression_test": "src/features/statistiques/tests/VueRapport.test.tsx — « joursVacances a zero affiche Pas de vacances, ligne et pastille attenuees » et « joursVacances non nul garde le libelle du registre et n est PAS attenue ».",
+			"severity": "minor"
+		}
+	]
+}

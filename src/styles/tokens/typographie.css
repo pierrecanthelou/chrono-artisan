@@ -1,0 +1,93 @@
+/*
+ * Typographie — une seule famille depuis le 2026-08-28 ; neuf tailles, pas un dixième.
+ *
+ * Source : docs/Atelier - critères d'acceptance.md § 9, tableau « Dimensions »
+ * (lignes « Tailles de texte », « Graisses », « Typographie », « Interlignage »)
+ * et § 10 CA-A11Y-6 pour les planchers par rôle.
+ *
+ * Les trois fichiers sont servis depuis `public/polices/` — aucune origine
+ * fonts.googleapis.com / fonts.gstatic.com (CA-TEC-5, CA-TEC-9). Exactement les
+ * trois graisses réellement employées ; en charger une quatrième serait du poids
+ * mort au regard du budget de CA-TEC-8.
+ *
+ * Jost est distribuée sous SIL Open Font License 1.1.
+ *
+ * Demande utilisatrice du 2026-08-28 : Cormorant Garamond (serif) sort — titres
+ * et chiffres passent en Jost. La graisse 600 n'était jusqu'ici portée que par
+ * le serif : elle est donc CHARGÉE en Jost au même geste, sans quoi les 35 sites
+ * en `--weight-semibold` retomberaient sur un gras SYNTHÉTIQUE (§ 9, « aucune
+ * graisse non chargée par la police »). Trois fichiers avant, trois après.
+ *
+ * `--font-heading` et `--font-body` valent désormais la même pile et ne sont
+ * VOLONTAIREMENT pas fusionnés : ils portent deux RÔLES (titres et chiffres
+ * contre texte d'interface) que les 25 modules CSS nomment déjà. Les fusionner
+ * ferait un balayage de 35 sites pour rendre le retour en arrière impossible.
+ *
+ * Jost embarque la fonctionnalité OpenType `tnum` (vérifié sur le woff2 servi,
+ * 2026-08-28) : `font-variant-numeric: tabular-nums` reste effectif, donc les
+ * colonnes de chiffres restent alignées (CA-STA-6).
+ */
+
+@font-face {
+	font-family: 'Jost';
+	font-style: normal;
+	font-weight: 600;
+	font-display: swap;
+	src: url('/polices/jost-600.woff2') format('woff2');
+	unicode-range:
+		U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+		U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+	font-family: 'Jost';
+	font-style: normal;
+	font-weight: 400;
+	font-display: swap;
+	src: url('/polices/jost-400.woff2') format('woff2');
+	unicode-range:
+		U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+		U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+	font-family: 'Jost';
+	font-style: normal;
+	font-weight: 500;
+	font-display: swap;
+	src: url('/polices/jost-500.woff2') format('woff2');
+	unicode-range:
+		U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+		U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+:root {
+	/* Une seule famille, deux rôles : titres et chiffres d'un côté, interface de
+	   l'autre. Même pile depuis le 2026-08-28 — voir l'en-tête de ce fichier. */
+	--font-heading: 'Jost', system-ui, sans-serif;
+	--font-body: 'Jost', system-ui, sans-serif;
+
+	/* Neuf pas, pas un dixième. */
+	--text-10: 10px;
+	--text-11: 11px;
+	--text-13: 13px;
+	--text-15: 15px;
+	--text-17: 17px;
+	--text-20: 20px;
+	--text-26: 26px;
+	--text-34: 34px;
+	--text-44: 44px;
+
+	/* 400 · 500 · 600 uniquement — les trois sont chargées en Jost. */
+	--weight-regular: 400;
+	--weight-medium: 500;
+	--weight-semibold: 600;
+
+	/* Interlignage : 1,6 minimum sur tout paragraphe. */
+	--line-height-paragraph: 1.6;
+	--line-height-title: 1.1;
+	--line-height-numeral: 1;
+
+	/* Micro-libellés en capitales espacées (plancher 10 px, CA-A11Y-6). */
+	--letter-spacing-micro: 0.1em;
+}

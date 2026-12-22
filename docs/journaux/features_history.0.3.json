@@ -1,0 +1,38 @@
+{
+	"features": [
+		{
+			"feature": "catalogue",
+			"completed_at": "2026-08-21",
+			"goal": "Reclose a 9/9 apres une seconde reouverture : la moitie « saisie assistee » de CA-CAT-4, absente depuis it6, est livree -- taper les premieres lettres d une creation resserre la rangee de propositions de Nouvelle seance.",
+			"key_architecture_choices": [
+				"DEUX canaux de propositions volontairement distincts, dans le meme fichier pur brain/modele/raccourcis.ts : composerRaccourcis (intersection stricte catalogue×frequence -- Accueil, CA-CHR-4) et composerCandidats (union ordonnee : classees d abord, puis le reste du catalogue actif dans l ordre de lister() -- Nouvelle seance, CA-CAT-4). REJETE de deriver l un de l autre : le refactor de confort ferait passer une creation jamais fabriquee dans l Accueil.",
+				"Elargir le vivier par une METHODE SOEUR (ModeleService.suggestionsCatalogue(), sans plafond) plutot que par une limite optionnelle sur raccourcisCatalogue -- le plafond d affichage est une decision d ecran, pas de service.",
+				"UN SEUL site de troncature : resserrerParSaisie filtre puis slice dans tous les cas, saisie vide comprise. Le second site aurait vecu dans l ecran, hors du perimetre mute.",
+				"Le hook de chargement NE CONNAIT PAS la saisie : vivier charge au montage, resserrement par useMemo dans l ecran. La signature rend la lecture Dexie par frappe (KR-038) inexprimable.",
+				"La rangee de suggestions ne quitte jamais le DOM (min-height + aria-live) : sa disparition deplacerait deux cibles tactiles de 52 px EN COURS DE SAISIE."
+			],
+			"brain_contracts_added": [
+				{
+					"type": "service",
+					"name": "ModeleService.suggestionsCatalogue"
+				},
+				{
+					"type": "function",
+					"name": "composerCandidats"
+				},
+				{
+					"type": "function",
+					"name": "resserrerParSaisie"
+				}
+			],
+			"lessons_learned": [
+				"Une feature close peut l etre AVEC UN TROU : CA-CAT-4 avait deux moities, it6 n en a livre qu une et personne ne l a vu pendant huit iterations. Le trou n a pas ete trouve par un test mais par l utilisatrice. Lecon : quand un CA porte deux comportements dans une phrase, chacun a besoin de son critere observable, sinon la moitie muette se cloture sans bruit.",
+				"Un mutant EQUIVALENT se prevoit a l ecriture, pas a la lecture du rapport : ecrire une branche « saisie vide » alors que .includes() est deja l identite aurait pose un survivant increvable sous un break a 90. La meme regle a fait choisir une unicite structurelle (Map.delete) plutot qu un Set de garde.",
+				"Une base de mutants qui NE MONTE PAS apres l ajout de code est une alarme, pas un succes -- le plan a donc chiffre l attendu (6 -> ~12) AVANT la mesure, et la verification a compare. Sans ce chiffre ecrit d avance, un 100 % sur une base retrecie se lit comme une reussite.",
+				"Le lot contrat qui NOMME d avance le piege de son consommateur ([] ne distingue pas « catalogue vide » de « saisie sans correspondance ») lui epargne un aller-retour. Deuxieme iteration consecutive ou ce geste evite un BLOCAGE.",
+				"Un KR peut se refermer par une SIGNATURE plutot que par un test : retirer le parametre rend le defaut inexprimable. Le test nomme devient alors faiblement discriminant -- releve par la qa, assume et ecrit, jamais lisse."
+			],
+			"bugs_encountered": []
+		}
+	]
+}

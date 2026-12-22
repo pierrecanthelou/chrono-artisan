@@ -1,0 +1,126 @@
+/*
+ * Écran « Marchés / Boutiques » — zone de liste relevée sur
+ * project/Atelier Artisan.dc.html, écran « Marché / Boutique » (l.415) ; état
+ * vide non sourcé au canonique, qui n'en dessine aucun (contrat de design
+ * §3.A). Tokens uniquement — src/styles/tokens/tokens.garde.test.ts balaie ce
+ * fichier.
+ *
+ * `CoquilleEcran.module.css` n'est pas touché par ce lot : `.contenu` y pose
+ * déjà `flex:1; min-height:0; padding:0 20px 20px` et `.enTete{flex:none}` —
+ * ce qui tient la tenue en une hauteur (§3.F) sans qu'un pixel ne soit répété
+ * ici pour les côtés et le bas.
+ */
+
+.liste {
+	flex: 1;
+	min-height: 0;
+	overflow-y: auto;
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap-6);
+	margin: 0;
+	padding: 2px 0 0;
+	list-style: none;
+}
+
+.element {
+	display: flex;
+}
+
+/*
+ * Depuis l'itération 3 (balayage, CA-LST-3/-4), l'enfant direct de `.element`
+ * n'est plus `LigneCreneau` (qui porte lui-même `width:100%`,
+ * LigneCreneau.module.css `.ligne`) mais l'enveloppe de
+ * `brain/components/LigneBalayable`, qui ne déclare aucune largeur — un geste
+ * générique n'a pas à connaître la largeur d'une liste particulière. Sélecteur
+ * d'enfant direct plutôt qu'une classe du module de `brain/` (jamais touché par
+ * ce lot) : la pleine largeur, portée jusqu'ici par le seul enfant, doit
+ * continuer à l'être quel qu'il soit. Précédent identique :
+ * `EcranProduction.module.css:43`.
+ */
+.element > * {
+	width: 100%;
+}
+
+.etatVide {
+	flex: 1;
+	min-height: 0;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: var(--gap-14);
+	text-align: center;
+}
+
+.titreVide {
+	margin: 0;
+	font-family: var(--font-heading);
+	font-weight: var(--weight-semibold);
+	font-size: var(--text-20);
+	line-height: var(--line-height-title);
+	color: var(--color-ink);
+}
+
+.corpsVide {
+	margin: 0;
+	font-family: var(--font-body);
+	font-weight: var(--weight-regular);
+	font-size: var(--text-13);
+	line-height: var(--line-height-paragraph);
+	color: var(--color-ink-muted);
+}
+
+.ctaVide {
+	box-sizing: border-box;
+	width: 100%;
+	min-height: var(--size-action);
+	border: 0;
+	border-radius: var(--radius-field);
+	background: var(--color-primary);
+	color: var(--color-text-on-primary);
+	font-family: var(--font-body);
+	font-weight: var(--weight-medium);
+	font-size: var(--text-15);
+	text-align: center;
+	cursor: pointer;
+}
+
+.ctaVide:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}
+
+/*
+ * Bouton « + » d'en-tête (CA-LST-5) — tracé pixel exact du canonique
+ * (project/Atelier Artisan.dc.html l.413) : 44x44 (--size-touch-min), fond
+ * --color-surface, bordure --color-border, rayon --radius-field, icône
+ * --color-primary-strong. Posé dans `finEnTete` de `CoquilleEcran` -- le
+ * logement lui-même (position, non-rétrécissement) vit dans
+ * CoquilleEcran.module.css, ce fichier ne porte que le contenu du bouton.
+ */
+.boutonCreer {
+	flex: none;
+	display: grid;
+	place-items: center;
+	box-sizing: border-box;
+	width: var(--size-touch-min);
+	height: var(--size-touch-min);
+	padding: 0;
+	background: var(--color-surface);
+	border: 1px solid var(--color-border);
+	border-radius: var(--radius-field);
+	color: var(--color-primary-strong);
+	cursor: pointer;
+}
+
+.boutonCreer svg {
+	width: var(--text-20);
+	height: var(--text-20);
+	stroke-width: var(--stroke-icon);
+}
+
+.boutonCreer:focus-visible {
+	outline: 2px solid var(--color-primary);
+	outline-offset: 2px;
+}

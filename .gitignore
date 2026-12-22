@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+reports/
+stryker-tmp/
+.stryker-tmp/
+stryker-run.log
+.eslintcache
+*.tsbuildinfo
+*.local
+.DS_Store
+Thumbs.db
+.env
+.env.*
+!.env.example

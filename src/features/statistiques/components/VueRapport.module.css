@@ -1,0 +1,199 @@
+/*
+ * Vue « Rapport » — canonique project/Atelier Artisan.dc.html l.325-337. Tokens
+ * uniquement -- src/styles/tokens/tokens.garde.test.ts balaie ce fichier.
+ *
+ * Les QUATRE classes de remplissage `composes` leur teinte depuis
+ * `CategoriesData.module.css` (retouche itération 4, lot `vue-graphique`) :
+ * même base que les pans de barre et la légende de l'onglet Graphique
+ * (CA-STA-4), aucun token neuf, aucune valeur en dur ici.
+ *
+ * Quatre et non cinq classes de remplissage, bien que le registre
+ * CATEGORIES_RAPPORT en porte cinq : la vue Rapport ne produit AUCUNE ligne
+ * Vacances DANS LA LISTE NI DANS LE TOTAL — les vacances ne sont pas du temps de
+ * travail (CA-STA-5, prop soeur de VueRapport, itération 6). Une cinquième
+ * classe de remplissage ici serait du style mort qui ferait croire à une carte
+ * rendue pour la catégorie vacances.
+ *
+ * La mention « Vacances 22 j » (itération 6) est une LIGNE, pas une carte : ses
+ * classes (.ligneVacances/.libelleVacances/.valeurVacances) vivent à part, en
+ * bas de ce fichier, et ne partagent rien avec .carte/.piste/.remplissage. Elle
+ * est le SEUL endroit de ce fichier où une teinte de données colore du TEXTE --
+ * motif et périmètre écrits au-dessus de ses classes.
+ */
+
+.vue {
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap-8);
+}
+
+.intitule {
+	margin: 0;
+	font-size: var(--text-11);
+	font-weight: var(--weight-medium);
+	letter-spacing: var(--letter-spacing-micro);
+	color: var(--color-ink-muted);
+}
+
+.total {
+	margin: 0 0 var(--gap-6);
+}
+
+.valeurTotal {
+	font-family: var(--font-heading);
+	font-size: var(--text-34);
+	font-weight: var(--weight-semibold);
+	font-variant-numeric: tabular-nums;
+	color: var(--color-ink);
+}
+
+.suffixeTotal {
+	font-size: var(--text-13);
+	color: var(--color-ink-muted);
+}
+
+.liste {
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap-8);
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.carte {
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	gap: var(--gap-6);
+	padding: var(--gap-12) var(--gap-14);
+	background: var(--color-surface);
+	border: 1px solid var(--color-divider);
+	border-radius: var(--radius-field);
+}
+
+.enTeteLigne {
+	display: flex;
+	align-items: center;
+	gap: var(--gap-8);
+}
+
+.libelle {
+	font-size: var(--text-13);
+	color: var(--color-ink);
+}
+
+.mesures {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: var(--gap-8);
+}
+
+.duree {
+	font-family: var(--font-heading);
+	font-size: var(--text-20);
+	font-weight: var(--weight-semibold);
+	font-variant-numeric: tabular-nums;
+	color: var(--color-ink);
+}
+
+.pourcentage {
+	font-size: var(--text-11);
+	font-variant-numeric: tabular-nums;
+	color: var(--color-ink-muted);
+}
+
+.piste {
+	height: var(--size-barre-rapport);
+	border-radius: var(--radius-pill);
+	background: var(--color-divider);
+	overflow: hidden;
+}
+
+.remplissage {
+	height: 100%;
+	border-radius: var(--radius-pill);
+}
+
+.production {
+	composes: production from './CategoriesData.module.css';
+}
+
+.autre {
+	composes: autre from './CategoriesData.module.css';
+}
+
+.marche {
+	composes: marche from './CategoriesData.module.css';
+}
+
+.boutique {
+	composes: boutique from './CategoriesData.module.css';
+}
+
+.note {
+	margin: 0;
+	font-size: var(--text-11);
+	color: var(--color-ink-muted);
+}
+
+/*
+ * Mention « Vacances 22 j » (itération 6) -- une ligne, SOUS le <ul> des quatre
+ * cartes et hors du <ul> (revue utilisatrice du 2026-09-01, qui amende le § 3 du
+ * plan : elle ouvrait la lecture avant le temps de travail). Ni piste, ni
+ * pourcentage.
+ *
+ * Le retrait à gauche aligne sa pastille sur celles des quatre cartes : une
+ * carte pose 1px de bordure puis --gap-14 de remplissage avant son propre
+ * contenu, et la ligne comme les cartes sont enfants directs de .vue, donc de
+ * même bord gauche. Le calc REPRODUIT cette somme -- si le remplissage de
+ * .carte change, celui-ci suit ; c'est pour ça qu'il est écrit en calc et non
+ * en valeur résolue.
+ */
+
+/*
+ * Libellé ET valeur prennent la teinte de la pastille -- demande utilisatrice du
+ * 2026-09-01, POUR VACANCES SEULEMENT : les quatre catégories de temps de travail
+ * gardent l'encre commune (.libelle / .duree), leur teinte ne vivant que dans la
+ * pastille et la piste. La ligne Vacances n'a ni piste ni pourcentage : la
+ * couleur du texte est ce qui la rattache visuellement à sa pastille.
+ *
+ * La couleur se déclare SUR LA LIGNE et les deux <span> en héritent : c'est ce
+ * qui permet à `.ligneVacancesAttenuee` de tout basculer d'une seule
+ * déclaration. Deux teintes écrites à trois endroits finiraient par diverger.
+ */
+
+.ligneVacances {
+	display: flex;
+	align-items: center;
+	gap: var(--gap-8);
+	margin: 0;
+	padding-left: calc(var(--gap-14) + 1px);
+	color: var(--color-data-vacances);
+}
+
+/*
+ * Zéro jour : la ligne entière se lit comme DÉSACTIVÉE (revue utilisatrice du
+ * 2026-09-01). `--color-text-attenuated` est le ton « désactivé » déjà employé
+ * par le garde-fou de saisie d'`EcranNouvelleSeance`, jamais une opacité et
+ * jamais un token neuf ; la pastille suit par sa prop `attenuee`, sans quoi une
+ * marque vive à côté d'un texte gris dirait le contraire de la ligne.
+ */
+
+.ligneVacancesAttenuee {
+	color: var(--color-text-attenuated);
+}
+
+.libelleVacances {
+	font-family: var(--font-body);
+	font-size: var(--text-13);
+	font-weight: var(--weight-medium);
+}
+
+.valeurVacances {
+	font-family: var(--font-heading);
+	font-size: var(--text-13);
+	font-weight: var(--weight-semibold);
+	font-variant-numeric: tabular-nums;
+}

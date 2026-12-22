@@ -1,0 +1,28 @@
+{
+	"bugs": [
+		{
+			"id": "BUG-048",
+			"date": "2026-08-13",
+			"feature": "production",
+			"discovered_at": "regression",
+			"symptom": "Sur Production, apres balayage d'une ligne et clic sur \"Suppr.\", la dialogue de confirmation (voile + panneau) s'affiche SOUS les lignes de la liste -- inaccessible, seulement visible par fragments dans les interstices entre lignes. Signale par l'utilisateur en test manuel reel ; invisible a la suite jest existante (jsdom ne calcule aucun empilement).",
+			"root_cause": "LigneBalayable.module.css : `.enveloppe` (position:relative) ne posait aucun `z-index` propre, donc n'ouvrait aucun contexte d'empilement local. Le `z-index:1` de `.contenu` (qui couvre le bouton revele au repos) n'etait alors plus contenu a la ligne : il se comparait a la racine du document contre toute la page -- y compris DialogueConfirmation, portee par Radix sur document.body en position:fixed SANS z-index propre (auto). Un z-index explicite bat toujours auto au meme niveau, quel que soit l'ordre du DOM : chaque ligne peignait donc par-dessus la dialogue.",
+			"fix": "LigneBalayable.module.css : `.enveloppe` gagne `z-index: 0` -- referme le contexte d'empilement local, `.contenu` (1) ne domine plus que `.action` (auto) DANS l'enveloppe et n'a plus rien a dire hors d'elle.",
+			"mitigation": "Toute future ligne balayable (LigneBalayable est un composant brain/, consommateurs a venir : creneaux, vacances) herite du correctif -- pose sur la primitive, pas sur un appelant.",
+			"regression_test": "LigneBalayable.test.tsx -- 'l enveloppe pose son propre contexte d empilement (BUG-048)', garde structurelle sur le texte du module CSS (meme idiome que les trois gardes deja presentes dans ce fichier -- un defaut d'empilement reel n'est pas calculable en jsdom).",
+			"severity": "critical"
+		},
+		{
+			"id": "BUG-049",
+			"date": "2026-08-13",
+			"feature": "outillage",
+			"discovered_at": "regression",
+			"symptom": "La regle CA-TEC-1 color-mix() refusait TOUT litteral commencant par \"color-mix(in \", y compris color-mix(in oklch, var(--a) 50%, var(--b)) -- aucune couleur en dur, deux jetons de token. Faux positif silencieusement code comme comportement attendu par le propre test du depot (eslint-rules.test.ts, cas 'color-mix').",
+			"root_cause": "Implementee en selecteur regex de no-restricted-syntax (Literal[value=/^color-mix\\(\\s*in\\s/]), qui ne peut pas masquer un var(...) imbrique avant de juger -- trouve par l'audit croise comparaison entre projets, en comparant a un projet anterieur (eslint-local-rules.js), qui masque deja les var(...) avant de chercher une couleur litterale.",
+			"fix": "Nouvelle regle dediee eslint-rules/couleur-color-mix.js (local/couleur-color-mix, severite error inchangee) : masquage a parentheses equilibrees porte d’un projet anterieur, puis detection hex/fonction/couleur nommee sur ce qui reste. color-mix() retire de REGLES_COULEUR_LITTERALE (eslint.config.js) -- la regle dediee le remplace. Meme correctif porte cote CSS : tokens.garde.test.ts (FONCTIONNEL) ne compte plus color-mix( sur sa seule ouverture -- contrepartie assumee, une couleur NOMMEE dans un color-mix() CSS reste non detectee (trou deja porte par KR-007).",
+			"mitigation": "Cas de test renomme (color-mix-tokens, desormais permis) + deux cas neufs prouvant qu'une vraie couleur en dur (hex ou nommee) melee a un token reste refusee.",
+			"regression_test": "eslint-rules.test.ts -- 'color-mix() avec seulement des var(--token) reste permis... (BUG-049)', + 2 cas jumeaux (hex, nommee) prouvant que le refus reste actif sur une vraie violation.",
+			"severity": "minor"
+		}
+	]
+}

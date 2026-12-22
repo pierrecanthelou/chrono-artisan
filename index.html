@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="fr">
+	<head>
+		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<!--
+			Couleur reprise de --color-primary (src/styles/tokens/couleurs.css) : une
+			<meta name="theme-color"> ne peut pas consommer une variable CSS, la
+			duplication littérale est ici une contrainte de format, pas une valeur
+			inventée. Même contrainte pour public/manifest.webmanifest.
+		-->
+		<meta name="theme-color" content="#6c7c03" />
+		<meta
+			name="description"
+			content="Chrono Artisan — suivi des séances de création et de la rentabilité, pour l'atelier."
+		/>
+		<link rel="manifest" href="/manifest.webmanifest" />
+		<link rel="icon" type="image/png" href="/icones/icone-192.png" />
+		<link rel="apple-touch-icon" href="/icones/icone-192.png" />
+		<title>Chrono Artisan</title>
+	</head>
+	<body>
+		<div id="racine"></div>
+		<script type="module" src="/src/main.tsx"></script>
+	</body>
+</html>

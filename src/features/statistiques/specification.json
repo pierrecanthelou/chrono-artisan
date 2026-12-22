@@ -1,0 +1,350 @@
+{
+ "feature": "statistiques",
+ "created_at": "2026-08-28",
+ "status": "done",
+ "plan": {
+  "goal": "Permettre à l’artisane de voir où est parti son temps sur la période qu'elle choisit — trois vues (Rapport, Graphique, Moyennes) lisant les quatre sources de temps déjà saisies (fabrication, « Autre », créneaux marché/boutique, périodes de vacances) sous une règle d'agrégation unique, l'enveloppe, pour que le même code couleur se relise d'un écran à l'autre sans être réappris. La phrase du roadmap disait « sur le mois écoulé » : corrigée au cadrage, CA-STA-2 impose trois filtres et non un.",
+  "design_contract": {
+   "reference_canonique": "project/Atelier Artisan.dc.html — UN SEUL écran, `data-screen-label=\"Statistiques\"`, l.316-390, portant TROIS vues sous `sc-if`. En-tête l.317-322 : flèche de retour 48×48, titre 26 px, puis la rangée des trois onglets (pilules `radius:999px`, `min-height:44px`, `flex:1`). Rapport l.325-337 : rangée de filtres (mêmes pilules), bloc période (micro-libellé 11 px `letter-spacing:.1em` + total 34 px `tabular-nums` + « de travail » 13 px), puis des cartes (blanc, bordure `rgba(73,70,50,.14)`, rayon 16, `padding:12px 14px`) portant pastille 9 px · libellé 13 px · durée 20 px `tabular-nums` · pourcentage 11 px sur `width:38px` aligné à droite · jauge 5 px `radius:999px`, et une note 11 px en pied. Graphique l.339-357 : rangée d'étendues, titre de section 10 px capitales, histogramme empilé `height:210px` (bordures bas + gauche, une colonne par barre, segments en `flex-direction:column`), bornes de période aux deux bouts, légende dans LES MÊMES cartes que le rapport. Moyennes l.359-371 : en-tête de colonnes 10 px capitales, cartes référence 13 px · nombre de séances 11 px · moyenne 20 px `min-width:74px` · jauge 5 px, note en pied. Le canonique fait foi sur le RENDU, jamais sur la structure ni sur les NOMBRES : ses données factices (`REPORTS` l.704, `CATS` l.709, `avgSrc` l.888, le générateur `bars()` l.802) et ses TEXTES sont déclarés non portables (KR-013, KR-051).",
+   "un_ecran_trois_vues": "UN écran, UNE route, UNE sortie (flèche), UN titre en clair « Statistiques ». Les trois vues sont des ONGLETS INTERNES, jamais trois routes : CA-NAV-4 et CA-NAV-5 comptent l'écran une fois, et l'index des douze `data-screen-label` du canonique n'en porte qu'un. Arbitrage de cadrage, désaccord nº 5.",
+   "tokens_reutilises": [
+    "--color-data-production #63a375 / --color-data-autre #33202a / --color-data-marche #eeba0b / --color-data-boutique #f35b04 / --color-data-vacances #ef476f (styles/tokens/couleurs.css l.174-178) — la palette de DONNÉES de CA-STA-3, volontairement séparée de la palette d'interface. AUCUN token de couleur de catégorie neuf : les cinq existent, posés sans consommateur, et cette feature est leur premier.",
+    "--size-dot-categorie 9px — la pastille de catégorie, posée par vacances it1. NE PAS la confondre avec --size-status-dot (7px), qui code un ÉTAT sur la carte de séance, pas une catégorie.",
+    "--color-border rgba(73,70,50,.22) — filets de l'histogramme et bordures de carte. Le nom `--color-ligne` cité au tour 1 de l'UX N'EXISTE PAS (fait C de la contre-lecture) : recopier un token inexistant ne peint RIEN, en silence.",
+    "--color-ink-muted #6b6752 — micro-libellés, notes de pied, nombre de séances.",
+    "--gap-6 / --gap-8 / --gap-10 / --gap-12 / --gap-14, --inset-screen-top 44 / --inset-screen-side 20 / --inset-screen-bottom 12, --size-touch-min 44px, --size-frame-height 874px (styles/tokens/dimensions.css) — le plafond arithmétique de CA-NAV-7 se calcule SUR CES TOKENS, jamais sur un pixel mesuré (KR-060).",
+    "--font-heading / --weight-semibold + font-variant-numeric: tabular-nums — Jost 600 sur TOUS les nombres (total 34 px, durées 20 px, moyenne 20 px), 400/500 sur libellés et notes. Jost embarque `tnum` (vérifié sur le woff2 servi le 2026-08-28), donc CA-STA-6 tient : § 14 point 24."
+   ],
+   "tokens_nouveaux": {
+    "jauge neutre de la vue Moyennes": "UN token de remplissage neutre, dérivé de --color-ink-muted, à nommer au raffinage de l'itération 5. Le prototype peint ces jauges avec la palette d'INTERFACE (flamme / or / lime / vert) selon un rang relatif au maximum : REJETÉ au cadrage (désaccord nº 10). Flamme code le destructif et le sous-SMIC, lime l'action et le au-dessus-du-SMIC — leur faire porter un rang est exactement l'interdit du § 9, « une teinte ne porte pas deux sens ». Seule la LONGUEUR de la jauge porte l'information.",
+    "hauteur d'histogramme": "UN token de dimension en styles/tokens/dimensions.css — partagé par nature, jamais une constante dans un composant. Posé par l'itération 4."
+   },
+   "primitives": {
+    "brain/components/CoquilleEcran (réutilisée)": "debutEnTete pour la flèche de retour, enTeteTitre pour le titre visible. Présentation `push` (CA-NAV-3), sortie unique (CA-NAV-4).",
+    "brain/components/ControleSegmente (réutilisée)": "Les FILTRES de CA-STA-2 : Semaine/Mois/Année du rapport, 3 mois/Année du graphique. Sémantique `radiogroup`, sur radios natives — le `name` est produit par `useId()` DANS le composant (KR-052) : App garde toutes les couches de la pile montées, deux contrôles de même `name` ne formeraient qu'un seul groupe. Cette primitive a été posée en brain/ EXPRÈS pour ces deux consommateurs (brain/components/index.ts l.24-28) ; c'est ici qu'elle les trouve.",
+    "features/statistiques/components/GroupeOnglets (NEUVE, colocalisée)": "Les trois ONGLETS Rapport/Graphique/Moyennes de CA-STA-1. `role=\"tablist\"`/`tab`/`aria-selected`, flèches ← →. DISTINCTE de ControleSegmente et non une prop de plus : l'en-tête de ControleSegmente l'annonce depuis creneaux it1 — un onglet bascule entre des panneaux mutuellement exclusifs, un contrôle segmenté choisit une VALEUR qui filtre le panneau déjà affiché. Deux natures pour la même `seg()` du canonique. NOM NEUTRE, jamais `TabStatistiques` : une primitive qui porte le nom d'un écran fait de sa promotion un renommage (l'UX a retiré son nom au tour 2). COLOCALISÉE dans la feature — un seul appelant en brain/ serait une dette ; promotion au 2ᵉ consommateur RÉEL, jamais annoncée d'avance.",
+    "brain/components/PastilleCategorie (PROMUE depuis features/vacances/)": "La pastille 9 px du rapport et de la légende. Sa promotion était ANNONCÉE dans son propre en-tête : « au 2ᵉ consommateur réel, la légende de statistiques ». L'importer depuis features/vacances/ est une violation d'isolation — veto tech-lead annoncé au tour 1, jamais contesté. Déplacement + ré-export par brain/components/index.ts, et le site d'appel de vacances passe par le baril lui aussi : deux chemins d'import pour un même composant, et rien ne dirait lequel fait foi.",
+    "features/statistiques/components/histogramme (NEUVE, colocalisée)": "L'histogramme empilé de la vue Graphique. Le CALCUL des hauteurs de barres reste dans la feature (arbitrage nº 6 : aucun calcul de durée hors brain/utils/, mais une hauteur en pourcentage n'est pas une durée) ; le composant de RENDU reste candidat à brain/components/, promu au 2ᵉ consommateur réel. Seul le token de hauteur part en styles/tokens/.",
+    "patron d'état vide (calqué, non importé)": "Chaque vue habite son vide : le rapport rend ses catégories À ZÉRO (« 0 h 00 », jauge à 0 %), jamais une liste absente ; le graphique rend ses bornes, ses barres à hauteur nulle et sa légende complète ; les Moyennes rendent un texte d'invitation et une carte d'exemple atténuée. Calquer le patron de creneaux/vacances, jamais importer leur composant."
+   },
+   "legende_par_construction": "brain/categories.ts, registre NEUF : cinq entrées `{ id, libelle, variableCss }` (production, autre, marche, boutique, vacances), lues par le rapport, le graphique ET la légende. C'est ce qui tient CA-STA-4 PAR CONSTRUCTION plutôt que par une comparaison de teintes qu'aucun instrument du dépôt ne peut voir (KR-060 : jsdom ne voit pas une couleur). Registre de données pures : sorti du dénominateur du score de mutation PAR MUTATEUR (`Stryker disable StringLiteral,ObjectLiteral,ArrayDeclaration` posé au plus près + `restore`), épinglé valeur par valeur dans src/brain/regles.golden.test.ts DANS LE MÊME LOT. Sens d'écriture : doc de critères § 9 « Palette de données » et CA-STA-3 → table dorée → code. JAMAIS le prototype (KR-051).",
+   "tenue_ecran": "CA-NAV-7 nomme « Statistiques (3 vues) » parmi les écrans qui tiennent en UNE hauteur sans défilement (`scrollHeight − clientHeight = 0`). Le prototype pose pourtant `overflow-y:auto` sur le conteneur des vues : le canonique fait foi sur le rendu, jamais sur la structure — le critère gagne. Rapport et Graphique ont un nombre de cartes FIXE (cinq catégories au plus) : leur plafond est arithmétique sur les tokens ci-dessus, calculable dès le raffinage. La vue Moyennes est le seul cas non borné — voir open_questions.",
+   "textes": {
+    "statut": "AUCUN texte n'est figé au cadrage. Les libellés du prototype (« Rapport », « Graphique », « Moyennes », « Semaine », « Mois », « Année », « 3 mois », les deux notes de pied) sont des CANDIDATS de rendu, sans autorité (KR-051). Ils se figent au raffinage de l'itération qui les rend, relus dans le doc de critères.",
+    "pourquoi les notes de pied attendent": "La note du rapport dit aujourd'hui « Séances archivées incluses. Les vacances ne comptent pas comme du temps de travail. » La première moitié reste vraie ; la seconde décrit l'ANCIENNE règle. Sous l'enveloppe, « temps de travail du jour » n'a plus le même sens, et la formulation se valide à la relecture de la table des 9 cas avec l’artisane."
+   }
+  },
+  "acceptance_criteria": [
+   "CA-STA-1 — trois vues (Rapport, Graphique, Moyennes) accessibles par un contrôle segmenté, une seule active ; les trois tiennent dans la hauteur d'écran et l'onglet actif est visuellement sans ambiguïté.",
+   "CA-STA-2 — le rapport se filtre par Semaine, Mois ou Année ; le graphique par étendue 3 mois ou Année. DEUX étendues de graphique, pas trois : le doc de critères fait foi contre la spec consolidée § 1.5 (voir resolved_decisions).",
+   "CA-STA-3 — cinq catégories, une teinte distincte chacune, prises dans la palette de données du § 9 ; aucune teinte de données réemployée pour un bouton.",
+   "CA-STA-4 — la légende est identique entre le rapport, le graphique et les moyennes. TENUE PAR CONSTRUCTION via brain/categories.ts. SANS OBJET sur la vue Moyennes, qui n'affiche aucune catégorie : écrit explicitement pour qu'aucun agent n'y invente une légende (arbitrage nº 11).",
+   "CA-STA-5 — le total affiché égale la somme des lignes de la période. Invariant testé sur la fonction pure d'agrégat, PAS à l'écran. NON TESTABLE SUR CINQ LIGNES tant que l'unité de la bande Vacances n'est pas tranchée (KR-070).",
+   "CA-STA-6 — chiffres à largeur fixe pour que les colonnes s'alignent (`font-variant-numeric: tabular-nums`, Jost porte `tnum`).",
+   "CA-CHR-1 (ACHEVÉ ici) — sa MÉTHODE DE QA a été REMPLACÉE le 2026-08-28 par cette itération, dans docs/Atelier - critères d'acceptance.md : même id, même énoncé, mais elle ne dit plus « la somme des durées du jour, toutes catégories confondues » — formulation qui, prise au pied de la lettre, ROUVRE KR-071 (elle est fausse dès le cas 4, où la formule est max(union, fab + autre), délibérément INFÉRIEURE à l'addition naïve). Elle dit désormais la formule d'enveloppe de la table § 14 point 14 ; la clause des 5 minutes est reconduite mot pour mot. Le docbloc de cumulDuJour, qui se déclarait « partiel en attendant marché et boutique », décrit lui aussi l'enveloppe depuis l'it1. Le parcours nº 2 de la § 11 repasse vert avec des fixtures qui portent enfin un créneau.",
+   "CA-NAV-2 (réutilisé) — l'entrée « Statistiques » du menu, aujourd'hui `actif: false` et PREMIÈRE de la liste, devient active. Son `id` est imposé par ENTREES_MENU, qui le déclarait déjà.",
+   "CA-NAV-3/4/5/7 (réutilisés) — `push` depuis le menu ; UNE seule sortie (flèche) pour l'écran entier, onglets compris ; titre en clair ; les trois vues tiennent en une hauteur.",
+   "Parcours nº 6 de la matrice § 11 — « Parcourir les trois vues de statistiques et les trois périodes, comparer les légendes » (STA-1 à 5) : FERMÉ par cette feature, réparti sur ses quatre itérations, et rejoué à chaque livraison ensuite.",
+   "HORS PÉRIMÈTRE — la sauvegarde en ligne et l'export (feature 9) ; tout filtre absent de CA-STA-2 ; la saisie d'un « Autre » a posteriori (demande D2, qui va vers creneaux ou chronometre) ; toute modification de la rentabilité d'un objet — le total (a) de la table des cas ne bouge pas, et c'est la garde qui empêche qu'un objet fabriqué en boutique devienne artificiellement rentable."
+  ],
+  "brain_contracts": [
+   {
+    "type": "service",
+    "name": "SeanceService",
+    "direction": "consumes",
+    "payload": {
+     "sourcesPeriode": "AJOUTÉ — (debut: JourISO, fin: JourISO) => Promise<readonly SourcesJourBrutes[]>. UN SEUL balayage `journee/` + `autre/`, filtré sur le segment jour DANS le service : la feature ne parse JAMAIS une clé, ce format appartient à persistenceKeys.ts. Comble les deux manques relevés au cadrage — aucune lecture par période, rien n'expose les EntreeAutre. Lecture PURE, hors de la file sérialisante, comme cumulDuJour et referencesFrequentes.",
+     "cumulDuJour": "SIGNATURE INCHANGÉE (cumulDuJour(): Promise<CumulJour>, CumulJour { jour, totalMs }), valeur alignée sur la règle de l'enveloppe. LIVRÉ it1 — la forme d'origine (« lecteur de créneaux injecté dans DependancesSeanceService ») est ABROGÉE : désaccord nº 1 du plan .claude/raffinage/statistiques-it1.plan.md § 8, RETENU. cumulDuJourImpl lit les créneaux PAR PRÉFIXE — keys(`${PREFIXE_CRENEAU}${jour}/`) — avec un `import type { Creneau }` SEUL, effacé au build : la partie contraignante de la décision de cadrage était « aucune arête RUNTIME SeanceService -> CreneauService », qu'un import de type satisfait. DependancesSeanceService n'a PAS bougé, ni l'interface SeanceService, ni les 6 bouchons de test — l'injection coûtait ~35 fichiers rouges (KR-068) pour zéro testabilité gagnée, la lecture étant entièrement observable en semant creneau/<jour>/<id>. Sans cet alignement, deux définitions du temps de travail d'un jour partent en main — KR-071, désamorcé à l'it1 par cumulDuJourDelegation.test.ts.",
+     "listerSeances": "NON ÉLARGI. La proposition `listerSeances({ inclureArchivees })` a été RETIRÉE par son auteur au tour 2 : cette vue est celle des séances terminées, l'élargir lui ferait porter deux sens. L'agrégat lit `journee/` SANS filtre de statut, donc les archivées comptent par construction — exactement ce que l'en-tête de listerSeances documente déjà.",
+     "referencesClassees": "CONSOMMÉ TEL QUEL par la vue Moyennes."
+    }
+   },
+   {
+    "type": "service",
+    "name": "CreneauService",
+    "direction": "consumes",
+    "payload": {
+     "lister": "() => Promise<readonly Creneau[]>, inchangé"
+    }
+   },
+   {
+    "type": "service",
+    "name": "VacancesService",
+    "direction": "consumes",
+    "payload": {
+     "lister": "() => Promise<readonly PeriodeVacances[]>, inchangé. L'axe de clé est IDENTIFIANT (KR-067) : une période à cheval sur deux mois ne se trouve PAS par préfixe de date — toute lecture sur un intervalle passe par lister() puis filtre sur les DEUX bornes."
+    }
+   },
+   {
+    "type": "service",
+    "name": "Router",
+    "direction": "consumes"
+   },
+   {
+    "type": "registre",
+    "name": "brain/categories.ts",
+    "direction": "emits",
+    "payload": {
+     "CATEGORIES_DONNEES": "readonly { id: 'production'|'autre'|'marche'|'boutique'|'vacances'; libelle: string; variableCss: string }[] — lu par les trois vues, épinglé dans la table dorée au même lot."
+    }
+   },
+   {
+    "type": "utilitaire",
+    "name": "brain/utils/ — trois fichiers PURS, entrés dans `mutate` AU MÊME COMMIT (KR-043)",
+    "direction": "emits",
+    "payload": {
+     "ventilation d'un jour": "Les neuf cas de la table : union des plages qui se recouvrent, reste réparti entre les créneaux, plancher à zéro, total = max(union, fabrication + « Autre »). Vacances est un DRAPEAU du jour, jamais un terme de la somme.",
+     "bornes de période": "Semaine / mois / année, plus le découpage en seaux du graphique. L'instant est INJECTÉ, jamais lu ambiantement (KR-002, règle ESLint câblée).",
+     "agrégat de période": "Somme par catégorie et moyennes par référence. CA-STA-5 est un invariant testé LÀ, pas à l'écran.",
+     "nommage": "Les noms exacts de fichiers et de fonctions se figent au raffinage de l'itération 1. Ce qui est arbitré au cadrage, c'est qu'ils sont PURS, dans brain/utils/, et dans `mutate` au même commit — un calcul métier né dans un hook y resterait hors mutation ET hors table dorée indéfiniment."
+    }
+   },
+   {
+    "type": "event",
+    "name": "AUCUN",
+    "direction": "emits",
+    "payload": {
+     "motif": "Aucun AppEvents ajouté. Aucun abonné n'existe — statistiques est la DERNIÈRE consommatrice de ces données, pas leur productrice — et un événement sans consommateur est une dette, pas un contrat. Les trois vues lisent au montage, précédent creneaux et vacances."
+    }
+   }
+  ],
+  "walking_skeleton": "COUPÉ EN DEUX à la porte humaine du 2026-08-28 : l'itération 1 d'origine portait l'arithmétique de l'enveloppe ET l'écran, soit 9 critères pour un plafond de 8 et un lot contrat à huit chantiers. Le séparateur était déjà dans le code : BlocCumulJour affiche cumulDuJour sur l'Accueil et ce nombre IGNORAIT les créneaux. **it1** corrige ce nombre — squelette de calcul, traverse Accueil (inchangé) → SeanceService.cumulDuJour → cumulDuJourImpl → fonctions pures de brain/utils/temps.ts → PersistenceService → Dexie. **it2** pose l'écran et le rapport de semaine par-dessus une arithmétique déjà prouvée. La règle de l'ENVELOPPE reste COMPLÈTE d'un bloc, comme le cadrage l'exigeait : aucun nombre faux n'est jamais affiché, et il n'existe à aucun moment deux définitions du temps de travail d'un jour (KR-071 désamorcé plutôt que géré). Ce n'est PAS le squelette global du projet, livré le 2026-08-07 à l'itération 1 de chronometre : l'outillage (lint, mutation, table dorée, coquille d'écran, routeur) existe et ne se repose pas.",
+  "n": 6,
+  "iterations": [
+   {
+    "id": 1,
+    "goal": "L’artisane lit sur l'Accueil un temps de travail du jour qui compte enfin ses créneaux marché/boutique. LIVREE le 2026-08-28 — le dossier complet (arbitrages, lots, ecarts) est dans .claude/raffinage/statistiques-it1.plan.md et .claude/raffinage/statistiques-it1.revue.md.",
+    "status": "done"
+   },
+   {
+    "id": 2,
+    "goal": "L’artisane lit dans Statistiques le rapport de sa semaine, categorie par categorie. LIVREE le 2026-08-29 — le dossier complet (arbitrages, lots, ecarts) est dans .claude/raffinage/statistiques-it2.plan.md et .claude/raffinage/statistiques-it2.revue.md.",
+    "status": "done"
+   },
+   {
+    "id": 3,
+    "goal": "L’artisane relit le meme rapport sur le mois ou sur l'annee. LIVREE le 2026-08-30 — le dossier complet (arbitrages, lots, ecarts) est dans .claude/raffinage/statistiques-it3.plan.md et .claude/raffinage/statistiques-it3.revue.md.",
+    "status": "done"
+   },
+   {
+    "id": 4,
+    "goal": "L’artisane lit dans l'onglet Graphique l'histogramme empile de son temps sur l'etendue qu'elle choisit. LIVREE le 2026-08-31 — le dossier complet (arbitrages, lots, ecarts) est dans .claude/raffinage/statistiques-it4.plan.md et .claude/raffinage/statistiques-it4.revue.md.",
+    "status": "done"
+   },
+   {
+    "id": 5,
+    "goal": "L’artisane lit dans l'onglet Moyennes le temps de fabrication moyen par unite de chacune de ses references. LIVREE le 2026-09-01 — le dossier complet (arbitrages, lots, ecarts) est dans .claude/raffinage/statistiques-it5.plan.md et .claude/raffinage/statistiques-it5.revue.md.",
+    "status": "done"
+   },
+   {
+    "id": 6,
+    "goal": "L’artisane lit, a cote du rapport de la periode, le nombre de jours DISTINCTS de fermeture des periodes de vacances qui recouvrent la periode affichee. LIVREE le 2026-09-01 — le dossier complet (arbitrages, lots, ecarts) est dans .claude/raffinage/statistiques-it6.plan.md et .claude/raffinage/statistiques-it6.revue.md.",
+    "status": "done"
+   }
+  ],
+  "known_risks": [
+   "KR-070 — DECHARGE par l iteration 6. L unite de la cinquieme bande est le JOUR, jamais convertie en heures : valeur ecrite dans docs/Atelier - criteres d acceptance.md l.160 (clause CA-STA-3 du 2026-08-29), epinglee par le test « aucune conversion horaire » de brain/tests/joursVacances.test.ts et gardee par le grep de sortie de lot sur 8, 24 et 3600000.",
+   "KR-071 — FERME a l iteration 2. Les deux definitions du « temps de travail d un jour » sont ramenees a une seule : ventilerJourMs APPELLE totaliserJourMs et ne la reecrit jamais, temps.ts restant intouche ; la delegation est prouvee par jest.mock + requireActual a factory PASSE-PLAT, jamais par spyOn.",
+   "KR-072 — VIVANT, suivi en entier dans implementation.open_questions (exactitude TERRAIN du total : EntreeJournee ne porte que dureeCumuleeMs, aucune borne, KR-021). Une seule copie, la-bas : deux redactions d une question ouverte divergent.",
+   "KR-043 (existant) — un calcul métier né dans un hook ou un composant reste hors mutation ET hors table dorée indéfiniment. Parade constatable : le diff de stryker.config.json est dans le MÊME commit que les fichiers purs, et la revue d'itération recopie score ET nombre de mutants PAR FICHIER (garde-fou « aucun fichier ne recule »). `thresholds.break` reste à 90 — plafond déjà atteint : tout survivant s'annote, aucun desserrage.",
+   "KR-051 / KR-013 (existants) — les données factices et les TEXTES du .dc.html ne font foi ni sur les nombres ni sur les libellés. Ici la tentation est maximale : le prototype porte un rapport complet, une légende à cinq entrées, des moyennes et un générateur de barres qui ont tous l'air de résultats. Sens d'écriture : spec produit → table dorée → code.",
+   "KR-060 (existant) — jsdom ne voit ni hauteur d'écran ni teinte. CA-NAV-7 se tient par un plafond ARITHMÉTIQUE sur tokens ; CA-STA-3 et CA-STA-4 par la lecture d'un registre unique et la comparaison de VALEURS de tokens, jamais d'un rendu. La porte finale est humaine, sur téléphone — jamais verte parce que jest l'est.",
+   "KR-068 (existant) — élargir l'interface d'un brain/Service casse en SILENCE les bouchons LOCAUX de test : le TS2322 tombe hors du lot qui a élargi. Le § 4 du plan d'itération 1 LISTE les bouchons de SeanceService à compléter (chronometre, production, cloture) ; un bouchon partagé vit déjà en brain/tests/.",
+   "KR-002 (existant) — horloge ambiante interdite : regle ESLint cablee (eslint-rules/isolation-modules.js), son message fait foi.",
+   "KR-073 — Une repartition au prorata en MILLISECONDES ENTIERES ne somme pas au total : Sigma round(reste x p_i) != reste en general, et l'ecart d'une milliseconde est INVISIBLE a l'affichage, qui arrondit a la minute. CA-STA-5 devient faux sans qu'aucun test de forme ne rougisse. Parade livree a l'it2 : reliquat aux PLUS FORTS RESTES, egalite tranchee par un ORDRE DECLARE IMMUABLE (l'index dans CATEGORIES_RAPPORT), jamais l'ordre de saisie ni celui de keys() ; placement par COMPTAGE et non sort+slice, sinon le resultat depend de l'algorithme de tri du moteur et les mutants >= du comparateur ne sont plus surement tues ; assertion toBe exacte, jamais toBeCloseTo (rapport.invariant-total.test.ts)."
+  ]
+ },
+ "implementation": {
+  "iterations_log": [
+   {
+    "id": 1,
+    "label": "enveloppe-jour",
+    "completed_at": "2026-08-28",
+    "architecture_choices": [
+     "Regle de l enveloppe en fonctions PURES dans brain/utils/temps.ts : totaliserJourMs = max(union(plages), fabrication + autre + enCours), SourcesJour.plages en champ REQUIS et non optionnel a defaut [].",
+     "Lecture des creneaux PAR PREFIXE + import TYPE seul, PAS de lecteur injecte dans DependancesSeanceService : un import type efface au build satisfait la clause « aucune arete RUNTIME SeanceService -> CreneauService ». Lecture posee DANS le Promise.all existant, AVANT chrono/intervalle-actif — l ordre inverse produirait un DOUBLE comptage (KR-003).",
+     "Garde estPlageLisible a la FRONTIERE DE PERSISTANCE (lectures.ts), pas dans unionPlagesMs qui reste stricte : une donnee illisible se comporte comme une donnee absente (KR-069). La table des cas d enveloppe reste HORS table doree (cadrage n° 9) : ce sont des BRANCHES, pas un registre de litteraux."
+    ],
+    "deviations_from_plan": [
+     "BornesCreneau = Pick<Creneau, 'heureDebut' | 'heureFin'> au lieu de l import type nu du plan — raffinement, pas ecart de nature (QA). Garde estPlageLisible et son test de non-crash ajoutes APRES le plan, en levee de reserve QA : aucune signature touchee."
+    ],
+    "test_coverage": {
+     "unit": "jest 1498/1498, 99/99 suites (+26 tests, +2 suites) ; mutation temps.ts 100 % sur 44 mutants (35 avant), heures.ts 100 % sur 68, global 100 % / 0 survivant / 0 RuntimeError, break inchange a 90",
+     "e2e": "non couvert — iteration de calcul pur, aucun ecran modifie"
+    },
+    "revue": ".claude/raffinage/statistiques-it1.revue.md"
+   },
+   {
+    "id": 2,
+    "label": "rapport-semaine",
+    "completed_at": "2026-08-29",
+    "architecture_choices": [
+     "Registre CATEGORIES_RAPPORT / LIBELLES_CATEGORIE / CATEGORIE_PAR_TYPE_CRENEAU dans regles.ts, ADJACENT a TYPES_CRENEAU. Sorti du denominateur de mutation par un SECOND bloc Stryker disable StringLiteral,ObjectLiteral,ArrayDeclaration — ObjectLiteral OBLIGATOIRE, sinon les deux Record restent mutes ; contrepartie au meme lot, 13 assertions de plus en table doree.",
+     "ventilerJourMs APPELLE totaliserJourMs, elle ne la reecrit jamais (KR-071 ferme) : temps.ts intouche. Delegation prouvee par jest.mock + requireActual avec factory PASSE-PLAT, JAMAIS spyOn.",
+     "Reliquat du prorata aux PLUS FORTS RESTES, egalite par l index dans CATEGORIES_RAPPORT, place par COMPTAGE et non par sort+slice (KR-073). totalMs demande jour par jour a totaliserJourMs, JAMAIS resomme depuis les lignes : sinon CA-STA-5 serait une tautologie. Ratios comptes en MINUTES, pas en ms.",
+     "sourcesPeriode : 3 keys() exactement, chrono/intervalle-actif lu EN DERNIER (KR-003), UNE seule lecture d horloge, aucun filtre de statut sur journee/ — les archivees comptent par CONSTRUCTION. Un type hors registre, une plage illisible ou un jour sans source lisible sont ECARTES DES DEUX COTES (enveloppe ET lignes), jamais d un seul : sinon CA-STA-5 faux d un montant PLAUSIBLE.",
+     "GroupeOnglets est une primitive NEUVE en role=tablist (ControleSegmente est un radiogroup, son docbloc exclut cet emploi) : roving tabindex, useId(), et SEUL LE PANNEAU ACTIF EST RENDU — c est ce qui tient CA-NAV-7.",
+     "CORRECTIF DE REVUE (BUG-108) : les dix types de SeanceService.ts partent dans brain/seance/contrats.ts, re-exportes par l hote, 881 -> 721 lignes, aucun des 44 appelants ne change d import. Detail : .claude/raffinage/statistiques-it2.revue.md"
+    ],
+    "deviations_from_plan": [
+     "src/tests/App.test.tsx touche par le lot 3 sans figurer dans sa liste du § 5, alors que le § 7 lui assignait une assertion : aucune collision, l ancien test etait devenu faux.",
+     "Roving tabindex avec BOUCLAGE aux extremites, non ecrit au plan (motif WAI-ARIA standard, teste). Les trois bouchons du lot 2 n ont eu besoin d AUCUNE modification — la parade KR-068 tient, qu un prochain plan ne doit pas pour autant supposer acquise.",
+     "Tour de correction apres revue de PR (BUG-106 a BUG-108), puis SUITE DU 2026-08-29 apres commit a8a7f7e : deux valeurs tranchees par l utilisatrice sur du code deja livre (cas 11 du prorata, unite de la bande Vacances, BUG-114). Detail : .claude/raffinage/statistiques-it2.revue.md"
+    ],
+    "test_coverage": {
+     "unit": "105 suites / 1617 tests verts ; couverture globale 96,91 %, branches 94,54 %",
+     "mutation": "global 100 % (0 survivant, 0 RuntimeError, 0 Timeout, break inchange a 90), mesure ISOLEE. rapport.ts 68 mutants / 100 % et periodes.ts 7 / 100 % : PREMIERE MESURE, le garde-fou (aucun fichier ne recule) est MUET pour eux. temps.ts inchange a 44 mutants / 100 %.",
+     "e2e": "aucun — non couvrable en jsdom : CA-STA-3 perceptuel, CA-STA-4 au rendu reel, CA-NAV-7, CA-NAV-3, exactitude terrain de KR-072. Liste dans .claude/raffinage/statistiques-it2.revue.md"
+    },
+    "revue": ".claude/raffinage/statistiques-it2.revue.md"
+   },
+   {
+    "id": 3,
+    "label": "filtre-de-periode",
+    "completed_at": "2026-08-30",
+    "architecture_choices": [
+     "Bornes de mois et d annee en ARITHMETIQUE DE CALENDRIER, jamais en millisecondes : le dernier jour d un mois est new Date(annee, mois + 1, 0), si bien qu aucune longueur de mois ni regle bissextile n est ecrite nulle part. Retrancher n x 86 400 000 aurait donne un jour faux deux fois l an (changements d heure).",
+     "bornesPeriode(periode, instant) est le SEUL aiguillage type -> fonction, et il vit en brain/. intitulePeriode garde une ARITE UNIQUE et dispatche sur bornes.periode, champ ajoute a BornesPeriode et REQUIS. Deux exports neufs dans jourMois.ts, pas trois : la frontiere qu il defend est celle des NOMS DE MOIS, pas celle des nombres.",
+     "ControleSegmente gagne une prop variante ADDITIVE, et non un radiogroup maison colocalise (desaccord n° 3 REJETE, veto tech-lead) : src/features/creneaux/** finit a ZERO diff. Legende masquee par CLIP (clip-path: inset(50%)), jamais display:none : elle reste le NOM ACCESSIBLE du radiogroup.",
+     "Le filtre appartient a PanneauRapport, composant NEUF qui possede periodeActive, et non a la coquille d ecran (desaccord n° 7). La rangee est le PREMIER ENFANT du panneau — c est la frontiere flex:none / overflow-y:auto qui distingue les deux rangees de pilules, pas une couleur.",
+     "useRapportSemaine SUPPRIME au profit de useRapportPeriode(seanceService, periode) : periode entre dans les dependances de l effet, donc changer de pilule relit. maintenant() pour borner, lecture.instant pour calculer, garde annule, .catch() retombant sur agregerPeriode([], 0) DEMANDE au calcul et jamais ecrit a la main (BUG-107). CORRECTIF D ESSAIM (BUG-115) : intitulePeriode LEVE par choix sur des bornes mal formees, donc l intitule se calcule UNE fois AVANT la chaine de promesses. Detail : .claude/raffinage/statistiques-it3.revue.md"
+    ],
+    "deviations_from_plan": [
+     "Textes d interface NEUFS, hors du § 3 du plan qui ne couvrait aucun etat degrade (« Periode indisponible ») : nes du correctif BUG-115, puis ARBITRES SUR MAQUETTE avec l utilisatrice le 2026-08-30 a la porte de commit.",
+     "Le test BUG-107 DEPLACE vers PanneauRapport.test.tsx, ou le § 7 le nomme, et elargi aux TROIS periodes ; l assertion CA-STA-1 du fichier d origine reste NON MODIFIEE.",
+     "L integrateur a diagnostique les 4 RuntimeError « flakiness preexistante, hors perimetre » : DIAGNOSTIC FAUX, redresse par l orchestrateur en comparant a la mesure du LOT 1 puis en reproduisant le mutant a la main. Un compte rendu d agent n est pas une mesure.",
+     "ASSUME, repris a l it4 et toujours vrai : pendant la relecture d une periode, le rapport de la PRECEDENTE reste affiche sous la pilule deja cochee — repasser a 'chargement' rendrait un panneau BLANC, interdit par le § Empty states. Detail : .claude/raffinage/statistiques-it3.revue.md"
+    ],
+    "test_coverage": {
+     "unit": "106 suites / 1662 tests verts ; tsc 0, eslint 0",
+     "mutation": "global 100 % (0 survivant, 0 RuntimeError, break inchange a 90, plafond atteint). periodes.ts 25 mutants notes / 100 % — base GROSSIE depuis 7 a l'it2, le fichier de ce lot. temps.ts 44 / 100 % : passe a 40 avec 4 RuntimeError pendant l'essaim (BUG-115), REPARE et revenu a 44, statuts relus dans reports/mutation/mutation.json et non dans la sortie console. rapport.ts 80 (68 a l'it2, grossi hors iteration par 5378e09), heures.ts + 11 autres 284 inchanges. Aucun fichier ne recule. jourMois.ts N'ENTRE PAS dans mutate : c'est du formatage, pas de l'arithmetique ; stryker.config.json non touche.",
+     "e2e": "aucun — TROIS points non verifiables en l etat (KR-060), enumeres dans .claude/raffinage/statistiques-it3.revue.md Capture humaine requise."
+    },
+    "revue": ".claude/raffinage/statistiques-it3.revue.md"
+   },
+   {
+    "id": 4,
+    "label": "histogramme-par-etendue",
+    "completed_at": "2026-08-31",
+    "architecture_choices": [
+     "seaux.ts NEUF en brain/utils/, pur et sur horloge INJECTEE (KR-002) : decouperEtendue rend 13 bornesSemaine ou 12 bornesMois par un switch SANS default a retour type, agregerSeaux DEMANDE son total a agregerPeriode et ne resomme jamais une journee (KR-071). Arithmetique de CALENDRIER. Entre dans stryker mutate AU MEME COMMIT (KR-043), si bien que hauteurRelative et segments[].pourcentage naissent SOUS MUTATION, jamais dans le composant.",
+     "UNE lecture, UN instant (veto Tech Lead, desaccord n° 7) : sourcesPeriode appelee UNE SEULE FOIS sur [debut, fin], un lecture.instant UNIQUE passe a agregerSeaux. Un appel par seau aurait donne 13 instants et un ecart d une seconde entre la somme des barres et le total du rapport — invisible a l ecran, et aucun test de forme n aurait rougi.",
+     "L etendue et son TITRE voyagent dans la variante 'pret' de EtatHistogramme, avec les seaux qu ils decrivent. Pose en CORRECTIF de revue (BUG-116) : les laisser au composant en faisait une seconde source, et le titre etait calcule PENDANT LE RENDU, hors garde. titreHistogramme est PRIVEE au module ; decoupage n est PAS porte par l etat.",
+     "Exhaustivite au compilateur, partout : OPTIONS_ETENDUE derive d un Record<EtendueGraphique, string> (cle manquante = TS2741), EcranStatistiques passe sa chaine if/else en Record<IdOnglet, ReactNode>, et EtatHistogramme se consomme par un switch SANS default a retour ReactElement | null — le TYPE de retour est le point, ReactNode admettant undefined annulerait TS2366 (BUG-117).",
+     "La carte de legende est un sous-composant NON EXPORTE d Histogramme.tsx, pas une primitive brain/components/ (desaccord n° 4 REJETE, veto Tech Lead) : ses deux consommateurs sont dans statistiques."
+    ],
+    "deviations_from_plan": [
+     "Le § 3 du plan affirmait une capacite de brain/ qui n existe pas : intitulePeriode exige un TypePeriode, qu une fenetre de 13 semaines n est pas. Remonte en BLOCAGE par le lot contrat et NON contourne : tranche avec l utilisatrice, puis ecrit au doc de criteres § 7 point (c), AVANT la premiere ligne du lot 2.",
+     "Deux ecarts mineurs ACCEPTES en revue de PR : PeriodeIndisponible DUPLIQUE entre PanneauRapport.tsx (hors lot) et PanneauGraphique.tsx sans test de synchronisation ; et legende=\"Etendue\" sur ControleSegmente, prop REQUISE que ne nomme aucune source.",
+     "TROIS TOURS DE CORRECTION apres revue de PR (2026-08-31) : BUG-116, BUG-117 (union neuve consommee par ===, dont le premier correctif avait la bonne forme et le mauvais type de retour), puis une citation de KR pendante. La regle de CLAUDE.md dont la formulation imprecise avait induit BUG-117 a ete corrigee au meme lot.",
+     "LIBELLES D AXE REFAITS a la porte de revue utilisatrice (BUG-118) : le § 3 du plan avait mesure la tenue en HAUTEUR (CA-NAV-7) et jamais la LARGEUR par colonne. Tranche avec l utilisatrice puis ecrit au doc de criteres § 7 point (d) AVANT le code. Deux formateurs neufs dans brain/utils/jourMois.ts. Detail : .claude/raffinage/statistiques-it4.revue.md"
+    ],
+    "test_coverage": {
+     "unit": "108 suites / 1716 tests verts ; 8/8 criteres verifies avec preuve",
+     "mutation": "global 100 % (0 survivant, 0 RuntimeError, break inchange a 90). seaux.ts 54 mutants, PREMIERE MESURE : le garde-fou est MUET dessus. rapport.ts 80, periodes.ts 25, temps.ts 44, 12 autres 284 — correspondance EXACTE avec l it3. jourMois.ts N EST PAS dans mutate : registre de FORMATAGE, regime pose a creneaux-it1 et tenu depuis.",
+     "e2e": "aucun — SIX points non verifiables en l etat (KR-060), enumeres dans .claude/raffinage/statistiques-it4.revue.md C est cette liste qui a manque : le chevauchement des libelles d axe (BUG-118) n a ete vu qu a l usage, par l utilisatrice."
+    },
+    "revue": ".claude/raffinage/statistiques-it4.revue.md"
+   },
+   {
+    "id": 5,
+    "label": "moyennes-par-reference",
+    "completed_at": "2026-09-01",
+    "architecture_choices": [
+     "SPLIT MECANIQUE AVANT L AJOUT, porte verte INTERMEDIAIRE entre les deux (108 suites / 1716 tests) : sourcesPeriodeImpl et ses helpers prives partent VERBATIM de lectures.ts (789 l., a 11 du bloqueur KR-019) vers brain/seance/periode.ts, l hote retombant a 557 l. Trois helpers partages sont EXPORTES et non recopies — dont intervalleDeLaSeance, qui porte le filtre KR-001 : une seconde copie compterait un « Autre » en cours dans du temps de fabrication (precedent BUG-108). Ferme l open_question de lectures.ts.",
+     "Contrat en trois pieces disjointes : brain/utils/moyennes.ts (PUR, ajoute a stryker mutate AU MEME LOT que sa creation, KR-043), brain/seance/moyennes.ts (la lecture, UNE seule lecture d horloge, KR-002) et brain/seance/contrats.ts (les types). fusionnerMoyennes rend pourcentageJauge DEJA CALCULE : ni max, ni division, ni cleReference ne naissent dans le hook ou le .tsx, ou ils seraient hors mutation ET hors table doree. Arbitrages de source, de calcul, d echelle et d etat vide en resolved_decisions n. 33 a 36.",
+     "useMoyennesReferences calque sur useRapportPeriode : union discriminee a trois variantes, services ENTIERS en parametres, garde annule — liste vide et lecture echouee ne se confondent pas (BUG-107). L union se consomme par un switch SANS default annote ReactElement, et la sonde (4e variante bidon -> TS2366) a ete executee TROIS fois, par le lot, l integrateur et la QA : c est la garantie que BUG-117 avait laissee passer a l it4, ReactNode admettant undefined. Detail : .claude/raffinage/statistiques-it5.revue.md"
+    ],
+    "deviations_from_plan": [
+     "Trois helpers exportes la ou le plan n en nommait qu un : le deplacement en a fait apparaitre deux autres dans exactement la meme situation, et la regle leur a ete APPLIQUEE plutot que le corps recopie. Corps inchanges, verifie au diff.",
+     "aEteFabriquee reimporte de brain/seance/referencesClassees.ts au lieu d une seconde liste de statuts dans utils/moyennes.ts : deux listes pour la meme question finiraient par diverger. Seul import de VALEUR du fichier vers seance/, aucun cycle. Point le plus discutable du lot, remede local s il est refuse.",
+     "src/features/statistiques/tests/EcranStatistiques.test.tsx touche hors de la liste du lot 2 : modeleService devient une prop REQUISE et le test rendait le composant sans elle. AUCUN expect modifie. Troisieme iteration de suite ou un test de la feature manque a la liste du § 5 — quand un lot rend une prop obligatoire, le fichier de test du composant EST un fichier du lot.",
+     "Trois fichiers portent un ecart Prettier PREEXISTANT hors perimetre (ControleSegmente.tsx, utils/periodes.ts, utils/temps.ts) : constates, NON reformates. L etat de chargement rend un fragment vide, non specifie par le contrat de design, aligne sur les deux autres panneaux.",
+     "SIX CONSTATS a la revue de PR tech-lead, tous corriges avant la porte humaine. Un seul touche le rendu : BUG-119, la jauge d une moyenne NEGATIVE se dessinait PLEINE (width: -50% rejete par le CSSOM). Corrige par un plancher sur le POURCENTAGE en SECOND TOUR, la premiere forme laissant un mutant <= EQUIVALENT donc increvable. Les cinq autres : BUG-120 a BUG-124. Detail : .claude/raffinage/statistiques-it5.revue.md"
+    ],
+    "test_coverage": {
+     "unit": "111 suites / 1747 tests verts ; tsc 0 sur les DEUX tsconfig, eslint 0. Porte INTERMEDIAIRE du lot 1, entre le deplacement verbatim et l ajout : 108 / 1716 verts.",
+     "mutation": "global 100,00 % (0 survivant, 0 no cov, 0 RuntimeError, break inchange a 90, plafond atteint), 517 mutants notes. utils/moyennes.ts entre dans mutate AU MEME LOT que sa creation (KR-043) : 30 mutants / 100 %, PREMIERE MESURE — le garde-fou est MUET pour lui. Aucun des seize autres fichiers ne recule, ecart NUL avec l it4. Aucun // Stryker disable pose : le seul survivant apparu (mutant <= EQUIVALENT de la premiere forme du correctif BUG-119) a ete TUE PAR REECRITURE en Math.max, jamais annote — un survivant increvable dans un fichier sonde expres est une dette.",
+     "e2e": "aucun — QUATRE points non verifiables en l etat (KR-060), enumeres dans .claude/raffinage/statistiques-it5.revue.md Porte humaine, sur telephone."
+    },
+    "revue": ".claude/raffinage/statistiques-it5.revue.md"
+   },
+   {
+    "id": 6,
+    "label": "jours-de-vacances-de-la-periode",
+    "completed_at": "2026-09-01",
+    "architecture_choices": [
+     "Le compte de jours vit dans un utilitaire PUR NEUF, brain/utils/joursVacances.ts, ajoute a stryker mutate AU MEME COMMIT (KR-043) : 17 -> 18 fichiers, break INCHANGE a 90. Il reutilise nombreJoursPeriode pour projeter chaque borne en RANG ENTIER puis fusionne les intervalles tries — aucun calendrier reduplique, aucune horloge (KR-002). Son type IntervalleJours est STRUCTUREL : le module n importe pas VacancesService, et une PeriodeVacances telle que lister() la rend s y coule sans conversion (prouve par test). Contrat de comportement en SEPT points fige au plan, tenu sans ecart.",
+     "La valeur est une PROP SOEUR, jamais une cinquieme ligne : joursVacances: number | null rejoint intitule/rapport dans la variante pret, hors de rapport.lignes et de rapport.totalMs. C est ce qui tient CA-STA-5 PAR LE TYPE et non par un test — CategorieTemps = Exclude<CategorieRapport, vacances> exclut la categorie du calcul a la compilation. Le hook pose UNE seule lecture d horloge partagee par les deux sources (KR-002) et met le .catch() de lister() DANS le Promise.all : un rejet de la lecture des vacances ne degrade jamais le rapport, il ne change que joursVacances.",
+     "PanneauRapport passe de if/else if a un Record indexe par le statut, sans default, a retour EXCLUANT undefined — ReactNode l admettant, la forme sans la garantie compile en silence (precedent BUG-117). Sonde executee DEUX fois, par le lot puis rejouee par la QA : variante bidon -> TS2741 au site PanneauRapport.tsx:101, retiree ensuite. Ferme l open_question du meme nom. La mention elle-meme est un sous-composant COLOCALISE non exporte (LigneVacances), jamais un fichier a un seul appelant. Detail : .claude/raffinage/statistiques-it6.revue.md",
+     "SEUL ELARGISSEMENT DE brain/ hors du lot contrat : PastilleCategorie recoit une prop ADDITIVE `attenuee` (defaut false), posee a la porte humaine. C est un ETAT, pas une teinte — l arbitrage n. 6 de vacances-it1 reste tenu, et --color-attenuated-surface est le ton desactive DEJA employe par le garde-fou de saisie, jamais une opacite ni un token neuf. Le second consommateur (features/vacances) n est pas touche, ses tests restent verts."
+    ],
+    "deviations_from_plan": [
+     "PROJECTION AVANT ROGNAGE, la ou le plan disait projeter chaque borne BORNEE en rang entier : rogner d abord par comparaison lexicographique REMPLACERAIT EN SILENCE une borne illisible situee hors de la periode affichee (2026-02-31 -> 2026-08-01), et la periode serait COMPTEE au lieu d etre ignoree. Ecart qui rend le point 4 du contrat vrai, pas qui s en ecarte ; comportement identique partout ailleurs.",
+     "AUCUNE garde redondante posee (ni rognage par le bas, ni refus explicite d une periode a l envers) : la fusion les rend INOBSERVABLES, et une branche sans observable est un survivant increvable dans un fichier sonde expres. Motif ecrit dans le fichier et dans mutate_comment.",
+     "toHaveTextContent sur le conteneur plutot que getByText pour la ligne Vacances : le texte est reparti sur trois elements enfants (pastille / libelle / valeur, contrat de design), et getByText ne concatene pas a travers des noeuds imbriques. Aucune assertion affaiblie.",
+     "Les trois ecarts Prettier PREEXISTANTS hors perimetre (ControleSegmente.tsx, utils/periodes.ts, utils/temps.ts) reparaissent pour la QUATRIEME iteration consecutive : constates, NON reformates.",
+     "UN constat de self-review apres la QA : docbloc de VueRapport.tsx a bloc JSDoc rompu et paragraphe desaccentue, invisible a prettier qui ne reformate pas l interieur des commentaires. BUG-126.",
+     "QUATRE RETOUCHES A LA PORTE HUMAINE (2026-09-01), toutes de LECTURE : la ligne passe SOUS les quatre cartes (le § 3 la placait avant, la page ouvrait donc sur les vacances) ; sa pastille s aligne par un padding-left en calc reproduisant bordure + remplissage de .carte ; son texte prend var(--color-data-vacances), PREMIER emploi d une teinte de donnees en couleur de TEXTE du depot — RESERVE non tranchee, environ 3,0:1 quand WCAG AA demande 4,5:1 a 13 px ; et a ZERO jour la ligne entiere bascule en mode DESACTIVE, texte « Pas de vacances » sans unite (BUG-127, BUG-128). L ordre de lecture devient un OBSERVABLE — il ne l etait pas, et c est pourquoi le defaut a traverse quatre signatures."
+    ],
+    "test_coverage": {
+     "unit": "112 suites / 1771 tests verts (111 / 1747 avant) ; tsc 0 sur les DEUX tsconfig, eslint 0, prettier 0 ecart. Portes rejouees TROIS fois — lot, integrateur, QA mode B avec consigne de ne croire aucun compte rendu — puis a chaque amendement de la porte humaine.",
+     "mutation": "global 100,00 % (0 survivant, 0 no cov, 0 RuntimeError, break inchange a 90), 534 mutants notes = 517 de l it5 + 17 neufs. joursVacances.ts : 17 mutants / 100 %, PREMIERE MESURE — garde-fou MUET pour lui ; entre dans mutate au meme lot que sa creation (KR-043). Aucun des dix-sept autres ne recule, ecart NUL. PANNE D INSTRUMENT attrapee et reparee en cours de lot (periodeVacances.ts, 28 -> 14 mutants notes AVEC LE SCORE TOUJOURS A 100 %, appel de fonction mutee au niveau module d un test) : detail et candidat KR dans la revue.",
+     "e2e": "aucun — CA-NAV-7, la teinte et l alignement des pastilles ne sont vus par aucun instrument du depot (KR-060) : verifies en VALEUR DE TOKEN seulement. Porte humaine, sur telephone."
+    },
+    "revue": ".claude/raffinage/statistiques-it6.revue.md"
+   }
+  ],
+  "resolved_decisions": [
+   "L'iteration 1 du cadrage est COUPEE EN DEUX (porte humaine du 2026-08-28) : it1 = l'arithmetique de l'enveloppe visible sur l'Accueil, it2 = l'ecran Statistiques et son rapport de semaine. Detail : .claude/raffinage/statistiques-it1.revue.md.",
+   "La table des cas de cumul (doc de critères § 14 point 14) est RELUE ET VALIDÉE AVEC L’ARTISANE le 2026-08-28, telle quelle, cas par cas. L'open_question qui bloquait l'it1 est fermée.",
+   "Le reste d'une journee portant DEUX CRENEAUX DE TYPES DIFFERENTS se repartit au PRORATA de la duree de plage. Tranche avec l’artisane le 2026-08-28, doc de criteres § 14 point 14 (cas 10). GENERALISE depuis par le cas 11, voir BUG-114. Detail : .claude/raffinage/statistiques-it2.revue.md.",
+   "PAS de lecteur de creneaux injecte dans DependancesSeanceService : cumulDuJourImpl lit par prefixe avec un import TYPE seul, ce qui satisfait « aucune arete RUNTIME SeanceService -> CreneauService ». Amende la decision de cadrage. Detail : .claude/raffinage/statistiques-it1.revue.md.",
+   "La delegation de cumulDuJour a la fonction pure se prouve par jest.mock + requireActual + factory, JAMAIS par jest.spyOn. Detail : .claude/raffinage/statistiques-it1.revue.md.",
+   "Le nombre de l'Accueil NE PEUT PAS BAISSER du fait de l'it1 : totaliserJourMs = max(union, fab + autre + enCours) et max(a,b) >= b, ou b EST l'ancienne valeur. Aucun avertissement a l'utilisatrice. Detail : .claude/raffinage/statistiques-it1.revue.md.",
+   "thresholds.break reste à 90 — plafond de docs/WORKFLOW.md, atteint depuis la pose ; pas de +5. Tout survivant restant s'annote. Désaccord nº 5.",
+   "listerSeances n'est PAS élargi d'un drapeau inclureArchivees : l'agrégat lit journee/ sans filtre de statut, donc les archivées comptent par construction. Désaccord nº 4 du cadrage.",
+   "GroupeOnglets est une primitive NEUVE en role=tablist avec roving tabindex, COLOCALISEE dans la feature : ControleSegmente n'est PAS reutilise ici, son docbloc excluant cet emploi (radiogroup, pas tablist). L'histogramme est colocalise de meme. Desaccords n° 5 et 6 du cadrage ; detail : .claude/raffinage/statistiques-it2.revue.md.",
+   "La table des cas d'enveloppe n'entre PAS en table dorée : ce sont des BRANCHES, pas un registre de littéraux. Seul brain/categories.ts est un registre. Désaccord nº 9 du cadrage.",
+   "Les jauges de la vue Moyennes sont NEUTRES, jamais peintes dans la palette d'interface comme le fait le prototype. CA-STA-4 est SANS OBJET sur cette vue. Désaccords nº 10 et 11 du cadrage.",
+   "Un créneau à cheval sur MINUIT n'est pas REPRÉSENTABLE (un seul jour, estFinApresDebut strict) : le test de refus vit chez creneaux. Désaccord nº 16 du cadrage.",
+   "L'alignement de cumulDuJour est l'ACHÈVEMENT de CA-CHR-1, pas un choix d'architecture. Désaccord nº 3 du cadrage.",
+   "CLAUDE.md § Domain rules a été CORRIGÉ au cadrage : la règle des quatre catégories disjointes est remplacée par l'enveloppe, une règle en remplaçant une (couple toujours chargé à son plafond). Désaccord nº 19 du cadrage.",
+   "L'iteration 2 N'EST PAS coupee en deux : les cas 4-9 SONT le cas 10 restreint a une seule categorie, il n'y a qu'un algorithme. Detail : .claude/raffinage/statistiques-it2.revue.md.",
+   "CA-STA-2 et les DEUX etendues de graphique sortent de l'it2. AMENDE au raffinage de l'it3 (desaccord nº 1) : la moitie RAPPORT part en it3 (LIVREE), la moitie GRAPHIQUE en it4 avec la vue qui la rend. Detail : .claude/raffinage/statistiques-it2.revue.md et statistiques-it3.revue.md.",
+   "La SEMAINE est la semaine CIVILE, lundi au dimanche, bornes incluses (utilisatrice, 2026-08-28). Valeur ECRITE dans docs/Atelier - criteres d'acceptance.md § 7, clause « CA-STA-2 — la semaine est la semaine CIVILE » : c'est elle qui fait foi, la spec ne la recopie plus.",
+   "Le registre des categories vit dans brain/regles.ts, ADJACENT a TYPES_CRENEAU, et non dans un brain/categories.ts neuf : amende la clause de FICHIER du cadrage nº 10, substance intacte. Detail : .claude/raffinage/statistiques-it2.revue.md.",
+   "Le reliquat d'arrondi du prorata se distribue par les PLUS FORTS RESTES, egalite tranchee par l'INDEX DANS CATEGORIES_RAPPORT — jamais l'ordre de keys() ni de saisie. KR-073. Detail : .claude/raffinage/statistiques-it2.revue.md.",
+   "AUCUN comparateur d'evolution (« +2 h vs la semaine derniere ») : le canonique n'en porte aucun sur les 12 ecrans, et un total recalcule apres correction est un total EXACT, pas une anomalie a expliquer. Detail : .claude/raffinage/statistiques-it2.revue.md.",
+   "Aucun parseur de cle n'est ajoute et persistenceKeys.ts reste INTOUCHE : EntreeJournee.jour porte son jour, cleJour(EntreeAutre.debut) donne le sien, decomposerCleCreneau existe deja. Detail : .claude/raffinage/statistiques-it2.revue.md.",
+   "L'intitule de semaine avait une FORME UNIQUE, les deux mois toujours ecrits. REMPLACE a l'it3 : l'elision du mois repete est ecrite dans docs/Atelier - criteres d'acceptance.md § 7 point (c) et LIVREE (formaterIntervalleJoursPhrase). Detail : .claude/raffinage/statistiques-it3.revue.md.",
+   "L'iteration 3 est DECOUPEE a la porte humaine du 2026-08-29 : la cinquieme ligne Vacances devient l'iteration 6 (neuve), les deux etendues de graphique restent a l'it4. Detail : .claude/raffinage/statistiques-it3.revue.md.",
+   "Le MOIS et l'ANNEE sont CIVILS, bornes incluses, et l'intitule elide le mois repete (utilisatrice, 2026-08-29). Valeur ECRITE dans docs/Atelier - criteres d'acceptance.md § 7, clause « CA-STA-2 — le mois et l'annee sont CIVILS » : c'est elle qui fait foi.",
+   "Trois decisions d architecture de l it3 — ControleSegmente REUTILISE (jamais duplique) pour le filtre, le filtre possede par PanneauRapport et non par la coquille d ecran, DEUX exports neufs dans jourMois.ts et pas trois — sont portees en entier par implementation.iterations_log id 3, architecture_choices. Non recopiees ici.",
+   "Aucune spec navigateur n'est ouverte pour CA-NAV-7 : la demande UX d'une verification E2E/Playwright est REJETEE, cet instrument etant DIFFERE et son ouverture demandant un arbitrage ecrit (docs/WORKFLOW.md § Stack). Reclasse capture humaine. Detail : .claude/raffinage/statistiques-it3.revue.md.",
+   "L'unite de la bande VACANCES est le JOUR, jamais convertie en heures, et elle n'entre pas dans le total (utilisatrice, 2026-08-29). Valeur ECRITE dans docs/Atelier - criteres d'acceptance.md § 7, clause « CA-STA-3 — la cinquieme categorie ».",
+   "L'intersection de deux creneaux qui se recouvrent pese A PARTS EGALES pour chacun (utilisatrice, 2026-08-29 ; doc de criteres § 14 pt 14, cas 11). Le partage est entre CRENEAUX, pas entre categories. Remplace l'attribution au premier de CATEGORIES_RAPPORT livree a l'it2 : voir BUG-114.",
+   "L'ETAT DEGRADE sur bornes corrompues affiche « Periode indisponible » + une phrase, et PLUS AUCUN CHIFFRE (utilisatrice, 2026-08-30 ; BUG-115). Porte par le TYPE : la variante 'indisponible' d'EtatRapportPeriode empeche le compilateur de la confondre avec 'pret'. Detail : .claude/raffinage/statistiques-it3.revue.md.",
+   "Les DEUX etendues du GRAPHIQUE et le TITRE qui les nomme sont tranches (utilisatrice, 2026-08-31, apres ESCALADE et veto QA). Valeurs ecrites dans docs/Atelier - criteres d'acceptance.md § 7, clause « CA-STA-2 — les DEUX etendues du GRAPHIQUE » : la spec consolidee § 1.5 ne fait pas foi contre le doc de criteres. Detail : .claude/raffinage/statistiques-it4.revue.md.",
+   "Trois decisions d architecture de l it4 — le decoupage en seaux dans un fichier NEUF entre dans stryker mutate au MEME commit, UNE lecture et UN instant (veto tech-lead), AUCUN fichier ne monte dans brain/components/ — sont portees en entier par implementation.iterations_log id 4, architecture_choices. Non recopiees ici.",
+   "L'invariant de RECOUVREMENT (seaux contigus, sans recouvrement, couvrant exactement [debut, fin]) est ce qui porte CA-STA-5 cote graphique : sans lui, l'egalite des totaux reste vraie avec un jour range dans le mauvais seau. Detail : .claude/raffinage/statistiques-it4.revue.md.",
+   "La vue MOYENNES est une LISTE : elle releve de CA-NAV-8 et NON de CA-NAV-7 (utilisatrice, 2026-09-01) — aucun plafond d'affichage, aucune troncature. Source corrigee dans docs/Atelier - criteres d'acceptance.md l.44 et l.151. Detail : .claude/raffinage/statistiques-it5.revue.md.",
+   "La liste des moyennes est sourcee sur le CATALOGUE COMPLET plus les references ORPHELINES, et non sur les seules seances closes ; la jointure est une fonction PURE de brain/ (fusionnerMoyennes), le hook lisant les deux services. Detail : .claude/raffinage/statistiques-it5.revue.md.",
+   "Le temps moyen par unite est la MOYENNE DES RAPPORTS, moyenne(fab_i / q_i), jamais somme(fab) / somme(q) (spec consolidee § 1.5). Quantite non exploitable (null, <= 0, non finie) : la seance compte dans nombreSeances SANS contribuer. fabricationMs n'est PAS un filtre. Detail : .claude/raffinage/statistiques-it5.revue.md.",
+   "L'echelle de la jauge de la vue Moyennes est RELATIVE AU MAXIMUM des moyennes non nulles rendues (partRelative), calculee dans brain/utils/moyennes.ts et jamais dans le composant (KR-043). Decision de DESIGN, sans section source — le 435 du prototype est factice (KR-051). Detail : .claude/raffinage/statistiques-it5.revue.md.",
+   "La vue Moyennes n'a qu'UN SEUL etat vide, le second propose au tour 2 etant REJETE : sous la liste sourcee catalogue, une reference sans seance close est une CARTE (« — »), pas un vide, donc l'etat serait inatteignable. Un echec de lecture garde sa variante propre, 'indisponible' (BUG-107). Desaccord n° 2. Plan : .claude/raffinage/statistiques-it5.plan.md.",
+   "Le plafond de 8 kio du dossier de cadrage RESTE a 8 kio — decision de l'utilisatrice le 2026-09-01, sur la question reportee au desaccord n° 11 du plan de l'it4. Il ne se re-derive pas sur ses propres depassements. Tenu des le dossier suivant (statistiques-it5, 8 186 o), sans MANQUE bloquant. Ferme la question reportee du meme nom.",
+   "Le chevauchement de deux periodes de vacances se compte en JOURS DISTINCTS (union), jamais en somme. Valeur NON soumise a l utilisatrice : elle est la lecture NECESSAIRE de « jour de fermeture » (clause CA-STA-3), non un choix. Desaccords n. 1 et 2. Detail : .claude/raffinage/statistiques-it6.revue.md.",
+   "La ligne Vacances vit dans VueRapport.tsx, HORS du <ul>, en sous-composant COLOCALISE non exporte : rendue a cote du Record exhaustif de PanneauRapport, elle serait une seconde decision non exhaustive sur la meme union. Desaccord n. 4. POSITION amendee a la porte humaine du 2026-09-01 : SOUS le <ul>, sous la carte Boutique (BUG-127) — l arbitrage n. 4 portait sur le FICHIER, jamais sur la place dans la vue. Detail : .claude/raffinage/statistiques-it6.revue.md.",
+   "joursVacancesDansBornes NE LEVE JAMAIS : une periode a borne illisible est ignoree, les autres comptees — sinon la levee blanchirait TOUT le rapport pour un seul enregistrement abime. Cote lecture, lister() qui echoue rend AUCUNE ligne (BUG-115), a distinguer du ZERO, qui est une mesure et s affiche « Pas de vacances » (BUG-128). Desaccords n. 6 et 10. Detail : .claude/raffinage/statistiques-it6.revue.md."
+  ],
+  "open_questions": [
+   "OUVERT — proprietaire : non assigne — Plancher a zero sur horloge regressive : unionPlagesMs([]) valant 0, totaliserJourMs = max(0, somme) ramene a ZERO une somme negative sur une journee SANS creneau, ce que l'ancien code ne faisait pas. Contredit le principe que le depot s'applique ailleurs (formaterDureeHeuresMinutes ne clippe pas une duree negative, expres, pour ne pas effacer le seul symptome visible). Non corrige en it1 : la formule est figee par le § 4 du plan signe, la corriger serait devier d'un contrat. Classe non bloquant par la QA (probabilite infime, symptome reste visible sur dureeEcoulee brute). Voir BUG-104. Reouverture : a la premiere iteration qui rouvre la formule de totaliserJourMs.",
+   "OUVERT — proprietaire : non assigne — Exactitude TERRAIN du total (KR-072) : une journee de 3 h de creneau le matin et 5 h d'atelier le soir affiche 5 h pour 8 h travaillees, et AUCUN instrument du depot ne peut le voir — EntreeJournee ne porte aucune borne (KR-021), donc l'intersection reelle entre une seance et une plage n'est pas calculable. Tous les criteres portent sur la FORMULE, jamais sur « le temps reellement travaille ». Reouverture : si EntreeJournee gagne des bornes d'intervalle.",
+   "RESOLU — PanneauRapport.tsx consommait son union d etat en if/else if, sans switch exhaustif : une quatrieme variante n aurait RIEN rendu, en silence. L it6 modifie ce fichier et ferme la question par un Record<EtatRapportPeriode['statut'], ReactElement | null> sans default, sonde tsc executee par le lot PUIS rejouee par la QA (TS2741 au site PanneauRapport.tsx:101).",
+   "REPORTE — proprietaire : non assigne — brain/ModeleService.ts est a 815 lignes, DEJA AU-DELA du bloqueur de fusion de 800 (KR-019) — constat du tech-lead au tour 2 du raffinage de l'iteration 5, desaccord n° 11. L'iteration 5 ne le touche pas et ne l'aggrave pas : aucune interface n'y est elargie, donc KR-068 ne s'y rejoue pas non plus. Reouverture : a la premiere iteration qui MODIFIE ce fichier — remede mecanique d'abord (sortir des types ou une famille de lectures dans un module adjacent, re-exporte par l'hote), comme BUG-108, jamais un re-decoupage du service.",
+   "OUVERT — proprietaire : non assigne — brain/SeanceService.ts est a 760 lignes apres l it5 (721 avant), a 40 du BLOQUEUR DE FUSION de 800 (KR-019). Le fichier est la FACADE - interface + file serialisante - que son propre docbloc refuse de re-decouper : le PROCHAIN membre de contrat ajoute a cette interface franchira probablement le seuil. Se rouvre a la premiere iteration qui elargit SeanceService : remede MECANIQUE d abord, comme lectures.ts a l it5 et comme BUG-108.",
+   "REPORTE — proprietaire : non assigne — aEteFabriquee(statuts) est un predicat DE GROUPE appele comme predicat D UNE SEANCE (aEteFabriquee([seance.statut])) dans utils/moyennes.ts et seance/moyennes.ts ; l idiome preexiste (referencesClassees.ts). Se rouvre au TROISIEME appelant de cette forme : estClose(statut) dans le meme fichier mute, aEteFabriquee = (s) => s.some(estClose). Pas avant. Reserve non bloquante de la revue de PR du 2026-09-01."
+  ]
+ }
+}

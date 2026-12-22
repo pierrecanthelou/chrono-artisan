@@ -1,0 +1,26 @@
+# Sorties de construction et dépendances
+node_modules/
+dist/
+coverage/
+reports/
+# `tempDirName` de Stryker est volontairement sans point (docs/WORKFLOW.md § Score de
+# mutation) : les deux formes sont ignorées pour que la forme réelle le soit aussi.
+stryker-tmp/
+.stryker-tmp/
+
+# Le bundle de handoff Claude Design : référence de rendu, jamais reformaté
+project/
+
+# Documents produit et journaux : édités à la main, tableaux Markdown alignés
+docs/
+templates/
+.claude/
+*.md
+specification.json
+code-knowledge.json
+bug_history*.json
+features_history*.json
+
+# Binaires
+public/polices/
+package-lock.json
